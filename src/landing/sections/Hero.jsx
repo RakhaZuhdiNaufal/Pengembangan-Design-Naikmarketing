@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import GlowOrb from "../primitives/GlowOrb.jsx";
 import ScanlineGrid from "../primitives/ScanlineGrid.jsx";
-import NeonBorder from "../primitives/NeonBorder.jsx";
 import SafeImage from "../primitives/SafeImage.jsx";
 import SampleAdCard from "../primitives/SampleAdCard.jsx";
 
@@ -27,8 +26,21 @@ export default function Hero() {
   return (
     <section
       id="top"
-      className="relative pt-32 pb-20 sm:pt-40 sm:pb-28 overflow-hidden transition-colors duration-300"
+      className="relative min-h-[100svh] flex items-center pt-32 pb-20 sm:pt-40 sm:pb-28 overflow-hidden transition-colors duration-300"
     >
+      {/* Mockup jadi latar belakang penuh */}
+      <div className="absolute top-20 bottom-0 right-0 w-full lg:w-[68%] z-0 pointer-events-none">
+        <DesignNaikmarketingMockup />
+      </div>
+      {/* Scrim supaya teks tetap terbaca di atas latar */}
+      <div
+        className="absolute inset-0 z-[1] pointer-events-none backdrop-blur-[2px]
+                   bg-white/95 dark:bg-[#0a0405]/95
+                   lg:bg-white/80 lg:dark:bg-[#0a0405]/80 lg:backdrop-blur-0
+                   lg:[mask-image:linear-gradient(to_right,black_0%,black_45%,transparent_85%)]"
+      />
+      <div className="absolute inset-x-0 bottom-0 h-40 z-[1] pointer-events-none bg-gradient-to-t from-white dark:from-[var(--bg-deep)] to-transparent" />
+
       <GlowOrb
         size={600}
         className="-top-40 -left-40"
@@ -41,8 +53,8 @@ export default function Hero() {
       />
       <ScanlineGrid />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-14 items-center">
-        <div>
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-2xl">
           <h2 className="h-display text-slate-900 dark:text-[var(--text)]">
             Tanpa Designer, Buat Konten Ala{" "}
             <span className="text-grad-red">Desain Grafis Profesional</span>
@@ -90,14 +102,6 @@ export default function Hero() {
               kategori siap pakai
             </span>
           </div>
-        </div>
-
-        <div className="relative">
-          <NeonBorder className="p-2 shadow-[0_30px_80px_-20px_rgba(var(--accent-rgb),0.45)]">
-            <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-[var(--bg-deep)] scanlines">
-              <DesignNaikmarketingMockup />
-            </div>
-          </NeonBorder>
         </div>
       </div>
     </section>
