@@ -1,0 +1,98 @@
+# Apache config Hostinger
+
+# Default charset
+AddDefaultCharset UTF-8
+
+# 1) Force HTTPS
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  RewriteCond %{HTTPS} off
+  RewriteRule (.*) https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # 2) SPA fallback
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
+
+# 3) Cache aset statis
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault                          "access plus 1 month"
+
+  # Images: 1 tahun
+  ExpiresByType image/jpeg                "access plus 1 year"
+  ExpiresByType image/png                 "access plus 1 year"
+  ExpiresByType image/webp                "access plus 1 year"
+  ExpiresByType image/svg+xml             "access plus 1 year"
+  ExpiresByType image/x-icon              "access plus 1 year"
+
+  # JS/CSS: 1 tahun
+  ExpiresByType application/javascript    "access plus 1 year"
+  ExpiresByType text/javascript           "access plus 1 year"
+  ExpiresByType text/css                  "access plus 1 year"
+
+  # Fonts
+  ExpiresByType application/font-woff2    "access plus 1 year"
+  ExpiresByType font/woff2                "access plus 1 year"
+
+  # HTML tanpa cache
+  ExpiresByType text/html                 "access plus 0 seconds"
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Aset immutable
+  <FilesMatch "\.(js|css|woff2|jpg|jpeg|png|webp|svg|ico)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # HTML selalu revalidate
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+  # config.js tanpa cache
+  <FilesMatch "^config\.js$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+
+  # Security headers
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options        "SAMEORIGIN"
+  Header set Referrer-Policy        "strict-origin-when-cross-origin"
+  Header set Permissions-Policy     "payment=(self \"https://*.mayar.id\" \"https://*.myr.id\" \"https://aiautomation.myr.id\")"
+</IfModule>
+
+# 4) Kompresi gzip
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html
+  AddOutputFilterByType DEFLATE text/css
+  AddOutputFilterByType DEFLATE text/javascript
+  AddOutputFilterByType DEFLATE application/javascript
+  AddOutputFilterByType DEFLATE application/json
+  AddOutputFilterByType DEFLATE image/svg+xml
+  AddOutputFilterByType DEFLATE application/xml
+</IfModule>
+
+# 5) Blokir file sensitif
+<FilesMatch "\.(env|env\.local|env\.example|git|log|md|json|lock)$">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
+# Blokir file config
+<FilesMatch "^(package|tsconfig|vite\.config|tailwind\.config|postcss\.config)\.">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
+# Matikan directory listing
+Options -Indexes
+
+# 6) Error page SPA
+ErrorDocument 404 /index.html
