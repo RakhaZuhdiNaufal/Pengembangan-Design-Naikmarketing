@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  user
+  admin
+}
+
+enum UserStatus {
+  inactive
+  active
+  suspended
+}
+
+enum OrderStatus {
+  pending
+  paid
+  failed
+  expired
+  refunded
+}
+
+enum VoucherType {
+  percent
+  fixed
+}
+
+enum CommissionStatus {
+  pending
+  approved
+  paid
+  cancelled
+}
+
+model User {
+  id              Int        @id @default(autoincrement())
+  name            String     @db.VarChar(100)
+  email           String     @unique @db.VarChar(191)
+  phone           String?    @db.VarChar(30)
+  password        String     @db.VarChar(100)
+  role            Role       @default(user)
+  status          UserStatus @default(inactive)
+  activatedAt     DateTime?  @map("activated_at")
+  emailVerifiedAt DateTime?  @map("email_verified_at")
+  referredById    Int?       @map("referred_by_affiliate_id")
+  lastLoginAt     DateTime?  @map("last_login_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  referredBy  Affiliate?      @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  affiliate   Affiliate?      @relation("AffiliateOwner")
+  tokens      AccessToken[]
+  resetTokens PasswordReset[]
+  orders      Order[]
+  histories   PromptHistory[]
+
+  @@map("users")
+}
+
+// Token login (mirip Sanctum): yang disimpan hanya hash SHA-256-nya.
+model AccessToken {
+  id         Int       @id @default(autoincrement())
+  userId     Int       @map("user_id")
+  tokenHash  String    @unique @map("token_hash") @db.Char(64)
+  expiresAt  DateTime  @map("expires_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("access_tokens")
+}
+
+model PasswordReset {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_resets")
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique @db.VarChar(30)
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  price       Int
+  strikePrice Int?     @map("strike_price")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  orders Order[]
+
+  @@map("products")
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  orderCode       String      @unique @map("order_code") @db.VarChar(50)
+  userId          Int         @map("user_id")
+  productId       Int         @map("product_id")
+  voucherId       Int?        @map("voucher_id")
+  affiliateId     Int?        @map("affiliate_id")
+  subtotal        Int
+  discount        Int         @default(0)
+  total           Int
+  status          OrderStatus @default(pending)
+  snapToken       String?     @map("snap_token") @db.VarChar(100)
+  snapRedirectUrl String?     @map("snap_redirect_url") @db.VarChar(255)
+  paymentType     String?     @map("payment_type") @db.VarChar(50)
+  transactionId   String?     @map("transaction_id") @db.VarChar(100)
+  paidAt          DateTime?   @map("paid_at")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  user          User                  @relation(fields: [userId], references: [id])
+  product       Product               @relation(fields: [productId], references: [id])
+  voucher       Voucher?              @relation(fields: [voucherId], references: [id], onDelete: SetNull)
+  affiliate     Affiliate?            @relation(fields: [affiliateId], references: [id], onDelete: SetNull)
+  notifications PaymentNotification[]
+  commission    AffiliateCommission?
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("orders")
+}
+
+// Log mentah setiap notifikasi Midtrans (untuk audit).
+model PaymentNotification {
+  id                Int      @id @default(autoincrement())
+  orderId           Int?     @map("order_id")
+  orderCode         String   @map("order_code") @db.VarChar(50)
+  transactionStatus String?  @map("transaction_status") @db.VarChar(30)
+  fraudStatus       String?  @map("fraud_status") @db.VarChar(30)
+  signatureValid    Boolean  @map("signature_valid")
+  payload           Json
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([orderCode])
+  @@map("payment_notifications")
+}
+
+model Voucher {
+  id        Int         @id @default(autoincrement())
+  code      String      @unique @db.VarChar(30)
+  type      VoucherType
+  value     Int
+  quota     Int?
+  used      Int         @default(0)
+  startsAt  DateTime?   @map("starts_at")
+  endsAt    DateTime?   @map("ends_at")
+  isActive  Boolean     @default(true) @map("is_active")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  orders Order[]
+
+  @@map("vouchers")
+}
+
+model Affiliate {
+  id               Int      @id @default(autoincrement())
+  userId           Int      @unique @map("user_id")
+  code             String   @unique @db.VarChar(30)
+  commissionAmount Int      @map("commission_amount")
+  balance          Int      @default(0)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user        User                  @relation("AffiliateOwner", fields: [userId], references: [id], onDelete: Cascade)
+  referrals   User[]                @relation("Referrals")
+  orders      Order[]
+  commissions AffiliateCommission[]
+
+  @@map("affiliates")
+}
+
+model AffiliateCommission {
+  id          Int              @id @default(autoincrement())
+  affiliateId Int              @map("affiliate_id")
+  orderId     Int              @unique @map("order_id")
+  amount      Int
+  status      CommissionStatus @default(pending)
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("affiliate_commissions")
+}
+
+model PromptHistory {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  mode         String   @db.VarChar(40)
+  label        String?  @db.VarChar(255)
+  primaryColor String?  @map("primary_color") @db.VarChar(20)
+  prompt       String   @db.LongText
+  snapshot     Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("prompt_histories")
+}
+
+model AppSetting {
+  key       String   @id @db.VarChar(60)
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
