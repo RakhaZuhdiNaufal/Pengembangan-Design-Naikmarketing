@@ -1,1 +1,147 @@
-﻿# Pengembangan-Design-Naikmarketing
+﻿# Pengembangan-Design-Naikmarketing: Backend
+
+API untuk **Design Naikmarketing v2**: akun per user, pembayaran **Midtrans Snap**, aktivasi otomatis,
+riwayat prompt di server, voucher, affiliate, dan endpoint admin.
+
+Stack: **Node.js 20+ · Express 4 · Prisma 6 · MySQL 8**.
+
+## Menjalankan di lokal
+
+Butuh Node.js 20.6+ dan MySQL (Laragon / XAMPP).
+
+```bash
+npm install
+cp .env.example .env          # Windows: copy .env.example .env  → isi ADMIN_PASSWORD & kunci Midtrans
+# buat database kosong: design_naikmarketing (utf8mb4)
+npm run db:migrate            # buat tabel
+npm run db:seed               # paket harga + akun admin
+npm run dev                   # http://localhost:3000/api
+```
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Server development (auto-restart) |
+| `npm start` | Server production |
+| `npm run db:migrate` | Buat/ubah tabel dari `prisma/schema.prisma` |
+| `npm run db:deploy` | Terapkan migrasi di server production |
+| `npm run db:seed` | Isi paket harga + admin |
+| `npm run db:studio` | Lihat isi database di browser |
+| `npm test` | Tes alur API (pakai database `design_naikmarketing_test`, Midtrans disimulasikan) |
+
+### Menghubungkan frontend
+
+Di `.env` frontend: `VITE_API_URL=http://localhost:3000/api`.
+Endpoint `/login`, `/user-profile`, `/change-password` mengikuti format yang **sudah dipakai frontend** di `base-app`.
+
+### Midtrans (sandbox)
+
+1. Daftar di https://dashboard.sandbox.midtrans.com → **Settings → Access Keys**, salin Server Key & Client Key ke `.env`.
+2. **Settings → Payment → Notification URL** isi `https://<domain-api>/api/payments/midtrans/notification`.
+   Untuk lokal pakai tunnel (mis. `ngrok http 3000`).
+   Webhook tidak langsung percaya isi notifikasi: status selalu diambil ulang dari API Midtrans.
+   Ini juga membuat Server Key berizin terbatas (Snap Checkout: Write, Core API: Read) tetap bisa dipakai,
+   karena signature notifikasinya tidak dihitung dari key tersebut.
+3. Tanpa webhook pun status tetap ter-update: `GET /api/orders/:code` mengecek langsung ke API Midtrans selama order masih `pending`.
+4. Bayar pakai simulator: https://simulator.sandbox.midtrans.com
+
+Di frontend:
+
+```html
+<script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="CLIENT_KEY"></script>
+```
+```js
+const r = await fetch(`${API}/checkout`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ product_code: "regular" }) });
+const order = await r.json();
+window.snap.pay(order.snap_token, {
+  onSuccess: () => location.href = `/payment/status?order=${order.order_code}`,
+  onPending: () => location.href = `/payment/status?order=${order.order_code}`,
+});
+// Halaman status: polling GET /api/orders/:code sampai status "paid", lalu ke /app.
+// JANGAN aktifkan akun dari onSuccess; aktivasi hanya dari backend.
+```
+
+## Alur
+
+```
+Daftar (/register) → akun "inactive" → POST /checkout → popup Snap → bayar
+→ Midtrans POST /payments/midtrans/notification → cek signature + nominal + status ke API Midtrans
+→ order "paid", akun "active", komisi affiliate, email → studio terbuka
+```
+
+## Endpoint (`/api`)
+
+Auth: header `Authorization: Bearer <access_token>`. Body wajib JSON (`Content-Type: application/json`).
+
+Format error selalu sama:
+
+```json
+{ "message": "Password harus berisi huruf dan angka.",
+  "errors": [{ "field": "password", "message": "Password harus berisi huruf dan angka." }] }
+```
+
+| Status | Arti |
+|---|---|
+| 400 | input tidak valid (pesan bahasa Indonesia, `errors` berisi semua field yang salah) |
+| 401 | belum login / token salah / sesi habis |
+| 402 | akun belum bayar (`code: "PAYMENT_REQUIRED"`) |
+| 403 | bukan admin / akun diblokir / signature webhook salah |
+| 404 | data tidak ditemukan |
+| 409 | data dobel (email terdaftar, kode produk/voucher sudah ada, akun sudah aktif) |
+| 415 | body bukan JSON |
+| 429 | terlalu banyak percobaan (login, daftar, checkout, cek voucher) |
+
+Aturan validasi utama: nama 2-100 huruf/angka; email valid maks 191; password 8-72 karakter berisi huruf **dan** angka;
+nomor HP Indonesia (`08…`/`+628…`); kode paket/voucher/referral hanya huruf, angka, `-`, `_`; warna kode hex;
+snapshot riwayat berupa objek maks 100 KB; total bayar minimal Rp1.000; harga coret harus lebih besar dari harga;
+diskon persen maks 100; tanggal berakhir voucher setelah tanggal mulai; pengaturan admin hanya menerima key yang dikenal.
+Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang salah.
+
+| Method | Path | Akses | Keterangan |
+|---|---|---|---|
+| POST | `/register` | publik | `name, email, password, password_confirmation?, phone?, ref?` → token |
+| POST | `/login` | publik | → `{ access_token, token_type, expires_at, user }` (maks 5x/menit) |
+| POST | `/logout` | login | cabut token |
+| GET / PATCH | `/user-profile` | login | `user.status`: `inactive` / `active` / `suspended`, `user.is_active` |
+| POST | `/change-password` | login | `current_password, new_password, new_password_confirmation` |
+| POST | `/forgot-password` | publik | kirim link reset ke email |
+| POST | `/reset-password` | publik | `token, password, password_confirmation` |
+| GET | `/config` | publik | brand, link, harga, client key Midtrans (pengganti `public/config.js`) |
+| GET | `/products` | publik | daftar paket |
+| GET | `/recent-purchases` | publik | pembelian terakhir yang asli (email disamarkan) |
+| POST | `/vouchers/check` | login | `product_code, voucher_code` → harga akhir |
+| POST | `/checkout` | login | `product_code, voucher_code?` → `order_code, snap_token, redirect_url, client_key` |
+| POST | `/payments/midtrans/notification` | Midtrans | webhook (signature SHA-512) |
+| GET | `/orders`, `/orders/:code` | login | riwayat & status order |
+| GET / POST / DELETE | `/histories`, `/histories/:id` | akun aktif | riwayat prompt (format sama dengan localStorage frontend) |
+| POST | `/histories/import` | akun aktif | impor file JSON hasil export lama |
+| POST / GET | `/affiliate/join`, `/affiliate/me` | login | kode & link referral, jumlah komisi |
+| GET | `/admin/stats` | admin | jumlah user, order, pendapatan |
+| GET / PATCH | `/admin/users`, `/admin/users/:id` | admin | cari user, aktifkan/blokir, ubah role |
+| GET | `/admin/orders` | admin | filter `status`, cari `q` |
+| POST | `/admin/orders/:code/mark-paid` | admin | lunas manual |
+| GET / POST / PATCH | `/admin/products`, `/admin/vouchers` | admin | kelola paket & voucher |
+| GET / PATCH | `/admin/commissions` | admin | status komisi affiliate |
+| GET / PUT | `/admin/settings` | admin | brand, link, sosial |
+
+Fitur studio yang butuh akun aktif membalas **402** `{ code: "PAYMENT_REQUIRED" }` kalau user belum bayar.
+
+## Struktur
+
+```
+prisma/schema.prisma   tabel database
+prisma/seed.js         data awal
+src/server.js          start server
+src/app.js             middleware, routing, error handler
+src/config.js          baca .env
+src/routes/            auth, payments (produk/checkout/webhook/order), histories, public, affiliate, admin
+src/services/          logika order & pengaturan
+src/lib/               midtrans, mailer, prisma, token, validasi
+src/middleware/auth.js requireAuth / requireActive / requireAdmin
+test/api.test.js       tes alur end-to-end
+```
+
+## Belum dikerjakan
+
+- Verifikasi email saat daftar.
+- Invoice PDF, pencairan saldo affiliate (payout).
+- Halaman frontend: daftar, checkout, status pembayaran, akun, lupa/reset password (tim frontend).

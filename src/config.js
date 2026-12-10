@@ -1,0 +1,62 @@
+// Semua konfigurasi dibaca dari environment (.env). Lihat .env.example.
+const env = process.env;
+const bool = (v, d = false) => (v === undefined || v === "" ? d : ["1", "true", "yes"].includes(String(v).toLowerCase()));
+const num = (v, d) => (v === undefined || v === "" || Number.isNaN(Number(v)) ? d : Number(v));
+
+export const config = {
+  env: env.NODE_ENV || "development",
+  port: num(env.PORT, 3000),
+  appUrl: env.APP_URL || "http://localhost:3000",
+  frontendUrl: env.FRONTEND_URL || "http://localhost:5174",
+  corsOrigins: (env.CORS_ORIGINS || env.FRONTEND_URL || "http://localhost:5174")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+  tokenTtlDays: num(env.TOKEN_TTL_DAYS, 30),
+
+  midtrans: {
+    serverKey: env.MIDTRANS_SERVER_KEY || "",
+    clientKey: env.MIDTRANS_CLIENT_KEY || "",
+    isProduction: bool(env.MIDTRANS_IS_PRODUCTION),
+  },
+
+  mail: {
+    host: env.SMTP_HOST || "",
+    port: num(env.SMTP_PORT, 587),
+    secure: bool(env.SMTP_SECURE),
+    user: env.SMTP_USER || "",
+    pass: env.SMTP_PASS || "",
+    from: env.MAIL_FROM || "Design Naikmarketing <no-reply@naikmarketing.com>",
+  },
+};
+
+export const isProd = config.env === "production";
+
+// Cek isi .env saat server start. Error = server tidak dijalankan, warning = tetap jalan.
+export function checkConfig() {
+  const errors = [];
+  const warnings = [];
+  const isUrl = (v) => /^https?:\/\/[^\s/]+/i.test(v);
+
+  if (!env.DATABASE_URL || !/^mysql:\/\//.test(env.DATABASE_URL)) errors.push("DATABASE_URL wajib diisi (format mysql://user:pass@host:3306/nama_db).");
+  if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535) errors.push("PORT harus angka 1-65535.");
+  if (!isUrl(config.frontendUrl)) errors.push("FRONTEND_URL harus URL lengkap, mis. http://localhost:5174.");
+  for (const o of config.corsOrigins) if (!isUrl(o)) errors.push(`CORS_ORIGINS berisi nilai tidak valid: ${o}`);
+  if (!(config.tokenTtlDays > 0 && config.tokenTtlDays <= 365)) errors.push("TOKEN_TTL_DAYS harus 1-365.");
+
+  const { serverKey, clientKey, isProduction } = config.midtrans;
+  if (!serverKey || !clientKey) {
+    (isProd ? errors : warnings).push("MIDTRANS_SERVER_KEY / MIDTRANS_CLIENT_KEY kosong: checkout belum bisa dipakai.");
+  } else {
+    const sandboxKey = serverKey.startsWith("SB-");
+    if (isProduction && sandboxKey) errors.push("MIDTRANS_IS_PRODUCTION=true tetapi Server Key masih sandbox (SB-...).");
+    if (!isProduction && !sandboxKey) warnings.push("MIDTRANS_IS_PRODUCTION=false tetapi Server Key bukan sandbox (SB-...).");
+    if (sandboxKey !== clientKey.startsWith("SB-")) errors.push("Server Key dan Client Key Midtrans berasal dari environment berbeda.");
+  }
+
+  if (isProd) {
+    if (!config.frontendUrl.startsWith("https://")) errors.push("Di production FRONTEND_URL wajib https.");
+    if (!config.mail.host) warnings.push("SMTP_HOST kosong: email tidak terkirim (hanya tampil di log).");
+  }
+  return { errors, warnings };
+}

@@ -1,0 +1,79 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import { Prisma } from "@prisma/client";
+import { config, isProd } from "./config.js";
+import { HttpError } from "./lib/errors.js";
+import authRoutes from "./routes/auth.js";
+import paymentRoutes from "./routes/payments.js";
+import historyRoutes from "./routes/histories.js";
+import publicRoutes from "./routes/public.js";
+import affiliateRoutes from "./routes/affiliate.js";
+import adminRoutes from "./routes/admin.js";
+
+export function createApp() {
+  const app = express();
+  app.set("trust proxy", 1); // supaya rate limit membaca IP asli di belakang proxy/hosting
+  app.disable("x-powered-by");
+  app.use(helmet());
+  app.use(
+    cors({
+      origin(origin, cb) {
+        // Tanpa origin = server-ke-server (mis. webhook Midtrans, curl)
+        if (!origin || config.corsOrigins.includes(origin)) return cb(null, true);
+        cb(null, false);
+      },
+    }),
+  );
+  // Body yang dikirim harus JSON
+  app.use((req, res, next) => {
+    const hasBody = Number(req.get("content-length") || 0) > 0 || req.get("transfer-encoding");
+    if (["POST", "PUT", "PATCH"].includes(req.method) && hasBody && !req.is("application/json")) {
+      return res.status(415).json({ message: "Body harus berformat JSON (Content-Type: application/json)." });
+    }
+    next();
+  });
+  app.use(express.json({ limit: "2mb" }));
+
+  app.get("/", (_req, res) => res.json({ name: "Design Naikmarketing API", status: "ok" }));
+  app.get("/api/health", (_req, res) => res.json({ status: "ok", time: new Date().toISOString() }));
+
+  const api = express.Router();
+  api.use(authRoutes);
+  api.use(publicRoutes);
+  api.use(paymentRoutes);
+  api.use(historyRoutes);
+  api.use(affiliateRoutes);
+  api.use(adminRoutes);
+  app.use("/api", api);
+
+  app.use((_req, res) => res.status(404).json({ message: "Endpoint tidak ditemukan." }));
+
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, _req, res, _next) => {
+    if (err instanceof HttpError) return res.status(err.status).json({ message: err.message, ...err.extra });
+    if (err.type === "entity.parse.failed") return res.status(400).json({ message: "Body JSON tidak valid (cek tanda kutip/koma)." });
+    if (err.type === "entity.too.large") return res.status(413).json({ message: "Data terlalu besar." });
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      if (err.code === "P2002") {
+        const field = [].concat(err.meta?.target || []).join(", ");
+        return res.status(409).json({ message: `Data sudah ada (duplikat)${field ? ": " + field : ""}.` });
+      }
+      if (err.code === "P2025") return res.status(404).json({ message: "Data tidak ditemukan." });
+      if (err.code === "P2003") return res.status(409).json({ message: "Data masih dipakai data lain." });
+      if (err.code === "P2000") return res.status(400).json({ message: "Isi data terlalu panjang." });
+    }
+    if (err instanceof Prisma.PrismaClientValidationError) {
+      console.error(err);
+      return res.status(400).json({ message: "Data tidak valid." });
+    }
+    if (err instanceof Prisma.PrismaClientInitializationError) {
+      console.error(err.message);
+      return res.status(503).json({ message: "Database tidak bisa dihubungi. Coba lagi nanti." });
+    }
+    console.error(err);
+    res.status(500).json({ message: "Terjadi kesalahan di server.", ...(isProd ? {} : { detail: err.message }) });
+  });
+
+  return app;
+}
