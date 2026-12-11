@@ -35,11 +35,11 @@ export default function LandingFooter() {
           <div>
             <div className="text-[10px] mono uppercase tracking-widest text-text-dim mb-3">Studio</div>
             <ul className="space-y-2 text-xs">
-              <li><a href="#fitur"  className="text-text-mut hover:text-accent transition-colors">Fitur</a></li>
-              <li><a href="#cara"   className="text-text-mut hover:text-accent transition-colors">Cara Kerja</a></li>
-              <li><a href="#contoh" className="text-text-mut hover:text-accent transition-colors">Showcase</a></li>
-              <li><a href="#harga"  className="text-text-mut hover:text-accent transition-colors">Harga</a></li>
-              <li><a href="#faq"    className="text-text-mut hover:text-accent transition-colors">FAQ</a></li>
+              <li><a href="/#fitur"  className="text-text-mut hover:text-accent transition-colors">Fitur</a></li>
+              <li><a href="/#cara"   className="text-text-mut hover:text-accent transition-colors">Cara Kerja</a></li>
+              <li><a href="/showcase" className="text-text-mut hover:text-accent transition-colors">Showcase</a></li>
+              <li><a href="/#harga"  className="text-text-mut hover:text-accent transition-colors">Harga</a></li>
+              <li><a href="/#faq"    className="text-text-mut hover:text-accent transition-colors">FAQ</a></li>
             </ul>
           </div>
 

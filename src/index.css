@@ -749,6 +749,18 @@ body {
   animation: rise-in .7s cubic-bezier(.16, 1, .3, 1) both;
 }
 
+/* Scroll-triggered: hanya aktif kalau JS sudah pasang .js-reveal di <html>,
+   supaya tanpa JS konten tetap terlihat. */
+html.js-reveal .reveal {
+  animation: none;
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+html.js-reveal .reveal.in-view {
+  animation: rise-in .7s cubic-bezier(.16, 1, .3, 1) both;
+}
+
 .reveal-d1 {
   animation-delay: .08s;
 }
@@ -767,12 +779,19 @@ body {
 
 /* Anti-blank fallback */
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
+
+  .reveal,
+  html.js-reveal .reveal {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 
-.anims-settled .reveal {
+/* Jaring pengaman anti-halaman-kosong dari index.html. Dimatikan saat
+   .js-reveal aktif, karena di sana elemen memang sengaja tersembunyi
+   sampai ter-scroll. */
+html:not(.js-reveal).anims-settled .reveal {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;

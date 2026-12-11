@@ -32,6 +32,12 @@ export const CONFIG = {
   priceStrike: pick(cfg.priceStrike, "700.000"),
   affiliatePerSignup: Number(pick(cfg.affiliatePerSignup, 63000)),
 
+  // Tier murah: Starter. Butuh link pembayaran sendiri — kalau masih sama
+  // dengan paymentUrl, pembeli Starter bayar di halaman paket penuh.
+  starterPrice: pick(cfg.starterPrice, "49.000"),
+  starterStrike: pick(cfg.starterStrike, "250.000"),
+  starterPaymentUrl: pick(cfg.starterPaymentUrl, ""),
+
   // Tier 2: Reseller
   showResellerTier: cfg.showResellerTier !== false, // Kartu reseller
   resellerPrice: pick(cfg.resellerPrice, "290.000"),

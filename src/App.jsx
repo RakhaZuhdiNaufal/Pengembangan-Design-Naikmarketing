@@ -4,6 +4,22 @@ import lazyWithRetry from "./lazyWithRetry.js";
 import { Loader2 } from "lucide-react";
 
 const StudioApp = lazyWithRetry(() => import("./StudioApp.jsx"), "studio");
+const ShowcasePage = lazyWithRetry(
+  () => import("./landing/ShowcasePage.jsx"),
+  "showcase",
+);
+
+function isShowcaseRoute() {
+  if (typeof window === "undefined") return false;
+  const pathname = window.location.pathname || "";
+  const hash = window.location.hash || "";
+  return (
+    pathname === "/showcase" ||
+    pathname.startsWith("/showcase/") ||
+    hash === "#/showcase" ||
+    hash.startsWith("#/showcase/")
+  );
+}
 
 function isAppRoute() {
   if (typeof window === "undefined") return false;
@@ -29,9 +45,13 @@ function StudioLoading() {
 
 export default function App() {
   const [appRoute, setAppRoute] = useState(isAppRoute);
+  const [showcaseRoute, setShowcaseRoute] = useState(isShowcaseRoute);
 
   useEffect(() => {
-    const onRouteChange = () => setAppRoute(isAppRoute());
+    const onRouteChange = () => {
+      setAppRoute(isAppRoute());
+      setShowcaseRoute(isShowcaseRoute());
+    };
     window.addEventListener("hashchange", onRouteChange);
     window.addEventListener("popstate", onRouteChange);
     return () => {
@@ -39,6 +59,13 @@ export default function App() {
       window.removeEventListener("popstate", onRouteChange);
     };
   }, []);
+
+  if (showcaseRoute)
+    return (
+      <Suspense fallback={<StudioLoading />}>
+        <ShowcasePage />
+      </Suspense>
+    );
 
   if (!appRoute) return <LandingPage />;
 

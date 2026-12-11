@@ -9,13 +9,22 @@ import { useAuth } from "../../context/AuthContext.jsx";
 const NAV_LINKS = [
   { href: "#fitur", label: "Fitur" },
   { href: "#cara", label: "Cara Kerja" },
-  { href: "#contoh", label: "Showcase" },
+  { href: "/showcase", label: "Showcase" },
   { href: "#harga", label: "Harga" },
   { href: "#faq", label: "FAQ" },
 ];
 
+/** Di halaman showcase, anchor landing harus menyeberang dulu ke "/". */
+function resolveHref(href, offLanding) {
+  if (!offLanding || !href.startsWith("#")) return href;
+  return `/${href}`;
+}
+
 export default function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
+  const offLanding =
+    typeof window !== "undefined" &&
+    window.location.pathname.startsWith("/showcase");
 
   const { isAuthenticated } = useAuth();
 
@@ -35,7 +44,10 @@ export default function LandingNav() {
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <a href="#top" className="flex items-center gap-2.5 group">
+        <a
+          href={offLanding ? "/" : "#top"}
+          className="flex items-center gap-2.5 group"
+        >
           <span className="relative inline-flex w-10 h-10 items-center justify-center shadow-[0_0_24px_rgba(var(--accent-rgb),0.45)] rounded-xl bg-white dark:bg-[var(--bg-deep)]">
             <SafeImage
               src={CONFIG.logoUrl}
@@ -66,7 +78,7 @@ export default function LandingNav() {
           {NAV_LINKS.map((l) => (
             <a
               key={l.href}
-              href={l.href}
+              href={resolveHref(l.href, offLanding)}
               className="px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-[var(--text-muted)] hover:text-[var(--accent)] dark:hover:text-[var(--accent)] transition-colors rounded-md"
             >
               {l.label}
