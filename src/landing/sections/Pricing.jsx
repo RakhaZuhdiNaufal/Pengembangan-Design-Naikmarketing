@@ -1,59 +1,28 @@
-import { useEffect, useState } from 'react';
-import { Check, ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Lock } from 'lucide-react';
+
+// Daftar fitur dipotong supaya kartu tidak kepanjangan; sisanya dilihat setelah beli.
+const MAKS_FITUR = 4;
 import GlowOrb from '../primitives/GlowOrb.jsx';
 
 import { CONFIG } from '../../config.js';
 const CTA_HREF = CONFIG.paymentUrl;
 
-// Kuota dinamis
-function useKuota() {
-  const [value, setValue] = useState(68);
-  useEffect(() => {
-    try {
-      const KEY_VAL = 'dnm_kuota_value';
-      const KEY_DAY = 'dnm_kuota_last_day';
-      const KEY_DL  = 'dnm_kuota_last_deadline';
-      const today   = new Date().toISOString().slice(0, 10);
-      const deadline= window.sessionStorage?.getItem('dnm_deadline');
-
-      let v = parseInt(localStorage.getItem(KEY_VAL) || '68', 10);
-      const lastDay = localStorage.getItem(KEY_DAY);
-      const lastDl  = localStorage.getItem(KEY_DL);
-
-      // Reset siklus
-      if (deadline && lastDl && deadline !== lastDl) {
-        v = 88 + Math.floor(Math.random() * 11);
-      }
-      if (deadline) localStorage.setItem(KEY_DL, deadline);
-
-      // Naik harian
-      if (lastDay !== today) {
-        v = Math.min(v + 1, 98);
-        localStorage.setItem(KEY_DAY, today);
-      }
-
-      localStorage.setItem(KEY_VAL, String(v));
-      setValue(v);
-    } catch {}
-  }, []);
-  return value;
-}
-
 const INCLUDED = [
-  '12 mode kreatif (Banner, Carousel, 9 Feed Konsisten, Thumbnail, Ads, Copy, Face Card, Menu F&B)',
-  '4 Affiliate Tools (Logo, Try-On, Review, Storyboard)',
-  '48+ kategori preset + 9 template Menu F&B siap pakai',
+  '12 mode kreatif, dari Banner sampai Menu F&B',
+  '4 Affiliate Tools',
+  '48+ kategori preset siap pakai',
   'Unlimited render, tanpa kuota harian',
-  'Multi-format output (1:1 · 9:16 · 16:9 · 4:5 · A4)',
+  'Multi-format output',
   'Update mode & kategori baru, selamanya',
   'Akses dashboard via email kamu',
 ];
 
 const STARTER = [
-  '3 mode inti: Banner, Thumbnail, dan Copy',
+  '3 mode inti: Banner, Thumbnail, Copy',
   '48+ kategori preset siap pakai',
   'Unlimited render, tanpa kuota harian',
-  'Multi-format output (1:1 · 9:16 · 16:9 · 4:5 · A4)',
+  'Multi-format output',
   'Akses dashboard via email kamu',
 ];
 
@@ -69,7 +38,7 @@ const RESELLER = [
 const toNum = (s) => parseInt(String(s).replace(/\D/g, ''), 10) || 0;
 
 /** Satu kartu harga. `sorot` = kartu utama berlatar accent. */
-function KartuHarga({ sorot, nama, chip, strike, harga, satuan, ringkas, fitur, cta, ctaHref, catatan, children }) {
+function KartuHarga({ sorot, nama, chip, strike, harga, satuan, ringkas, fitur, cta, ctaHref, catatan }) {
   const mut = sorot ? 'text-white/75' : 'text-text-mut';
   const garis = sorot ? 'border-white/20' : 'border-border';
   return (
@@ -106,7 +75,7 @@ function KartuHarga({ sorot, nama, chip, strike, harga, satuan, ringkas, fitur, 
         <p className={`mt-2 text-sm leading-relaxed ${mut}`}>{ringkas}</p>
 
         <ul className="mt-5 space-y-2.5">
-          {fitur.map((f) => (
+          {fitur.slice(0, MAKS_FITUR).map((f) => (
             <li key={f} className={`flex items-start gap-2.5 text-sm ${sorot ? 'text-white/90' : 'text-text'}`}>
               <Check
                 className={`w-4 h-4 mt-0.5 shrink-0 ${sorot ? 'text-white' : 'text-accent'}`}
@@ -115,12 +84,17 @@ function KartuHarga({ sorot, nama, chip, strike, harga, satuan, ringkas, fitur, 
               {f}
             </li>
           ))}
+          {fitur.length > MAKS_FITUR && (
+            <li className={`flex items-start gap-2.5 text-sm ${mut}`}>
+              <Lock className={`w-4 h-4 mt-0.5 shrink-0 ${mut}`} strokeWidth={2.5} />
+              +{fitur.length - MAKS_FITUR} fitur lain, kebuka setelah beli
+            </li>
+          )}
         </ul>
       </div>
 
       {/* mt-auto menahan tombol di dasar, supaya dua kartu rata bawah */}
       <div className="mt-auto pt-8">
-        {children}
         <a
           href={ctaHref}
           target="_blank"
@@ -132,7 +106,6 @@ function KartuHarga({ sorot, nama, chip, strike, harga, satuan, ringkas, fitur, 
           }`}
         >
           {cta}
-          <ArrowRight className="w-4 h-4" />
         </a>
         {catatan && (
           <div className={`mt-3 text-center text-[10px] mono uppercase tracking-widest ${mut}`}>
@@ -145,12 +118,16 @@ function KartuHarga({ sorot, nama, chip, strike, harga, satuan, ringkas, fitur, 
 }
 
 export default function Pricing() {
-  const kuota = useKuota();
+  const [periode, setPeriode] = useState('tahunan');
+  const tahunan = periode === 'tahunan';
+
   const strikeNum = toNum(CONFIG.priceStrike);
   const priceNum = toNum(CONFIG.price);
   const discount = strikeNum > 0 && priceNum > 0 && priceNum < strikeNum
     ? Math.round((1 - priceNum / strikeNum) * 100)
     : null;
+
+  const satuan = tahunan ? 'Dibayar per tahun' : 'Dibayar per bulan';
 
   return (
     <section id="harga" className="relative py-24 overflow-hidden">
@@ -159,27 +136,42 @@ export default function Pricing() {
       <div className={`relative mx-auto px-4 sm:px-6 ${CONFIG.showResellerTier ? 'max-w-6xl' : 'max-w-4xl'}`}>
         <div className="text-center reveal">
           <h2 className="h-section">
-            Akses penuh, <span className="text-grad-red">satu kali bayar</span>
-            <br />Selamanya
+            Akses penuh, <span className="text-grad-red">harga terjangkau</span>
           </h2>
-          <p className="mt-4 text-text-mut leading-relaxed max-w-xl mx-auto text-balance">
-            Harga naik tiap batch. Begitu kuota batch ini penuh, harganya jadi
-            Rp {CONFIG.priceStrike} dan tidak turun lagi.
+          <p className="mt-4 text-text-mut leading-relaxed max-w-3xl mx-auto">
+            Pilih paket sesuai kebutuhanmu.
           </p>
+
+          <div className="mt-7 inline-flex p-1 rounded-full bg-bg-panel border border-border">
+            {['bulanan', 'tahunan'].map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPeriode(p)}
+                aria-pressed={periode === p}
+                className={`px-5 py-2 rounded-full text-sm font-bold capitalize transition-colors ${
+                  periode === p ? 'bg-accent text-white' : 'text-text-mut hover:text-text'
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className={`mt-12 grid gap-6 items-stretch ${CONFIG.showResellerTier ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
           <div className="reveal reveal-d1 h-full">
             <KartuHarga
               nama="Starter"
-              strike={CONFIG.starterStrike}
-              harga={CONFIG.starterPrice}
-              satuan="Sekali bayar, akses selamanya"
+              strike={tahunan ? CONFIG.starterStrike : null}
+              harga={tahunan ? CONFIG.starterPrice : CONFIG.starterPriceMonthly}
+              satuan={satuan}
               ringkas="Buat yang cuma butuh visual harian: banner jualan, thumbnail, dan copy iklan, tanpa fitur lanjutan."
               fitur={STARTER}
               cta="Ambil Starter"
-              ctaHref={CONFIG.starterPaymentUrl || CTA_HREF}
-              catatan="Transfer · QRIS · OVO · Gopay · Dana"
+              ctaHref={
+                (tahunan ? CONFIG.starterPaymentUrl : CONFIG.starterMonthlyPaymentUrl) || CTA_HREF
+              }
             />
           </div>
 
@@ -187,33 +179,15 @@ export default function Pricing() {
             <KartuHarga
               sorot
               nama="Early Access"
-              chip={discount !== null ? `Hemat ${discount}%` : null}
-              strike={CONFIG.priceStrike}
-              harga={CONFIG.price}
-              satuan="Sekali bayar, akses selamanya"
+              chip={tahunan && discount !== null ? `Hemat ${discount}%` : null}
+              strike={tahunan ? CONFIG.priceStrike : null}
+              harga={tahunan ? CONFIG.price : CONFIG.priceMonthly}
+              satuan={satuan}
               ringkas={`${CONFIG.brandName} menyesuaikan gaya visualnya dengan karakter produkmu, dari minimalis sampai luxury, dengan hasil setara karya designer profesional.`}
               fitur={INCLUDED}
               cta="Klaim Early Access"
-              ctaHref={CTA_HREF}
-              catatan="Transfer · QRIS · OVO · Gopay · Dana"
-            >
-              {/* Sisa kuota batch */}
-              <div className="mb-6">
-                <div className="flex items-center justify-between text-[10px] mono uppercase tracking-widest text-white/75 mb-2">
-                  <span>kuota batch 1</span>
-                  <span>{kuota} / 100 terisi</span>
-                </div>
-                <div className="h-1.5 rounded-full bg-white/20 overflow-hidden">
-                  <div
-                    className="h-full bg-white transition-all duration-700"
-                    style={{ width: `${kuota}%` }}
-                  />
-                </div>
-                <div className="mt-2.5 text-[10px] mono uppercase tracking-widest text-white text-center">
-                  Sisa {Math.max(100 - kuota, 0)} slot sebelum harga naik
-                </div>
-              </div>
-            </KartuHarga>
+              ctaHref={(tahunan ? CTA_HREF : CONFIG.priceMonthlyPaymentUrl) || CTA_HREF}
+            />
           </div>
 
           {CONFIG.showResellerTier && (

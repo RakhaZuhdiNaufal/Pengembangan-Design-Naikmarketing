@@ -38,6 +38,13 @@ export const CONFIG = {
   starterStrike: pick(cfg.starterStrike, "250.000"),
   starterPaymentUrl: pick(cfg.starterPaymentUrl, ""),
 
+  // Opsi bulanan. Belum punya link pembayaran sendiri: tombolnya masih
+  // jatuh ke link tahunan, jadi isi *MonthlyPaymentUrl sebelum live.
+  priceMonthly: pick(cfg.priceMonthly, "15.000"),
+  priceMonthlyPaymentUrl: pick(cfg.priceMonthlyPaymentUrl, ""),
+  starterPriceMonthly: pick(cfg.starterPriceMonthly, "9.000"),
+  starterMonthlyPaymentUrl: pick(cfg.starterMonthlyPaymentUrl, ""),
+
   // Tier 2: Reseller
   showResellerTier: cfg.showResellerTier !== false, // Kartu reseller
   resellerPrice: pick(cfg.resellerPrice, "290.000"),

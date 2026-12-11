@@ -1,75 +1,66 @@
-import { Store, Megaphone, GraduationCap, Camera, Building2, Briefcase } from 'lucide-react';
+import { Wand2, Palette, Infinity as InfinityIcon, Clock, Layers3, RefreshCw } from 'lucide-react';
 import { CONFIG } from '../../config.js';
 
-const PERSONAS = [
+const ALASAN = [
   {
-    icon: Store,
-    title: 'UMKM & Brand Owner',
-    body: 'Konten produk harian tanpa harus hire designer freelance tiap minggu.',
-    tag: 'PALING COCOK',
+    icon: Wand2,
+    title: 'Tanpa skill desain',
+    body: 'Isi brief singkat, engine yang menyusun komposisi, lighting, dan typography-nya.',
   },
   {
-    icon: Megaphone,
-    title: 'Performance Marketer',
-    body: 'Bikin 20 variasi creative test untuk A/B Meta Ads dalam satu sore.',
+    icon: Palette,
+    title: 'Hasil setara designer',
+    body: 'Dilatih membaca karakter desain commercial-grade, bukan template yang tinggal ganti teks.',
   },
   {
-    icon: Camera,
-    title: 'Content Creator',
-    body: 'Thumbnail YouTube dan cover TikTok yang konsisten gaya, gak mati ide.',
+    icon: Clock,
+    title: 'Selesai dalam hitungan detik',
+    body: 'Tidak ada antre revisi tiga hari. Brief pagi, visual siap pasang menit itu juga.',
   },
   {
-    icon: GraduationCap,
-    title: 'Course Creator & Mentor',
-    body: 'Banner promosi kelas, ebook cover, slide pembuka — semua dari satu studio.',
+    icon: InfinityIcon,
+    title: 'Sekali bayar, selamanya',
+    body: 'Tanpa langganan bulanan dan tanpa biaya tersembunyi setelah pembelian.',
   },
   {
-    icon: Building2,
-    title: 'Agency & Freelancer',
-    body: 'Brief klien masuk pagi, mockup ready siang. Margin proyek naik tajam.',
+    icon: RefreshCw,
+    title: 'Render tanpa batas',
+    body: 'Coba sebanyak yang kamu mau sampai dapat yang pas, tanpa kuota harian.',
   },
   {
-    icon: Briefcase,
-    title: 'Reseller & Dropshipper',
-    body: 'Asset visual untuk tiap SKU baru tanpa nambah biaya produksi konten.',
+    icon: Layers3,
+    title: 'Siap untuk semua kanal',
+    body: 'Feed, story, thumbnail, sampai bahan iklan, langsung dalam rasio yang benar.',
   },
 ];
 
 export default function AudienceCards() {
   return (
-    <section className="relative py-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="max-w-2xl reveal">
-          <span className="eyebrow"><span className="dot" /> dipakai oleh</span>
-          <h2 className="h-section mt-4">
-            {CONFIG.brandName} dibuat untuk <span className="text-grad-red">enam tipe orang</span> ini.
+    <section id="kenapa" className="relative py-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="max-w-2xl mx-auto text-center reveal">
+          <h2 className="h-section">
+            Kenapa pakai <span className="text-grad-red">{CONFIG.brandName}</span>
           </h2>
-          <p className="mt-4 text-text-mut">
-            Kalau salah satu deskripsi di bawah terdengar seperti kamu — {CONFIG.brandName}
-            akan langsung kepake hari pertama akses.
+          <p className="mt-3 text-text-mut leading-relaxed">
+            Enam alasan yang bikin orang berhenti cari jasa desain.
           </p>
         </div>
 
-        <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {PERSONAS.map((p, i) => {
-            const Icon = p.icon;
+        {/* gap-px di atas latar border = garis rambut antar sel, tanpa border ganda */}
+        <div className="reveal reveal-d2 mt-10 rounded-2xl overflow-hidden border border-border bg-border grid sm:grid-cols-2 lg:grid-cols-3 gap-px items-stretch">
+          {ALASAN.map((a) => {
+            const Icon = a.icon;
             return (
-              <div
-                key={p.title}
-                className="soft-border card-lift p-5 relative reveal"
-                style={{ animationDelay: `${i * 70}ms` }}
-              >
-                {p.tag && (
-                  <span className="absolute top-3 right-3 text-[8px] mono uppercase tracking-widest bg-accent text-white px-1.5 py-0.5 rounded">
-                    {p.tag}
-                  </span>
-                )}
-                <div className="inline-flex w-10 h-10 rounded-lg items-center justify-center bg-accent-sm border border-border mb-3">
-                  <Icon className="w-5 h-5 text-accent" />
+              <article key={a.title} className="group bg-bg-panel flex flex-col items-start">
+                <div className="w-14 h-14 shrink-0 flex items-center justify-center border-r border-b border-border rounded-br-2xl bg-accent-sm transition-colors group-hover:bg-accent/20">
+                  <Icon className="w-6 h-6 text-accent" strokeWidth={1.75} />
                 </div>
-                <h3 className="text-sm font-bold text-text">{p.title}</h3>
-                <p className="mt-1.5 text-xs text-text-mut leading-relaxed">{p.body}</p>
-              </div>
+                <div className="px-6 pt-4 pb-8">
+                  <h3 className="text-base font-bold text-text">{a.title}</h3>
+                  <p className="mt-1.5 text-sm text-text-mut leading-relaxed">{a.body}</p>
+                </div>
+              </article>
             );
           })}
         </div>

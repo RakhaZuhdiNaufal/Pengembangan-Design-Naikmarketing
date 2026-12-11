@@ -93,8 +93,15 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 20px;
-        background: #0a0405;
+        gap: 22px;
+        /* sorotan accent tipis supaya tidak jadi bidang polos */
+        background:
+          radial-gradient(
+            60% 50% at 50% 42%,
+            rgba(var(--accent-rgb, 37, 78, 219), 0.16),
+            transparent 70%
+          ),
+          #0a0405;
         font-family:
           Inter,
           system-ui,
@@ -104,7 +111,13 @@
       }
 
       html.theme-light #initial-loader {
-        background: #f4f6fa;
+        background:
+          radial-gradient(
+            60% 50% at 50% 42%,
+            rgba(var(--accent-rgb, 37, 78, 219), 0.12),
+            transparent 70%
+          ),
+          #f4f6fa;
       }
 
       #initial-loader.is-hiding {
@@ -113,72 +126,73 @@
       }
 
       #initial-loader .il-logo {
-        width: 56px;
-        height: 56px;
-        background: linear-gradient(135deg, #ef4444, #b91c1c);
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #fff;
-        font-weight: 900;
-        font-size: 22px;
-        box-shadow: 0 0 24px rgba(239, 68, 68, 0.55);
-        animation: il-pulse 1.4s ease-in-out infinite;
+        width: 44px;
+        height: 44px;
+        object-fit: contain;
+        animation: il-breathe 2s ease-in-out infinite;
       }
 
-      #initial-loader .il-loading {
-        display: inline-flex;
-        align-items: baseline;
-        font-size: 13px;
-        font-weight: 500;
-        color: rgba(255, 255, 255, 0.7);
-        letter-spacing: 0.05em;
+      #initial-loader .il-name {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: #ffffff;
       }
 
-      html.theme-light #initial-loader .il-loading {
-        color: #64748b;
+      html.theme-light #initial-loader .il-name {
+        color: #0f172a;
       }
 
-      #initial-loader .il-loading .il-dots-text {
-        display: inline-flex;
-        margin-left: 2px;
+      #initial-loader .il-name b {
+        color: var(--accent, #254edb);
+        font-weight: 800;
       }
 
-      #initial-loader .il-loading .il-dots-text span {
-        opacity: 0;
-        animation: il-dot-fade 1.4s ease-in-out infinite;
+      /* garis tipis yang bergeser, lebih tenang daripada spinner */
+      #initial-loader .il-bar {
+        width: 160px;
+        height: 2px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
       }
 
-      #initial-loader .il-loading .il-dots-text span:nth-child(1) {
-        animation-delay: 0s;
-      }
-      #initial-loader .il-loading .il-dots-text span:nth-child(2) {
-        animation-delay: 0.2s;
-      }
-      #initial-loader .il-loading .il-dots-text span:nth-child(3) {
-        animation-delay: 0.4s;
+      html.theme-light #initial-loader .il-bar {
+        background: rgba(15, 23, 42, 0.1);
       }
 
-      @keyframes il-pulse {
+      #initial-loader .il-bar span {
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--accent, #254edb);
+        animation: il-slide 1.1s ease-in-out infinite;
+      }
+
+      @keyframes il-slide {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(250%);
+        }
+      }
+
+      @keyframes il-breathe {
         0%,
         100% {
-          transform: scale(1);
-          box-shadow: 0 0 24px rgba(239, 68, 68, 0.55);
+          opacity: 0.75;
         }
         50% {
-          transform: scale(1.08);
-          box-shadow: 0 0 36px rgba(239, 68, 68, 0.8);
+          opacity: 1;
         }
       }
-      @keyframes il-dot-fade {
-        0%,
-        100% {
-          opacity: 0;
-        }
-        40%,
-        60% {
-          opacity: 1;
+
+      @media (prefers-reduced-motion: reduce) {
+        #initial-loader .il-logo,
+        #initial-loader .il-bar span {
+          animation-duration: 3s;
         }
       }
     </style>
@@ -260,12 +274,9 @@
     </script>
 
     <div id="initial-loader">
-      <div class="il-logo">F</div>
-      <div class="il-loading">
-        Loading<span class="il-dots-text"
-          ><span>.</span><span>.</span><span>.</span></span
-        >
-      </div>
+      <img class="il-logo" src="/landing/brand/logo.png" alt="" />
+      <div class="il-name">Design <b>Naikmarketing</b></div>
+      <div class="il-bar"><span></span></div>
     </div>
 
     <div id="root"></div>

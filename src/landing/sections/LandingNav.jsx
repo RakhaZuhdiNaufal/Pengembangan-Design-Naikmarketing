@@ -7,11 +7,10 @@ import ThemeToggle from "../../components/ThemeToggle.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 const NAV_LINKS = [
+  { href: "#top", label: "Beranda" },
   { href: "#fitur", label: "Fitur" },
-  { href: "#cara", label: "Cara Kerja" },
   { href: "/showcase", label: "Showcase" },
   { href: "#harga", label: "Harga" },
-  { href: "#faq", label: "FAQ" },
 ];
 
 /** Di halaman showcase, anchor landing harus menyeberang dulu ke "/". */
@@ -48,29 +47,18 @@ export default function LandingNav() {
           href={offLanding ? "/" : "#top"}
           className="flex items-center gap-2.5 group"
         >
-          <span className="relative inline-flex w-10 h-10 items-center justify-center shadow-[0_0_24px_rgba(var(--accent-rgb),0.45)] rounded-xl bg-white dark:bg-[var(--bg-deep)]">
-            <SafeImage
-              src={CONFIG.logoUrl}
-              alt={CONFIG.brandName}
-              className="w-full h-full object-contain p-1"
-              fallback={
-                <span className="w-full h-full bg-[var(--accent)] flex items-center justify-center text-white font-black rounded-xl">
-                  <Zap className="w-4.5 h-4.5" strokeWidth={2.5} />
-                </span>
-              }
-            />
-            <span className="ping-ring rounded-xl" />
-          </span>
-          <span className="flex flex-col leading-tight">
-            <span className="text-base font-bold text-slate-900 dark:text-[var(--text)]">
-              {brandParts().lead && <>{brandParts().lead} </>}
-              <span className="text-[var(--accent)]">
-                {brandParts().accent}
-              </span>
-            </span>
-            <span className="text-[8px] font-mono uppercase tracking-[0.18em] text-slate-500 dark:text-[var(--text-dim)]">
-              instant design studio
-            </span>
+          {/* logo polos: tanpa kotak, bayangan, dan ping-ring */}
+          <SafeImage
+            src={CONFIG.logoUrl}
+            alt={CONFIG.brandName}
+            className="w-9 h-9 object-contain"
+            fallback={
+              <Zap className="w-7 h-7 text-[var(--accent)]" strokeWidth={2.5} />
+            }
+          />
+          <span className="text-base font-bold text-slate-900 dark:text-[var(--text)]">
+            {brandParts().lead && <>{brandParts().lead} </>}
+            <span className="text-[var(--accent)]">{brandParts().accent}</span>
           </span>
         </a>
 
@@ -89,7 +77,7 @@ export default function LandingNav() {
         <div className="flex items-center gap-3 md:gap-4">
           <ThemeToggle />
           <a href="/app" className="btn-cta !py-2 !px-4 !text-xs sm:!text-sm">
-            {isAuthenticated ? "Dashboard" : "Login Studio"}
+            {isAuthenticated ? "Dashboard" : "Login"}
           </a>
         </div>
       </div>

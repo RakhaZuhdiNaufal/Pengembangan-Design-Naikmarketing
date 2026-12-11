@@ -1,47 +1,32 @@
 import { useState } from 'react';
-import { Plus, Minus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { CONFIG } from '../../config.js';
 
+// Disusun 5W1H: apa, siapa, kapan, di mana, kenapa, bagaimana.
 const FAQS = [
   {
-    q: `Apa bedanya ${CONFIG.brandName} dengan Canva atau Photoshop?`,
-    a: `Canva dan Photoshop adalah editor — kamu harus tahu desain dulu, atur layer satu per satu. ${CONFIG.brandName} adalah studio otomatis — kamu cukup isi brief, hasilnya langsung jadi visual siap upload tanpa edit manual.`,
+    q: `Apa itu ${CONFIG.brandName}?`,
+    a: `Studio desain otomatis. Kamu isi brief singkat, engine yang menyusun komposisi, tipografi, dan warnanya. Hasilnya visual siap upload, tanpa perlu membuka editor.`,
   },
   {
-    q: 'Apakah saya butuh skill desain untuk pakai ini?',
-    a: `Tidak. Itu justru masalah yang ${CONFIG.brandName} selesaikan. Cukup pilih kategori industri, isi nama produk, pilih warna brand — selebihnya engine yang kerjain. Pemula total pun bisa pakai hari pertama.`,
+    q: 'Siapa yang cocok memakainya?',
+    a: 'Pemilik usaha, admin sosial media, afiliator, dan siapa pun yang butuh visual rutin tanpa menyewa desainer. Tidak perlu latar belakang desain.',
   },
   {
-    q: 'Format dan rasio apa saja yang bisa dihasilkan?',
-    a: 'Semua format komersial yang biasa dipakai: feed Instagram 1:1, story / reels / TikTok / shorts 9:16, thumbnail YouTube 16:9, dan typography ads 4:5. Tinggal pilih sesuai kebutuhan upload.',
+    q: 'Kapan hasilnya bisa dipakai?',
+    a: 'Dalam hitungan detik setelah brief dikirim. Tidak ada antrean revisi dan tidak ada batas jumlah render per hari.',
   },
   {
-    q: 'Apakah ada biaya bulanan?',
-    a: `Tidak. ${CONFIG.brandName} adalah sekali bayar — Rp ${CONFIG.price} selama early access — akses penuh seumur hidup. Tidak ada paywall, tidak ada limit harian.`,
+    q: 'Di mana desainnya bisa dipakai?',
+    a: 'Feed 1:1, story dan reels 9:16, thumbnail 16:9, sampai bahan iklan 4:5. Semuanya bebas dipakai untuk keperluan komersial, termasuk cetak.',
   },
   {
-    q: 'Apakah saya dapat update mode baru di masa depan?',
-    a: 'Iya. Semua mode dan kategori baru yang kami rilis akan otomatis tersedia di akunmu tanpa biaya tambahan. Itu makna lifetime sesungguhnya.',
+    q: 'Kenapa tidak pakai Canva atau Photoshop saja?',
+    a: 'Keduanya editor: kamu yang harus tahu desain dan mengatur layer satu per satu. Di sini kamu cukup menjelaskan produkmu, sisanya dikerjakan otomatis.',
   },
   {
-    q: 'Bagaimana cara akses setelah bayar?',
-    a: 'Setelah pembayaran terkonfirmasi, kamu akan menerima email berisi akses masuk ke studio. Buka tautannya, langsung masuk, dan mulai bikin design.',
-  },
-  {
-    q: 'Berapa banyak design yang bisa saya hasilkan?',
-    a: 'Unlimited. Tidak ada quota, tidak ada throttle per hari. Mau bikin 5 atau 500 visual sehari — sama saja, gratis selamanya.',
-  },
-  {
-    q: 'Apakah hasilnya bisa untuk pemakaian komersial?',
-    a: `Iya. Semua design yang kamu hasilkan lewat ${CONFIG.brandName} bebas dipakai untuk iklan berbayar, konten brand, ads test, listing marketplace, sampai cetak fisik.`,
-  },
-  {
-    q: 'Saya pemula total, beneran bisa pakai?',
-    a: `Bisa. ${CONFIG.brandName} dirancang dengan asumsi user tidak pernah buka Canva sekalipun. Pilih kategori, isi nama produk, klik salin design. Selesai dalam 30 detik.`,
-  },
-  {
-    q: 'Apakah hasilnya bisa di-custom sesuai brand kita?',
-    a: 'Sangat bisa. Kamu input warna brand, gaya komunikasi, dan persona produk — engine otomatis menyesuaikan komposisi, palette, dan tone visual agar tetap on-brand.',
+    q: 'Bagaimana cara mengaksesnya setelah membayar?',
+    a: 'Tautan masuk dikirim ke emailmu begitu pembayaran terkonfirmasi. Buka tautannya, masuk, dan langsung mulai membuat desain.',
   },
 ];
 
@@ -50,35 +35,24 @@ export default function Faq() {
 
   return (
     <section id="faq" className="relative py-24">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6">
-        <div className="text-center reveal">
-          <span className="eyebrow"><span className="dot" /> pertanyaan umum</span>
-          <h2 className="h-section mt-4">
-            Yang sering <span className="text-grad-red">ditanyakan</span> sebelum order.
-          </h2>
-        </div>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-[1fr_2fr] gap-10 lg:gap-16">
+        {/* font-serif = stack bawaan Tailwind, tidak nambah webfont */}
+        <h2 className="h-display font-serif italic reveal self-start">FAQ</h2>
 
-        <div className="mt-12 space-y-2.5">
+        <div className="reveal reveal-d2 divide-y divide-border border-t border-b border-border">
           {FAQS.map((f, i) => {
             const isOpen = open === i;
             return (
-              <div
-                key={i}
-                className={`soft-border overflow-hidden transition-all ${isOpen ? 'border-border-strong' : ''}`}
-              >
+              <div key={i}>
                 <button
                   type="button"
                   onClick={() => setOpen(isOpen ? -1 : i)}
-                  className="w-full px-5 py-4 flex items-start justify-between gap-4 text-left"
+                  aria-expanded={isOpen}
+                  className="w-full py-5 flex items-center justify-between gap-6 text-left group"
                 >
-                  <span className="flex items-start gap-3">
-                    <span className="text-[10px] mono text-accent shrink-0 mt-1 tracking-widest">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span className="text-sm font-semibold text-text">{f.q}</span>
-                  </span>
-                  <span className={`shrink-0 w-7 h-7 rounded-md flex items-center justify-center transition-all ${isOpen ? 'bg-accent text-white rotate-180' : 'bg-bg-deep text-text-mut'}`}>
-                    {isOpen ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                  <span className="text-base sm:text-lg font-bold text-text">{f.q}</span>
+                  <span className="shrink-0 text-text-mut group-hover:text-text transition-colors">
+                    {isOpen ? <X className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
                   </span>
                 </button>
                 <div
@@ -86,9 +60,7 @@ export default function Faq() {
                   style={{ gridTemplateRows: isOpen ? '1fr' : '0fr' }}
                 >
                   <div className="overflow-hidden">
-                    <p className="px-5 pb-5 pt-0 text-xs text-text-mut leading-relaxed pl-12">
-                      {f.a}
-                    </p>
+                    <p className="pb-6 pr-10 text-sm text-text-mut leading-relaxed">{f.a}</p>
                   </div>
                 </div>
               </div>

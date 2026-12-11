@@ -8,7 +8,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-all text-slate-600 dark:text-slate-300 z-50 focus:outline-none focus:ring-2 focus:ring-accent/50"
+      className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-accent dark:hover:text-accent transition-colors z-50 focus:outline-none focus:ring-2 focus:ring-accent/50"
       aria-label="Toggle theme"
       title={isDark ? "Switch to light" : "Switch to dark"}
     >

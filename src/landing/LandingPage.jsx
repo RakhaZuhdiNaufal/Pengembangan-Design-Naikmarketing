@@ -6,25 +6,13 @@ import Hero from "./sections/Hero.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import useRevealOnScroll from "./useRevealOnScroll.js";
 
-const ProblemBlock = lazyWithRetry(
-  () => import("./sections/ProblemBlock.jsx"),
-  "pb",
-);
 const SolutionIntro = lazyWithRetry(
   () => import("./sections/SolutionIntro.jsx"),
   "si",
 );
-const WhyDifferent = lazyWithRetry(
-  () => import("./sections/WhyDifferent.jsx"),
-  "wd",
-);
 const AudienceCards = lazyWithRetry(
   () => import("./sections/AudienceCards.jsx"),
   "ac",
-);
-const Comparison = lazyWithRetry(
-  () => import("./sections/Comparison.jsx"),
-  "cp",
 );
 const Testimonials = lazyWithRetry(
   () => import("./sections/Testimonials.jsx"),
@@ -32,7 +20,6 @@ const Testimonials = lazyWithRetry(
 );
 const Faq = lazyWithRetry(() => import("./sections/Faq.jsx"), "fq");
 const Pricing = lazyWithRetry(() => import("./sections/Pricing.jsx"), "pr");
-const FinalCta = lazyWithRetry(() => import("./sections/FinalCta.jsx"), "fcta");
 const LandingFooter = lazyWithRetry(
   () => import("./sections/LandingFooter.jsx"),
   "ft",
@@ -64,19 +51,10 @@ export default function LandingPage() {
         <Hero />
 
         <SafeSection>
-          <SolutionIntro />
-        </SafeSection>
-        <SafeSection>
-          <ProblemBlock />
-        </SafeSection>
-        <SafeSection>
-          <WhyDifferent />
-        </SafeSection>
-        <SafeSection>
           <AudienceCards />
         </SafeSection>
         <SafeSection>
-          <Comparison />
+          <SolutionIntro />
         </SafeSection>
         <SafeSection>
           <Testimonials />
@@ -86,9 +64,6 @@ export default function LandingPage() {
         </SafeSection>
         <SafeSection>
           <Faq />
-        </SafeSection>
-        <SafeSection>
-          <FinalCta />
         </SafeSection>
       </main>
 
