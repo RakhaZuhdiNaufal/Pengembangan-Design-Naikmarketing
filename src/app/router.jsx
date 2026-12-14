@@ -1,0 +1,33 @@
+import { createBrowserRouter, Navigate } from "react-router-dom";
+import { RequireAdmin, GuestOnly } from "./guards";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { LoginPage } from "@/features/auth/LoginPage";
+import { DashboardPage } from "@/features/dashboard/DashboardPage";
+import { UsersPage } from "@/features/users/UsersPage";
+import { OrdersPage } from "@/features/orders/OrdersPage";
+import { ProductsPage } from "@/features/products/ProductsPage";
+import { VouchersPage } from "@/features/vouchers/VouchersPage";
+import { CommissionsPage } from "@/features/commissions/CommissionsPage";
+import { SettingsPage } from "@/features/settings/SettingsPage";
+import { AccountPage } from "@/features/auth/AccountPage";
+import { NotFoundPage } from "@/features/NotFoundPage";
+
+export const router = createBrowserRouter([
+  { path: "/login", element: <GuestOnly><LoginPage /></GuestOnly> },
+  {
+    path: "/",
+    element: <RequireAdmin><AppLayout /></RequireAdmin>,
+    children: [
+      { index: true, element: <Navigate to="/dashboard" replace /> },
+      { path: "dashboard", element: <DashboardPage /> },
+      { path: "users", element: <UsersPage /> },
+      { path: "orders", element: <OrdersPage /> },
+      { path: "products", element: <ProductsPage /> },
+      { path: "vouchers", element: <VouchersPage /> },
+      { path: "commissions", element: <CommissionsPage /> },
+      { path: "settings", element: <SettingsPage /> },
+      { path: "account", element: <AccountPage /> },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+]);

@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Token tema disalin dari frontend-user (src/index.css) agar warna panel admin sama */
+:root.theme-dark {
+  --bg: #020617;
+  --bg-deep: #000000;
+  --bg-panel: #0f172a;
+  --bg-elev: #1e293b;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --accent-rgb: 53, 87, 235;
+  --accent: #3557EB;
+  --accent-hover: #4A68F5;
+  --accent-soft: rgba(53, 87, 235, 0.20);
+  --accent-deep: #2540C4;
+  --shadow-strong: 0 10px 40px -8px rgba(0, 0, 0, 0.6);
+  /* Warna status (khusus admin), kanal RGB untuk modifier opasitas */
+  --ok: 34 197 94;
+  --warn: 245 158 11;
+  --bad: 239 68 68;
+  color-scheme: dark;
+}
+
+:root.theme-light {
+  --bg: #f4f6fa;
+  --bg-deep: #eaeef5;
+  --bg-panel: #ffffff;
+  --bg-elev: #f1f5f9;
+  --border: rgba(53, 87, 235, 0.12);
+  --border-strong: rgba(53, 87, 235, 0.20);
+  --text: #0f172a;
+  --text-muted: #334155;
+  --text-dim: #6b7280;
+  --accent-rgb: 53, 87, 235;
+  --accent: #3557EB;
+  --accent-hover: #2e46d6;
+  --accent-soft: rgba(53, 87, 235, 0.08);
+  --accent-deep: #2740c0;
+  --shadow-strong: 0 10px 40px -8px rgba(53, 87, 235, 0.06);
+  --ok: 22 163 74;
+  --warn: 217 119 6;
+  --bad: 220 38 38;
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  background-color: var(--bg);
+  transition: background-color 0.25s ease;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Cahaya aksen halus di mode gelap, sama dengan frontend-user */
+.theme-dark body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(800px circle at 10% 0%, rgba(var(--accent-rgb), 0.05), transparent 50%),
+    radial-gradient(800px circle at 90% 100%, rgba(var(--accent-rgb), 0.05), transparent 50%);
+  z-index: 0;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
