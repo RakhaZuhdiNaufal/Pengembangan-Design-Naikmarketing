@@ -46,7 +46,11 @@ export async function fulfillOrder(orderId, extra = {}) {
       where: { id: order.userId },
       data: { status: "active", activatedAt: order.user.activatedAt ?? new Date() },
     });
-    if (order.voucherId) await tx.voucher.update({ where: { id: order.voucherId }, data: { used: { increment: 1 } } });
+    if (order.voucherId) {
+      // Increment kuota secara atomik di level DB: `used` tidak akan pernah melewati `quota`
+      // walau banyak pembayaran masuk bersamaan (cegah over-redemption voucher saat balapan).
+      await tx.$executeRaw`UPDATE vouchers SET used = used + 1 WHERE id = ${order.voucherId} AND (quota IS NULL OR used < quota)`;
+    }
     if (order.affiliate && order.affiliate.userId !== order.userId) {
       await tx.affiliateCommission.upsert({
         where: { orderId: order.id },

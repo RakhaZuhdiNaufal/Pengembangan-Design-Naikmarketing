@@ -13,7 +13,7 @@ import adminRoutes from "./routes/admin.js";
 
 export function createApp() {
   const app = express();
-  app.set("trust proxy", 1); // supaya rate limit membaca IP asli di belakang proxy/hosting
+  app.set("trust proxy", config.trustProxy); // dari TRUST_PROXY (.env); default false agar IP tak bisa dipalsukan
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(

@@ -142,12 +142,17 @@ r.post(
 // Webhook Midtrans (Dashboard → Settings → Payment → Notification URL)
 r.post(
   "/payments/midtrans/notification",
+  limiter(120), // webhook publik: batasi banjir request per IP (Midtrans asli jauh di bawah ini)
   ah(async (req, res) => {
     const parsed = notificationSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Notifikasi tidak valid." });
     const n = parsed.data;
     const signatureValid = verifySignature(n);
     const order = await prisma.order.findUnique({ where: { orderCode: n.order_id } });
+
+    // Jangan menyimpan notifikasi sampah: butuh signature valid ATAU order yang dikenal.
+    // Mencegah penyerang membanjiri tabel paymentNotification dengan payload palsu.
+    if (!signatureValid && !order) return res.status(403).json({ message: "Signature tidak valid." });
 
     await prisma.paymentNotification.create({
       data: {

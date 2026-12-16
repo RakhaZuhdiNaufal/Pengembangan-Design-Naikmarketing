@@ -2,6 +2,15 @@
 const env = process.env;
 const bool = (v, d = false) => (v === undefined || v === "" ? d : ["1", "true", "yes"].includes(String(v).toLowerCase()));
 const num = (v, d) => (v === undefined || v === "" || Number.isNaN(Number(v)) ? d : Number(v));
+// trust proxy untuk Express/rate-limit. Default false = IP diambil dari koneksi langsung
+// (tidak bisa dipalsukan lewat header X-Forwarded-For). Set jumlah hop proxy bila app
+// berada di belakang reverse proxy/hosting, mis. TRUST_PROXY=1.
+const trustProxy = (v) => {
+  if (v === undefined || v === "" || v === "false") return false;
+  if (v === "true") return true;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 ? n : v; // angka hop, atau daftar IP/subnet
+};
 
 export const config = {
   env: env.NODE_ENV || "development",
@@ -13,6 +22,7 @@ export const config = {
     .map((s) => s.trim())
     .filter(Boolean),
   tokenTtlDays: num(env.TOKEN_TTL_DAYS, 30),
+  trustProxy: trustProxy(env.TRUST_PROXY),
 
   midtrans: {
     serverKey: env.MIDTRANS_SERVER_KEY || "",
@@ -57,6 +67,7 @@ export function checkConfig() {
   if (isProd) {
     if (!config.frontendUrl.startsWith("https://")) errors.push("Di production FRONTEND_URL wajib https.");
     if (!config.mail.host) warnings.push("SMTP_HOST kosong: email tidak terkirim (hanya tampil di log).");
+    if (config.trustProxy === false) warnings.push("TRUST_PROXY belum diset: rate limit memakai IP koneksi langsung. Set TRUST_PROXY=jumlah_proxy bila app di belakang reverse proxy/hosting.");
   }
   return { errors, warnings };
 }
