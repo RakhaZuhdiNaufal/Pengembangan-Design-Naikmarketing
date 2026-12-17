@@ -5,7 +5,14 @@ import {
   useDeferredValue,
   useEffect,
 } from "react";
-import { PlayCircle, Zap, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import {
+  PlayCircle,
+  Zap,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { CONFIG } from "./config.js";
 import { getDemoIcon } from "./components/demoIcons.js";
 import Sidebar from "./components/Sidebar.jsx";
@@ -563,19 +570,24 @@ function AuthedApp() {
           sejajar dengan aksi dan jadi satu-satunya tempat identitas muncul. */}
       <header className="h-16 px-5 border-b border-border bg-bg-panel/95 backdrop-blur-xl flex items-center justify-between gap-4 shrink-0 z-40">
         <div className="flex items-center gap-3 min-w-0">
-          <button
-            onClick={toggleNav}
-            className="p-2 rounded text-text-mut hover:text-text hover:bg-bg-elev border border-transparent hover:border-border transition-all shrink-0"
-            title={navOpen ? "Tutup sidebar" : "Buka sidebar"}
-            aria-label={navOpen ? "Tutup sidebar" : "Buka sidebar"}
-            aria-expanded={navOpen}
-          >
-            {navOpen ? (
-              <PanelLeftClose className="w-5 h-5" />
-            ) : (
-              <PanelLeftOpen className="w-5 h-5" />
-            )}
-          </button>
+          {/* Di desktop tombol ini tidak ada: gagang di tepi sidebar sudah
+              mengambil perannya. Di layar kecil ia tetap satu-satunya cara
+              memanggil laci, karena sidebarnya sedang di luar layar. */}
+          {!isDesktop && (
+            <button
+              onClick={toggleNav}
+              className="p-2 rounded text-text-mut hover:text-text hover:bg-bg-elev border border-transparent hover:border-border transition-all shrink-0"
+              title={navOpen ? "Tutup sidebar" : "Buka sidebar"}
+              aria-label={navOpen ? "Tutup sidebar" : "Buka sidebar"}
+              aria-expanded={navOpen}
+            >
+              {navOpen ? (
+                <PanelLeftClose className="w-5 h-5" />
+              ) : (
+                <PanelLeftOpen className="w-5 h-5" />
+              )}
+            </button>
+          )}
           <div className="w-10 h-10 bg-bg-elev shadow-sm border border-border rounded-lg flex items-center justify-center p-1 shrink-0">
             <img
               src={CONFIG.logoUrl}
@@ -638,12 +650,31 @@ function AuthedApp() {
         <div
           className={
             isDesktop
-              ? "shrink-0 z-30"
+              ? "shrink-0 z-30 relative"
               : `fixed top-16 bottom-0 left-0 z-50 transition-transform duration-300 ${
                   drawerOpen ? "translate-x-0" : "-translate-x-full"
                 }`
           }
         >
+          {/* Gagang lipat menempel di garis batas sidebar, bukan di navbar:
+              aksinya tentang kolom ini, jadi tombolnya duduk di kolom ini.
+              Hanya di desktop — saat laci tertutup di layar kecil, tepi ini
+              tidak ada di layar sehingga gagangnya mustahil diraih. */}
+          {isDesktop && (
+            <button
+              onClick={() => setRailOpen((s) => !s)}
+              className="absolute top-1/2 -translate-y-1/2 -right-3 z-40 w-6 h-14 rounded-full bg-bg-panel border border-border shadow-md flex items-center justify-center text-text-mut hover:text-text hover:border-[var(--border-strong)] hover:shadow-lg transition-all"
+              title={railOpen ? "Tutup sidebar" : "Buka sidebar"}
+              aria-label={railOpen ? "Tutup sidebar" : "Buka sidebar"}
+              aria-expanded={railOpen}
+            >
+              {railOpen ? (
+                <ChevronLeft className="w-4 h-4" />
+              ) : (
+                <ChevronRight className="w-4 h-4" />
+              )}
+            </button>
+          )}
           <Sidebar
             drawer={!isDesktop}
             collapsed={isDesktop ? !railOpen : false}
