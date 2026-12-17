@@ -15,10 +15,51 @@ export default {
         accent: "var(--accent)",
         "accent-h": "var(--accent-hover)",
         "accent-sm": "var(--accent-soft)",
+        "accent-on": "var(--accent-on)",
+
+        // Aksen sekunder (oranye) dari konsep Design Feeds.
+        accent2: "var(--accent2)",
+        "accent2-h": "var(--accent2-hover)",
+        "accent2-sm": "var(--accent2-soft)",
+        "accent2-on": "var(--accent2-on)",
+        success: "var(--success)",
+
+        // Palet "Atelier Editorial" — dipakai halaman login studio.
+        // Warna literal (bukan var tema) karena halaman itu terang permanen.
+        paper: "#F7F5F0",
+        "paper-elevated": "#FFFFFF",
+        "paper-muted": "#EFECE4",
+        ink: "#161615",
+        "ink-muted": "#5C5A55",
+        hairline: "#DEDAD0",
+        cobalt: "#1D4ED8",
+        "cobalt-hover": "#1E40AF",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        mono: ['"JetBrains Mono"', "Consolas", "monospace"],
+        sans: ["Geist", "Inter", "system-ui", "sans-serif"],
+        mono: ['"Space Mono"', '"JetBrains Mono"', "Consolas", "monospace"],
+        // headline = judul studio (konsep Design Feeds).
+        headline: ['"Space Grotesk"', "system-ui", "sans-serif"],
+        // display & jakarta tetap Outfit / Plus Jakarta Sans: dipakai
+        // halaman login Atelier Editorial, yang punya identitas sendiri.
+        display: ["Outfit", "system-ui", "sans-serif"],
+        jakarta: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+      },
+      // `text-accent` sengaja TIDAK memakai warna `accent`. Latar tombol harus
+      // gelap (teks putih di atasnya), sedangkan teks aksen di atas latar gelap
+      // harus terang — dua syarat yang mustahil dipenuhi satu warna. Override di
+      // sini memperbaiki ke-155 pemakaian `text-accent` sekaligus; `bg-accent`
+      // dan `border-accent` tetap memakai `accent`.
+      textColor: {
+        accent: "var(--accent-text)",
+      },
+      // Skala sudut dari konsep.
+      borderRadius: {
+        sm: "6px",
+        DEFAULT: "10px",
+        md: "12px",
+        lg: "16px",
+        xl: "20px",
       },
       boxShadow: {
         panel: "0 4px 20px -4px rgba(0,0,0,0.25)",
