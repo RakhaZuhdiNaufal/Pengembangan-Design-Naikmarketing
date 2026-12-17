@@ -1,5 +1,6 @@
 import { ScanFace, Palette, User, Settings2 } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import SelectField from '../components/SelectField.jsx';
 import TextField from '../components/TextField.jsx';
 import SegmentedField from '../components/SegmentedField.jsx';
@@ -39,9 +40,9 @@ export default function FaceCardMode({ state, dispatch }) {
   const activeSubDesc = SUBTYPE_DESC[state.subType] || '';
 
   return (
-    <div className="space-y-3">
+    <SectionTabs>
       {/* A: Subtype */}
-      <Section num="A" title="Pilih Tipe Analysis" icon={ScanFace}>
+      <Section num="A" title="Pilih Tipe Analysis" tabLabel="Tipe" icon={ScanFace}>
         <SegmentedField
           value={state.subType}
           onChange={onSubTypeChange}
@@ -53,7 +54,7 @@ export default function FaceCardMode({ state, dispatch }) {
       </Section>
 
       {/* B: Style direction */}
-      <Section num="B" title="Style Direction" icon={Palette}>
+      <Section num="B" title="Style Direction" tabLabel="Style" icon={Palette}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField label="Aesthetic"        value={state.aesthetic}        onChange={set('aesthetic')}        options={AESTHETICS} />
           <SelectField label="Background Tone"  value={state.background}       onChange={set('background')}       options={BACKGROUND_TONES} />
@@ -72,15 +73,16 @@ export default function FaceCardMode({ state, dispatch }) {
         </div>
       </Section>
 
-      {/* C: Field subtype */}
-      {state.subType === 'face-feature' && <FaceFeatureFields state={state} set={set} />}
-      {state.subType === 'spectacles'   && <SpectaclesFields state={state} set={set} />}
-      {state.subType === 'style'        && <StyleAnalysisFields state={state} set={set} />}
-      {state.subType === 'color'        && <ColorAnalysisFields state={state} set={set} />}
-      {state.subType === 'makeup'       && <MakeupAnalysisFields state={state} set={set} />}
+      {/* C: Field subtype.
+          Dipanggil sebagai FUNGSI, bukan sebagai <Komponen />, supaya elemen
+          yang dihasilkan adalah <Section> itu sendiri. SectionTabs mengenali
+          anak bertipe Section; kalau dibungkus komponen, bagian C tidak akan
+          muncul sebagai tab melainkan menempel permanen di bawah panel aktif.
+          Aman dilakukan karena kelimanya fungsi murni atas props, tanpa hook. */}
+      {SUBTYPE_FIELDS[state.subType]?.({ state, set }) ?? null}
 
       {/* D: Subject hints */}
-      <Section num="D" title="Subject Hints (Opsional)" icon={User} badge="opsional">
+      <Section num="D" title="Subject Hints (Opsional)" tabLabel="Subject Hints" icon={User} badge="opsional">
         <p className="text-[11px] text-text-dim mb-3 leading-relaxed">
           Field di bawah opsional — beri arahan tambahan untuk AI. Kosongkan semua jika ingin AI sepenuhnya menganalisis dari foto yang kamu upload nanti.
         </p>
@@ -97,15 +99,25 @@ export default function FaceCardMode({ state, dispatch }) {
           <TextField   label="Style Vibe (text)" value={state.vibeKeywords}  onChange={set('vibeKeywords')}  placeholder="confident · elegant · soft glam" />
         </div>
       </Section>
-    </div>
+    </SectionTabs>
   );
 }
 
 // Field subtype
 
+// Pemetaan subType -> fungsi field. Deklarasi function di bawah ter-hoist,
+// jadi urutannya tidak jadi soal; lookup-nya pun baru jalan saat render.
+const SUBTYPE_FIELDS = {
+  'face-feature': FaceFeatureFields,
+  spectacles: SpectaclesFields,
+  style: StyleAnalysisFields,
+  color: ColorAnalysisFields,
+  makeup: MakeupAnalysisFields,
+};
+
 function FaceFeatureFields({ state, set }) {
   return (
-    <Section num="C" title="Face Features — Pengaturan Detail" icon={Settings2}>
+    <Section num="C" title="Face Features — Pengaturan Detail" tabLabel="Detail" icon={Settings2}>
       <CheckboxGroupField
         label="Features yang Dilabel"
         values={state.featuresToLabel}
@@ -129,7 +141,7 @@ function FaceFeatureFields({ state, set }) {
 
 function SpectaclesFields({ state, set }) {
   return (
-    <Section num="C" title="Spectacles — Pengaturan Detail" icon={Settings2}>
+    <Section num="C" title="Spectacles — Pengaturan Detail" tabLabel="Detail" icon={Settings2}>
       <CheckboxGroupField
         label="Frame Styles yang Ditampilkan"
         values={state.frameStyles}
@@ -154,7 +166,7 @@ function SpectaclesFields({ state, set }) {
 
 function StyleAnalysisFields({ state, set }) {
   return (
-    <Section num="C" title="Style Analysis — Pengaturan Detail" icon={Settings2}>
+    <Section num="C" title="Style Analysis — Pengaturan Detail" tabLabel="Detail" icon={Settings2}>
       <CheckboxGroupField
         label="Style Categories (max 8)"
         values={state.styleCategories}
@@ -184,7 +196,7 @@ function StyleAnalysisFields({ state, set }) {
 
 function ColorAnalysisFields({ state, set }) {
   return (
-    <Section num="C" title="Color Analysis — Pengaturan Detail" icon={Settings2}>
+    <Section num="C" title="Color Analysis — Pengaturan Detail" tabLabel="Detail" icon={Settings2}>
       <div className="grid sm:grid-cols-2 gap-3">
         <SelectField label="Undertone Result" value={state.undertoneResult} onChange={set('undertoneResult')} options={UNDERTONES} />
         <SelectField label="Season Type"      value={state.seasonType}      onChange={set('seasonType')}      options={SEASON_TYPES} />
@@ -216,7 +228,7 @@ function ColorAnalysisFields({ state, set }) {
 
 function MakeupAnalysisFields({ state, set }) {
   return (
-    <Section num="C" title="Makeup Analysis — Pengaturan Detail" icon={Settings2}>
+    <Section num="C" title="Makeup Analysis — Pengaturan Detail" tabLabel="Detail" icon={Settings2}>
       <div className="grid sm:grid-cols-3 gap-3">
         <SelectField label="Skin Tone"        value={state.skinTone}        onChange={set('skinTone')}        options={SKIN_TONES} />
         <SelectField label="Undertone"        value={state.makeupUndertone} onChange={set('makeupUndertone')} options={MAKEUP_UNDERTONES} />

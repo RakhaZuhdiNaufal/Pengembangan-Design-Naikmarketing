@@ -1,5 +1,6 @@
 import { Briefcase, Target, Mic } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import TextareaField from '../components/TextareaField.jsx';
 import SelectField from '../components/SelectField.jsx';
@@ -11,8 +12,8 @@ export default function CopywritingMode({ state, dispatch }) {
   const set = (field) => (value) => dispatch({ type: 'SET_FIELD', field, value });
 
   return (
-    <div className="space-y-3">
-      <Section num="1" title="Konteks Bisnis" icon={Briefcase}>
+    <SectionTabs>
+      <Section num="1" title="Konteks Bisnis" tabLabel="Konteks" icon={Briefcase}>
         <TextareaField
           label="Ringkasan Produk / Penawaran"
           value={state.summary}
@@ -36,7 +37,7 @@ export default function CopywritingMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="2" title="Strategi Iklan" icon={Target}>
+      <Section num="2" title="Strategi Iklan" tabLabel="Strategi" icon={Target}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField
             label="Tujuan Iklan (Objective)"
@@ -53,7 +54,7 @@ export default function CopywritingMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="3" title="Voice & Persona" icon={Mic}>
+      <Section num="3" title="Voice & Persona" tabLabel="Voice" icon={Mic}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField
             label="Style Penulisan"
@@ -69,6 +70,6 @@ export default function CopywritingMode({ state, dispatch }) {
           />
         </div>
       </Section>
-    </div>
+    </SectionTabs>
   );
 }

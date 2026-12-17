@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, PenLine, Palette, Grid3x3, Edit3, PlayCircle, ChevronDown } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import TextareaField from '../components/TextareaField.jsx';
 import SelectField from '../components/SelectField.jsx';
@@ -16,7 +17,7 @@ export default function GridFeedMode({ state, dispatch }) {
   const [animOpen, setAnimOpen] = useState(false); // modal animasi
 
   return (
-    <div className="space-y-3">
+    <SectionTabs>
       {/* Tutorial */}
       <div className="rounded-lg border border-accent/40 bg-accent-sm/20 overflow-hidden">
         <button type="button" onClick={() => setTutOpen((v) => !v)}
@@ -52,7 +53,7 @@ export default function GridFeedMode({ state, dispatch }) {
 
       <GridFeedTutorial open={animOpen} onClose={() => setAnimOpen(false)} />
 
-      <Section num="A" title="Brand & Produk" icon={Box}>
+      <Section num="A" title="Brand & Produk" tabLabel="Brand & Produk" icon={Box}>
         <div className="grid sm:grid-cols-2 gap-3">
           <TextField label="Nama Brand"  value={state.brandName}  onChange={set('brandName')}  required placeholder="POPO" />
           <TextField label="Username Instagram" value={state.username} onChange={set('username')} placeholder="@popoofficial" />
@@ -70,7 +71,7 @@ export default function GridFeedMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="B" title="Pesan & CTA" icon={PenLine} badge="Slide 1 = hook">
+      <Section num="B" title="Pesan & CTA" tabLabel="Pesan & CTA" icon={PenLine} badge="Slide 1 = hook">
         <p className="text-[11px] text-text-dim mb-3">
           Headline jadi konsep utama (Feed 1). Feed lain otomatis menyesuaikan peran
           (lifestyle, fitur, harga, testimoni, CTA, dst) — konsisten satu campaign.
@@ -86,7 +87,7 @@ export default function GridFeedMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="C" title="Gaya Visual & Campaign" icon={Grid3x3}>
+      <Section num="C" title="Gaya Visual & Campaign" tabLabel="Gaya Visual" icon={Grid3x3}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField label="Style Visual" value={state.visualStyle} onChange={set('visualStyle')} options={VISUAL_STYLES_GRID}
             hint="Menentukan palette, typography & lighting yang sama di semua feed." />
@@ -114,6 +115,6 @@ export default function GridFeedMode({ state, dispatch }) {
           )}
         </div>
       </Section>
-    </div>
+    </SectionTabs>
   );
 }

@@ -1,5 +1,6 @@
 import { Sparkles, Palette, Type, Layout, Shirt } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import TextareaField from '../components/TextareaField.jsx';
 import SelectField from '../components/SelectField.jsx';
@@ -25,9 +26,9 @@ export default function LogoAffiliateMode({ state, dispatch }) {
   const customHex = [state.primary_color, state.secondary_color, state.accent_color].filter(Boolean);
 
   return (
-    <div className="space-y-3">
+    <SectionTabs>
       {/* Output mode switch */}
-      <Section num="0" title="Mau bikin apa?" icon={Sparkles}>
+      <Section num="0" title="Mau bikin apa?" tabLabel="Tipe" icon={Sparkles}>
         <SegmentedField
           value={state.output_mode || 'logo'}
           onChange={set('output_mode')}
@@ -39,7 +40,7 @@ export default function LogoAffiliateMode({ state, dispatch }) {
       </Section>
 
       {/* Brand identity */}
-      <Section num="1" title="Brand Identity" icon={Sparkles}>
+      <Section num="1" title="Brand Identity" tabLabel="Brand" icon={Sparkles}>
         <div className="grid sm:grid-cols-2 gap-3">
           <TextField label="Brand Name" value={state.brand_name} onChange={set('brand_name')} placeholder="GlowUp Beauty" required />
           <SelectOrCustom label="Brand Category" value={state.brand_category} onChange={set('brand_category')} options={LOGO_BRAND_CATEGORIES} />
@@ -59,7 +60,7 @@ export default function LogoAffiliateMode({ state, dispatch }) {
       {/* MODE: BUAT LOGO */}
       {!isMockup && (
         <>
-          <Section num="2" title="Logo Type & Personality" icon={Layout}>
+          <Section num="2" title="Logo Type & Personality" tabLabel="Logo Type" icon={Layout}>
             <div className="grid sm:grid-cols-2 gap-3">
               <SelectOrCustom label="Logo Type" value={state.logo_type} onChange={set('logo_type')} options={LOGO_TYPES} />
               <SelectOrCustom label="Brand Personality" value={state.brand_personality} onChange={set('brand_personality')} options={LOGO_PERSONALITIES} />
@@ -70,7 +71,7 @@ export default function LogoAffiliateMode({ state, dispatch }) {
             </div>
           </Section>
 
-          <Section num="3" title="Visual Direction" icon={Palette}>
+          <Section num="3" title="Visual Direction" tabLabel="Visual" icon={Palette}>
             <SelectField
               label="Preset Color Palette" value={state.color_palette} onChange={set('color_palette')} options={paletteOptions}
               hint="Pilih preset, atau override pakai custom HEX di bawah."
@@ -92,7 +93,7 @@ export default function LogoAffiliateMode({ state, dispatch }) {
             </div>
           </Section>
 
-          <Section num="4" title="Usage Platform" icon={Type}>
+          <Section num="4" title="Usage Platform" tabLabel="Platform" icon={Type}>
             <SelectOrCustom label="Main Platform Usage" value={state.main_platform_usage} onChange={set('main_platform_usage')} options={LOGO_USAGES} hint="Logo akan di-optimasi untuk platform ini (size, readability, dll)." />
           </Section>
         </>
@@ -102,7 +103,7 @@ export default function LogoAffiliateMode({ state, dispatch }) {
       {isMockup && (
         <>
           {/* Daftar media */}
-          <Section num="2" title="Media yang akan dibuat" icon={Shirt}>
+          <Section num="2" title="Media yang akan dibuat" tabLabel="Media" icon={Shirt}>
             <p className="text-[11px] text-text-dim mb-3 leading-relaxed">
               Gak perlu pilih — hasilnya mencakup logo kamu di <span className="text-accent">semua media</span> di bawah sekaligus. Ikuti video tutorial untuk memakainya + file logo kamu.
             </p>
@@ -130,6 +131,6 @@ export default function LogoAffiliateMode({ state, dispatch }) {
           </Section>
         </>
       )}
-    </div>
+    </SectionTabs>
   );
 }

@@ -1,5 +1,6 @@
 import { Box, Palette, LayoutGrid } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import SelectField from '../components/SelectField.jsx';
 import SelectOrCustom from '../components/SelectOrCustom.jsx';
@@ -13,8 +14,8 @@ export default function TypographyMode({ state, dispatch }) {
   const set = (field) => (value) => dispatch({ type: 'SET_FIELD', field, value });
 
   return (
-    <div className="space-y-3">
-      <Section num="A" title="Typography Core" icon={Box}>
+    <SectionTabs>
+      <Section num="A" title="Typography Core" tabLabel="Typography" icon={Box}>
         <div className="space-y-3">
           <TextField label="Typography Hook" value={state.hook} onChange={set('hook')} required
             placeholder="VISUAL YANG MENJUAL" counter />
@@ -27,7 +28,7 @@ export default function TypographyMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="C" title="Tata Letak & Multi-Image" icon={LayoutGrid}>
+      <Section num="C" title="Tata Letak & Multi-Image" tabLabel="Tata Letak" icon={LayoutGrid}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField label="Target Jumlah Gambar / Produk" value={state.imageCount ?? 1}
             onChange={(v) => set('imageCount')(+v)} options={IMAGE_COUNTS} />
@@ -36,7 +37,7 @@ export default function TypographyMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="D" title="Style & Visual" icon={Palette}>
+      <Section num="D" title="Style & Visual" tabLabel="Style & Visual" icon={Palette}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField label="Typography DNA" tag="DNA" value={state.dna} onChange={set('dna')} options={TYPO_DNA} />
           <SelectField label="Typography Energy" tag="Energy" value={state.energy} onChange={set('energy')} options={TYPO_ENERGY} />
@@ -66,6 +67,6 @@ export default function TypographyMode({ state, dispatch }) {
           />
         </div>
       </Section>
-    </div>
+    </SectionTabs>
   );
 }

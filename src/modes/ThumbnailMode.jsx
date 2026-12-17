@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Video, Palette, LayoutGrid } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import SelectField from '../components/SelectField.jsx';
 import ColorSwatch from '../components/ColorSwatch.jsx';
@@ -17,8 +18,8 @@ export default function ThumbnailMode({ state, dispatch }) {
   const [refOpen, setRefOpen] = useState(null);
 
   return (
-    <div className="space-y-3">
-      <Section num="A" title="Video Core" icon={Video}>
+    <SectionTabs>
+      <Section num="A" title="Video Core" tabLabel="Video" icon={Video}>
         <div className="space-y-3">
           <TextField label="Judul Video" value={state.title} onChange={set('title')} required
             placeholder="Sunscreen Ringan Tanpa Whitecast" />
@@ -33,7 +34,7 @@ export default function ThumbnailMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="C" title="Tata Letak & Multi-Image" icon={LayoutGrid}>
+      <Section num="C" title="Tata Letak & Multi-Image" tabLabel="Tata Letak" icon={LayoutGrid}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField label="Target Jumlah Gambar" value={state.imageCount ?? 1}
             onChange={(v) => set('imageCount')(+v)} options={IMAGE_COUNTS} />
@@ -42,7 +43,7 @@ export default function ThumbnailMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="D" title="Style & Visual" icon={Palette}>
+      <Section num="D" title="Style & Visual" tabLabel="Style & Visual" icon={Palette}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField label="Thumbnail Style" value={state.style} onChange={set('style')} options={THUMB_STYLES} />
           <SelectField label="Mood / Emotion" value={state.mood} onChange={set('mood')} options={MOODS} />
@@ -88,6 +89,6 @@ export default function ThumbnailMode({ state, dispatch }) {
         aspect="16/9"
         getImageSrc={(v) => `/landing/reference/thumb-lighting/${slugify(v)}.jpg`}
       />
-    </div>
+    </SectionTabs>
   );
 }

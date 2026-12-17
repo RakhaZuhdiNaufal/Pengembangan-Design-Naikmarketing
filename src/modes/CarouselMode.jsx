@@ -1,5 +1,6 @@
 import { GalleryHorizontalEnd, Box, Layers, PenLine, Palette, Newspaper, Edit3 } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import TextareaField from '../components/TextareaField.jsx';
 import SelectField from '../components/SelectField.jsx';
@@ -17,8 +18,8 @@ export default function CarouselMode({ state, dispatch }) {
   const isNews = state.templateType === 'news';
 
   return (
-    <div className="space-y-3">
-      <Section num="A" title="Tipe Carousel & Jumlah Slide" icon={GalleryHorizontalEnd}>
+    <SectionTabs>
+      <Section num="A" title="Tipe Carousel & Jumlah Slide" tabLabel="Tipe & Slide" icon={GalleryHorizontalEnd}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField
             label="Carousel Template Type"
@@ -40,7 +41,7 @@ export default function CarouselMode({ state, dispatch }) {
 
       {/* Template news */}
       {isNews ? (
-        <Section num="B" title="Isi Berita" icon={Newspaper} badge="Cukup isi ini">
+        <Section num="B" title="Isi Berita" tabLabel="Isi Berita" icon={Newspaper} badge="Cukup isi ini">
           <p className="text-[11px] text-text-dim mb-3">
             Tempel teks berita lengkap. Sistem otomatis memecahnya jadi cover headline,
             ringkasan, fakta-fakta, sampai slide sumber/follow — sesuai jumlah slide yang dipilih.
@@ -97,7 +98,7 @@ export default function CarouselMode({ state, dispatch }) {
         </Section>
       ) : (
       <>
-      <Section num="B" title="Informasi Brand & Produk" icon={Box}>
+      <Section num="B" title="Informasi Brand & Produk" tabLabel="Brand & Produk" icon={Box}>
         <div className="grid sm:grid-cols-2 gap-3">
           <TextField label="Nama Brand"  value={state.brandName}   onChange={set('brandName')}   required placeholder="AuraSkin" />
           <TextField label="Nama Produk / Konten" value={state.productName} onChange={set('productName')} required placeholder="Glow Serum" />
@@ -116,7 +117,7 @@ export default function CarouselMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="C" title="Slide 1 — Diisi Manual (Hook)" icon={PenLine}
+      <Section num="C" title="Slide 1 — Diisi Manual (Hook)" tabLabel="Slide 1" icon={PenLine}
         badge="Slide 2+ otomatis">
         <p className="text-[11px] text-text-dim mb-3">
           Hanya slide 1 yang Anda isi. Slide 2 sampai terakhir akan dibuat otomatis oleh AI image tool
@@ -139,7 +140,7 @@ export default function CarouselMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="D" title="Gaya Visual, Tone & CTA" icon={Palette}>
+      <Section num="D" title="Gaya Visual, Tone & CTA" tabLabel="Gaya & CTA" icon={Palette}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Visual Style"   value={state.visualStyle} onChange={set('visualStyle')} options={VISUAL_STYLES} />
           <ColorMoodField state={state} set={set} />
@@ -155,7 +156,7 @@ export default function CarouselMode({ state, dispatch }) {
       </Section>
       </>
       )}
-    </div>
+    </SectionTabs>
   );
 }
 

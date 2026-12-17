@@ -1,5 +1,6 @@
 import { Film, Layers, Camera, Mic } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import TextareaField from '../components/TextareaField.jsx';
 import SelectOrCustom from '../components/SelectOrCustom.jsx';
@@ -13,8 +14,8 @@ export default function StoryboardAffiliateMode({ state, dispatch }) {
   const set = (field) => (value) => dispatch({ type: 'SET_FIELD', field, value });
 
   return (
-    <div className="space-y-3">
-      <Section num="1" title="Produk" icon={Film}>
+    <SectionTabs>
+      <Section num="1" title="Produk" tabLabel="Produk" icon={Film}>
         <div className="mb-3 text-[11px] text-text-dim p-2 rounded bg-bg-elev/40 border border-border">
           💡 Output = <span className="text-accent">konsep storyboard</span>. Produk dijaga sama persis — scene-by-scene otomatis. Ikuti video tutorial untuk memakainya.
         </div>
@@ -34,14 +35,14 @@ export default function StoryboardAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="2" title="Platform & Durasi" icon={Layers}>
+      <Section num="2" title="Platform & Durasi" tabLabel="Platform" icon={Layers}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Platform" value={state.platform} onChange={set('platform')} options={SB_PLATFORMS} />
           <SelectOrCustom label="Video Duration" value={state.video_duration_seconds} onChange={set('video_duration_seconds')} options={SB_DURATIONS} />
         </div>
       </Section>
 
-      <Section num="3" title="Konsep Storyboard" icon={Camera}>
+      <Section num="3" title="Konsep Storyboard" tabLabel="Konsep" icon={Camera}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Storyboard Type" value={state.storyboard_type} onChange={set('storyboard_type')} options={SB_TYPES} />
           <SelectOrCustom label="Hook Style" value={state.hook_style} onChange={set('hook_style')} options={SB_HOOK_STYLES} />
@@ -52,7 +53,7 @@ export default function StoryboardAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="4" title="Creator & CTA" icon={Mic}>
+      <Section num="4" title="Creator & CTA" tabLabel="Creator & CTA" icon={Mic}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Creator Persona" value={state.creator_persona} onChange={set('creator_persona')} options={SB_CREATOR_PERSONAS} />
           <SelectOrCustom label="Language Style" value={state.language_style} onChange={set('language_style')} options={SB_LANGUAGE_STYLES} />
@@ -61,6 +62,6 @@ export default function StoryboardAffiliateMode({ state, dispatch }) {
           <SelectOrCustom label="CTA" value={state.cta} onChange={set('cta')} options={SB_CTAS} />
         </div>
       </Section>
-    </div>
+    </SectionTabs>
   );
 }

@@ -1,5 +1,6 @@
 import { Star, Sparkles, Layout, Palette, Image, Settings2, Megaphone } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import TextareaField from '../components/TextareaField.jsx';
 import SelectField from '../components/SelectField.jsx';
@@ -27,8 +28,8 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
   const activeFw = RVB_FRAMEWORKS.find((f) => f.value === state.review_framework);
 
   return (
-    <div className="space-y-3">
-      <Section num="1" title="Produk" icon={Star}>
+    <SectionTabs>
+      <Section num="1" title="Produk" tabLabel="Produk" icon={Star}>
         <div className="mb-3 text-[11px] text-text-dim p-2 rounded bg-bg-elev/40 border border-border">
           💡 Output = <span className="text-accent">konsep banner review</span>. Produk dijaga sama persis — ikuti video tutorial untuk hasilkan visualnya.
         </div>
@@ -59,14 +60,14 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="2" title="Platform & Output" icon={Image}>
+      <Section num="2" title="Platform & Output" tabLabel="Platform" icon={Image}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Main Platform" value={state.main_platform} onChange={set('main_platform')} options={RVB_MAIN_PLATFORMS} />
           <SelectField label="Image Ratio" value={state.image_ratio} onChange={set('image_ratio')} options={RVB_IMAGE_RATIOS} />
         </div>
       </Section>
 
-      <Section num="3" title="Review Framework" icon={Sparkles}>
+      <Section num="3" title="Review Framework" tabLabel="Framework" icon={Sparkles}>
         <SelectField label="Pilih 1 Framework Terkuat" value={state.review_framework} onChange={set('review_framework')} options={frameworkOptions} />
         {activeFw && (
           <p className="mt-2 text-[11px] text-text-mut leading-relaxed">
@@ -75,7 +76,7 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
         )}
       </Section>
 
-      <Section num="4" title="Copywriting" icon={Settings2}>
+      <Section num="4" title="Copywriting" tabLabel="Copy" icon={Settings2}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Headline Style" value={state.headline_style} onChange={set('headline_style')} options={RVB_HEADLINE_STYLES} />
           <SelectField label="Headline Placement" value={state.headline_placement} onChange={set('headline_placement')} options={RVB_HEADLINE_PLACEMENTS} />
@@ -95,7 +96,7 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="5" title="Trust & CTA" icon={Megaphone}>
+      <Section num="5" title="Trust & CTA" tabLabel="Trust & CTA" icon={Megaphone}>
         <ToggleField label="Tampilkan Trust Element" value={state.trust_enable} onChange={set('trust_enable')} hint="Rating / sold count / verified review di banner." />
         {state.trust_enable && (
           <div className="mt-3">
@@ -111,7 +112,7 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="6" title="Visual Direction" icon={Layout}>
+      <Section num="6" title="Visual Direction" tabLabel="Visual" icon={Layout}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Banner Style" value={state.banner_style} onChange={set('banner_style')} options={RVB_BANNER_STYLES} />
           <SelectField label="Layout Type" value={state.layout_type} onChange={set('layout_type')} options={RVB_LAYOUT_TYPES} />
@@ -140,7 +141,7 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="7" title="Design & Warna" icon={Palette}>
+      <Section num="7" title="Design & Warna" tabLabel="Design" icon={Palette}>
         <SelectField label="Preset Color Palette" value={state.color_palette} onChange={set('color_palette')} options={paletteOptions} hint="Pilih preset, atau override pakai custom HEX di bawah." />
         <div className="mt-3">
           <CustomColorPicker
@@ -165,6 +166,6 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
           />
         </div>
       </Section>
-    </div>
+    </SectionTabs>
   );
 }

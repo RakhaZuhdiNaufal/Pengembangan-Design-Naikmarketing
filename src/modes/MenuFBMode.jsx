@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { getDemoIcon } from '../components/demoIcons.js';
 import { Store, ListChecks, Palette, Layout, Phone, Plus, Trash2, GripVertical, LayoutTemplate, Sparkles, Check, UtensilsCrossed } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import TextareaField from '../components/TextareaField.jsx';
 import SelectField from '../components/SelectField.jsx';
@@ -92,7 +93,7 @@ export default function MenuFBMode({ state, dispatch }) {
   );
 
   return (
-    <div className="space-y-3">
+    <SectionTabs>
 
       {/* Template picker */}
       <TemplatePickerSection
@@ -102,7 +103,7 @@ export default function MenuFBMode({ state, dispatch }) {
       />
 
       {/* A: Brand */}
-      <Section num="A" title="Informasi Brand & Bisnis" icon={Store}>
+      <Section num="A" title="Informasi Brand & Bisnis" tabLabel="Brand" icon={Store}>
         <div className="grid sm:grid-cols-2 gap-3">
           <TextField label="Nama Brand / Resto" value={state.brand} onChange={set('brand')} required placeholder="Cherryelle Patisserie" />
           <SelectField label="Tipe Bisnis" value={state.businessType} onChange={set('businessType')} options={BUSINESS_TYPES} />
@@ -119,7 +120,7 @@ export default function MenuFBMode({ state, dispatch }) {
       {/* B: Menu items */}
       <Section
         num="B"
-        title="Menu Items"
+        title="Menu Items" tabLabel="Menu"
         icon={ListChecks}
         headerExtra={
           <span className="text-[10px] mono uppercase tracking-widest text-text-dim">
@@ -152,7 +153,7 @@ export default function MenuFBMode({ state, dispatch }) {
       </Section>
 
       {/* C: Layout */}
-      <Section num="C" title="Layout & Format" icon={Layout}>
+      <Section num="C" title="Layout & Format" tabLabel="Layout" icon={Layout}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField label="Layout Style" value={state.layoutStyle} onChange={set('layoutStyle')} options={LAYOUT_STYLES} />
           <SelectField label="Jumlah Halaman" value={state.pageCount ?? 1}
@@ -171,7 +172,7 @@ export default function MenuFBMode({ state, dispatch }) {
       </Section>
 
       {/* D: Visual */}
-      <Section num="D" title="Visual & Typography" icon={Palette}>
+      <Section num="D" title="Visual & Typography" tabLabel="Visual" icon={Palette}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField label="Design Theme" value={state.designTheme} onChange={set('designTheme')} options={DESIGN_THEMES} />
           <SelectField label="Mood / Atmosfir" value={state.mood} onChange={set('mood')} options={MOODS} />
@@ -196,14 +197,14 @@ export default function MenuFBMode({ state, dispatch }) {
       </Section>
 
       {/* E: Kontak */}
-      <Section num="E" title="Kontak & Call-to-Action" icon={Phone}>
+      <Section num="E" title="Kontak & Call-to-Action" tabLabel="Kontak" icon={Phone}>
         <div className="grid sm:grid-cols-2 gap-3">
           <TextField label="Call-to-Action" value={state.cta} onChange={set('cta')} placeholder="Order via WhatsApp · 0812-3456-7890" />
           <TextField label="Info Kontak / Social" value={state.contactInfo} onChange={set('contactInfo')} placeholder="@cherryelle.patisserie · cherryelle.id" />
         </div>
       </Section>
 
-    </div>
+    </SectionTabs>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Video, User, MapPin, Megaphone } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import TextareaField from '../components/TextareaField.jsx';
 import SelectOrCustom from '../components/SelectOrCustom.jsx';
@@ -19,8 +20,8 @@ export default function UgcAffiliateMode({ state, dispatch }) {
   const openRef = (field, options) => setRef({ field, options });
 
   return (
-    <div className="space-y-3">
-      <Section num="1" title="Product Context" icon={Video}>
+    <SectionTabs>
+      <Section num="1" title="Product Context" tabLabel="Produk" icon={Video}>
         <div className="grid sm:grid-cols-2 gap-3">
           <TextField label="Product Name" value={state.product_name} onChange={set('product_name')} placeholder="Serum Brightening Glow" required />
           <SelectOrCustom label="Product Category" value={state.product_category} onChange={set('product_category')} options={LOGO_BRAND_CATEGORIES} />
@@ -34,7 +35,7 @@ export default function UgcAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="2" title="Creator Persona" icon={User}>
+      <Section num="2" title="Creator Persona" tabLabel="Creator" icon={User}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Creator Persona" value={state.creator_persona} onChange={set('creator_persona')} options={UGC_CREATOR_PERSONAS} />
           <SelectOrCustom label="Creator Energy" value={state.creator_energy} onChange={set('creator_energy')} options={UGC_ENERGIES} />
@@ -48,7 +49,7 @@ export default function UgcAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="3" title="Scene & Camera" icon={MapPin}>
+      <Section num="3" title="Scene & Camera" tabLabel="Scene" icon={MapPin}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Duration" value={state.duration} onChange={set('duration')} options={UGC_DURATIONS} hint="15/30/45/60 seconds dengan struktur pre-defined" />
           <SelectOrCustom
@@ -65,7 +66,7 @@ export default function UgcAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="4" title="Hook · Emotion · CTA" icon={Megaphone}>
+      <Section num="4" title="Hook · Emotion · CTA" tabLabel="Hook & CTA" icon={Megaphone}>
         <SelectOrCustom label="Hook Opening" value={state.hook} onChange={set('hook')} options={UGC_HOOKS} hint="Pilih preset atau custom — sistem tetap sediakan 5 hook alternatif." />
         <div className="grid sm:grid-cols-2 gap-3 mt-3">
           <SelectOrCustom label="Emotion" value={state.emotion} onChange={set('emotion')} options={UGC_EMOTIONS} />
@@ -90,6 +91,6 @@ export default function UgcAffiliateMode({ state, dispatch }) {
           onSelect={(v) => set(ref.field)(v)}
         />
       )}
-    </div>
+    </SectionTabs>
   );
 }

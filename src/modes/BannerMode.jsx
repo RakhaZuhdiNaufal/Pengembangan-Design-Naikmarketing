@@ -1,6 +1,7 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Box, ListChecks, LayoutGrid, Palette } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import TextareaField from '../components/TextareaField.jsx';
 import SelectField from '../components/SelectField.jsx';
@@ -18,8 +19,8 @@ export default function BannerMode({ state, dispatch }) {
   const [refOpen, setRefOpen] = useState(null); // null/'style'/'lighting'
 
   return (
-    <div className="space-y-3">
-      <Section num="A" title="Informasi Brand & Produk" icon={Box}>
+    <SectionTabs>
+      <Section num="A" title="Informasi Brand & Produk" icon={Box} step={1} total={4} tabLabel="Brand & Produk">
         <div className="grid sm:grid-cols-2 gap-3">
           <TextField label="Nama Brand"    value={state.brand}    onChange={set('brand')}    required placeholder="AuraSkin" />
           <TextField label="Judul Utama"   value={state.headline} onChange={set('headline')} required placeholder="Sunscreen Ringan Tanpa Whitecast" />
@@ -36,7 +37,7 @@ export default function BannerMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="B" title="Fitur Unggulan Produk" icon={ListChecks}>
+      <Section num="B" title="Fitur Unggulan Produk" icon={ListChecks} step={2} total={4} tabLabel="Fitur">
         <FeatureChipsField
           value={state.features}
           onChange={set('features')}
@@ -44,7 +45,7 @@ export default function BannerMode({ state, dispatch }) {
         />
       </Section>
 
-      <Section num="C" title="Tata Letak & Multi-Image" icon={LayoutGrid}>
+      <Section num="C" title="Tata Letak & Multi-Image" icon={LayoutGrid} step={3} total={4} tabLabel="Tata Letak">
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField label="Target Jumlah Gambar" value={state.imageCount}
             onChange={(v) => set('imageCount')(+v)} options={IMAGE_COUNTS} />
@@ -53,7 +54,7 @@ export default function BannerMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="D" title="Style & Visual" icon={Palette}>
+      <Section num="D" title="Style & Visual" icon={Palette} step={4} total={4} tabLabel="Style & Visual">
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectField label="Gaya Desain" value={state.style} onChange={set('style')} options={STYLES}
             showReference onShowReference={() => setRefOpen('style')} />
@@ -95,6 +96,6 @@ export default function BannerMode({ state, dispatch }) {
         aspect="1/1"
         getImageSrc={(v) => `/landing/reference/banner-lighting/${slugify(v)}.jpg`}
       />
-    </div>
+    </SectionTabs>
   );
 }

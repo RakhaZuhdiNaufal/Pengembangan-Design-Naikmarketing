@@ -1,5 +1,6 @@
 import { Shirt, User, Camera, Sun } from 'lucide-react';
 import Section from '../components/Section.jsx';
+import SectionTabs from '../components/SectionTabs.jsx';
 import TextField from '../components/TextField.jsx';
 import SelectOrCustom from '../components/SelectOrCustom.jsx';
 import {
@@ -12,8 +13,8 @@ export default function TryOnAffiliateMode({ state, dispatch }) {
   const set = (field) => (value) => dispatch({ type: 'SET_FIELD', field, value });
 
   return (
-    <div className="space-y-3">
-      <Section num="1" title="Product Info" icon={Shirt}>
+    <SectionTabs>
+      <Section num="1" title="Product Info" tabLabel="Produk" icon={Shirt}>
         <div className="grid sm:grid-cols-2 gap-3">
           <TextField label="Product Name" value={state.product_name} onChange={set('product_name')} placeholder="Crop Tee Linen Premium" required />
           <SelectOrCustom label="Product Category" value={state.product_category} onChange={set('product_category')} options={TRYON_PRODUCT_CATEGORIES} />
@@ -27,7 +28,7 @@ export default function TryOnAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="2" title="Character & Persona" icon={User}>
+      <Section num="2" title="Character & Persona" tabLabel="Karakter" icon={User}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Character Persona" value={state.character_persona} onChange={set('character_persona')} options={TRYON_CHARACTER_PERSONAS} />
           <SelectOrCustom label="Try-On Mode" value={state.try_on_mode} onChange={set('try_on_mode')} options={TRYON_MODES} />
@@ -38,7 +39,7 @@ export default function TryOnAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="3" title="Visual Setting" icon={Camera}>
+      <Section num="3" title="Visual Setting" tabLabel="Visual" icon={Camera}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Background" value={state.background} onChange={set('background')} options={TRYON_BACKGROUNDS} />
           <SelectOrCustom label="Camera Angle" value={state.camera_angle} onChange={set('camera_angle')} options={TRYON_CAMERA_ANGLES} />
@@ -49,7 +50,7 @@ export default function TryOnAffiliateMode({ state, dispatch }) {
         </div>
       </Section>
 
-      <Section num="4" title="Selling & Output" icon={Sun}>
+      <Section num="4" title="Selling & Output" tabLabel="Output" icon={Sun}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Selling Angle" value={state.selling_angle} onChange={set('selling_angle')} options={TRYON_SELLING_ANGLES} />
           <SelectOrCustom label="Platform" value={state.platform} onChange={set('platform')} options={PLATFORMS} hint="Aspect ratio auto sesuai platform." />
@@ -58,6 +59,6 @@ export default function TryOnAffiliateMode({ state, dispatch }) {
           <SelectOrCustom label="Text Overlay (opsional)" value={state.text_overlay} onChange={set('text_overlay')} options={TRYON_TEXT_OVERLAYS} />
         </div>
       </Section>
-    </div>
+    </SectionTabs>
   );
 }
