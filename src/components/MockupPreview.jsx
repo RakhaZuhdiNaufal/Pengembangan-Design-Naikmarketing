@@ -86,41 +86,43 @@ export default function MockupPreview({ mode, state }) {
         </svg>
       </div>
 
-      {/* Metadata */}
-      <div className="grid grid-cols-3 gap-1.5 text-[10px] mt-1">
-        {isCarousel ? (
-          <>
-            <Meta label="Cover" value={(COVER_LABELS[state.coverLayout] || '—')} />
-            <Meta label="Slides" value={state.totalSlides || '—'} />
-            <Meta label="Ratio" value={`${w}:${h}`} />
-          </>
-        ) : isReview ? (
-          <>
-            <Meta label="Framework" value={(state.review_framework || '—').replace(/_review$/, '').replace(/_/g, ' ')} />
-            <Meta label="Layout"   value={(state.layout_type || '—').replace(/ Layout$/, '')} />
-            <Meta label="Product"  value={state.product_position || '—'} />
-          </>
-        ) : (
-          <>
-            <Meta label="Style"  value={state.style || state.designStyle || state.dna || '—'} />
-            <Meta label="Images"  value={state.imageCount || 1} />
-            <Meta label="Position" value={state.position || (mode === 'typography' ? 'center' : 'right')} />
-            {mode === 'thumbnail' && <Meta label="Mood" value={state.mood || '—'} />}
-            {mode === 'thumbnail' && <Meta label="Lighting" value={state.lighting || '—'} />}
-            {mode === 'typography' && <Meta label="Layout" value={state.layout || '—'} />}
-            {mode === 'typography' && <Meta label="Energy" value={state.energy || '—'} />}
-          </>
-        )}
-      </div>
+      {/* Baris meta mengalir ("Minimal Clean · 1 Gambar · Center"),
+          menggantikan tiga kotak berlabel — mengikuti konsep. */}
+      <MetaRow
+        items={
+          isCarousel
+            ? [COVER_LABELS[state.coverLayout] || '—', `${state.totalSlides || '—'} Slide`, `${w}:${h}`]
+            : isReview
+            ? [
+                (state.review_framework || '—').replace(/_review$/, '').replace(/_/g, ' '),
+                (state.layout_type || '—').replace(/ Layout$/, ''),
+                state.product_position || '—',
+              ]
+            : [
+                state.style || state.designStyle || state.dna || '—',
+                `${state.imageCount || 1} Gambar`,
+                state.position || (mode === 'typography' ? 'center' : 'right'),
+                mode === 'thumbnail' && state.mood,
+                mode === 'thumbnail' && state.lighting,
+                mode === 'typography' && state.layout,
+                mode === 'typography' && state.energy,
+              ]
+        }
+      />
     </div>
   );
 }
 
-function Meta({ label, value }) {
+function MetaRow({ items }) {
+  const list = items.filter(Boolean).map(String);
   return (
-    <div className="surface-elev px-2.5 py-1.5">
-      <div className="uppercase tracking-widest text-text-dim mono text-[9px]">{label}</div>
-      <div className="text-text font-medium mono text-[11px] truncate">{value}</div>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mono text-[11px] text-text-mut mt-0.5 capitalize">
+      {list.map((v, i) => (
+        <span key={i} className="flex items-center gap-2 min-w-0">
+          {i > 0 && <span className="text-text-dim select-none">·</span>}
+          <span className="truncate">{v}</span>
+        </span>
+      ))}
     </div>
   );
 }
@@ -150,27 +152,87 @@ function textZone(W, H, pos) {
   }
 }
 
+// <text> SVG tidak membungkus baris sendiri, jadi teks dipotong manual.
+// 0.52em adalah perkiraan lebar rata-rata huruf sans-serif.
+const SVG_FONT = 'Geist, Inter, system-ui, sans-serif';
+function fitText(str, maxW, fontSize) {
+  const t = String(str || '').trim();
+  const max = Math.max(1, Math.floor(maxW / (fontSize * 0.52)));
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+}
+
 function renderBanner(W, H, s) {
-  const pos   = s.position || 'center';
-  const count = Math.max(1, Math.min(5, s.imageCount || 1));
-  const t     = textZone(W, H, pos);
+  const pos    = s.position || 'center';
+  const count  = Math.max(1, Math.min(5, s.imageCount || 1));
+  const t      = textZone(W, H, pos);
+  const maxW   = Math.min(t.w, W * 0.92);
+  const narrow = t.w < W * 0.6;
+
+  const fsBrand = narrow ? 7 : 9;
+  const fsHead  = narrow ? 14 : 20;
+  const fsTag   = narrow ? 8 : 10;
+  const fsCta   = narrow ? 8 : 9;
+
+  // Pakai isian sebenarnya; kalau masih kosong, tampilkan contoh yang
+  // sengaja diredupkan — sama peran dengan placeholder di form, supaya
+  // pratinjau tidak kosong tapi tetap jelas mana yang belum diisi.
+  const val = (v, contoh) => ({ text: v || contoh, nyata: Boolean(v) });
+  const brand    = val(s.brand, 'AuraSkin');
+  const headline = val(s.headline, 'Judul Utama Produk');
+  const tagline  = val(s.tagline, 'Sub judul / tagline');
+  const cta      = val(s.cta, 'Beli Sekarang');
+  const feature  = (Array.isArray(s.features) ? s.features : []).filter(Boolean)[0];
+  const op = (x) => (x.nyata ? 0.96 : 0.52);
+
+  const brandY = t.y + fsBrand + 4;
+  const headY  = brandY + fsHead + 8;
+  const tagY   = headY + fsTag + 6;
+  const ctaY   = tagY + 10;
+  const ctaH   = fsCta + 12;
+  const ctaTxt = fitText(cta.text, maxW, fsCta);
+  const ctaW   = Math.min(ctaTxt.length * fsCta * 0.52 + 20, maxW);
+
+  const z = subjectZone(W, H, pos);
+  const featTxt = feature ? fitText(feature, z.w - 16, 8) : '';
+  const featW = featTxt.length * 8 * 0.52 + 14;
 
   return (
-    <g>
-      {/* Placeholder gambar */}
-      {renderImagePlaceholders(W, H, count, pos)}
-      {/* Baris teks */}
-      <rect x={t.x} y={t.y}        width={Math.min(t.w, 140)} height={10} rx={3} fill="white" fillOpacity="0.95" filter="url(#softShadow)" />
-      <rect x={t.x} y={t.y + 18}   width={Math.min(t.w * 0.7, 90)} height={6}  rx={2} fill="white" fillOpacity="0.7" />
-      <rect x={t.x} y={t.y + 30}   width={Math.min(t.w * 0.5, 70)} height={6}  rx={2} fill="white" fillOpacity="0.55" />
-      {s.cta && (
-        <rect x={t.x} y={t.y + 50} width={70} height={18} rx={9} fill="white" fillOpacity="0.95" filter="url(#softShadow)" />
+    <g fontFamily={SVG_FONT}>
+      {renderImagePlaceholders(W, H, count, pos, count === 1 ? 'Visual Utama' : null)}
+
+      {/* Fitur pertama, menempel di sudut zona visual */}
+      {featTxt && (
+        <>
+          <rect x={z.x + z.w - featW - 6} y={z.y + 6} width={featW} height={16} rx={8}
+                fill="white" fillOpacity="0.92" filter="url(#softShadow)" />
+          <text x={z.x + z.w - featW / 2 - 6} y={z.y + 17} textAnchor="middle"
+                fontSize={8} fontWeight="700" fill="#111416">{featTxt}</text>
+        </>
       )}
+
+      <text x={t.x} y={brandY} fontSize={fsBrand} fontWeight="700" letterSpacing={1.4}
+            fill="white" fillOpacity={op(brand)}>
+        {fitText(brand.text, maxW, fsBrand).toUpperCase()}
+      </text>
+      <text x={t.x} y={headY} fontSize={fsHead} fontWeight="800" fill="white"
+            fillOpacity={op(headline)} filter="url(#softShadow)">
+        {fitText(headline.text, maxW, fsHead)}
+      </text>
+      <text x={t.x} y={tagY} fontSize={fsTag} fill="white" fillOpacity={op(tagline) * 0.85}>
+        {fitText(tagline.text, maxW, fsTag)}
+      </text>
+
+      <rect x={t.x} y={ctaY} width={ctaW} height={ctaH} rx={ctaH / 2}
+            fill="white" fillOpacity={op(cta)} filter="url(#softShadow)" />
+      <text x={t.x + ctaW / 2} y={ctaY + ctaH / 2 + fsCta * 0.36} textAnchor="middle"
+            fontSize={fsCta} fontWeight="700" fill="#111416">{ctaTxt}</text>
     </g>
   );
 }
 
-function renderImagePlaceholders(W, H, count, pos) {
+// `label` hanya dipakai mode banner saat gambarnya tunggal, meniru kotak
+// "Visual Utama" pada konsep; mode lain memanggil tanpa argumen itu.
+function renderImagePlaceholders(W, H, count, pos, label) {
   const boxFill = 'rgba(255,255,255,0.35)';
   const boxStroke = 'rgba(0,0,0,0.15)';
   const boxBase = { rx: 6, fill: boxFill, stroke: boxStroke, strokeWidth: 1 };
@@ -180,6 +242,13 @@ function renderImagePlaceholders(W, H, count, pos) {
 
   if (count === 1) {
     items.push(<rect key="i0" x={zoneX} y={zoneY} width={zoneW} height={zoneH} {...boxBase} />);
+    if (label) {
+      items.push(
+        <text key="lbl" x={zoneX + zoneW / 2} y={zoneY + zoneH / 2 + 4} textAnchor="middle"
+              fontSize={10} fontWeight="600" fill="white" fillOpacity="0.78"
+              fontFamily={SVG_FONT}>{label}</text>
+      );
+    }
   } else if (count === 2) {
     // Arah stack
     if (pos === 'dynamic' || pos === 'center') {

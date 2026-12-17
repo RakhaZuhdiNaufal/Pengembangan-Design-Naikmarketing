@@ -124,9 +124,21 @@ export default function PromptPanel({
             </div>
           </div>
         </div>
-        <button onClick={() => setShowHistory((s) => !s)} className="btn-ghost" title="Riwayat">
-          <Clock className="w-3.5 h-3.5" /> {showHistory ? 'Tutup' : 'Riwayat'}
-        </button>
+        {/* Riwayat + Salin duduk di kepala kartu, seperti konsep. Generate
+            tetap di kaki kartu: ia aksi utama panel ini dan dipakai juga
+            lewat tab yang sedang terbuka. */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button onClick={() => setShowHistory((s) => !s)} className="btn-ghost" title="Riwayat">
+            <Clock className="w-3.5 h-3.5" /> {showHistory ? 'Tutup' : 'Riwayat'}
+          </button>
+          <CopyButton
+            getText={() => renderText}
+            label="Salin"
+            primary={false}
+            onCopied={canCopy ? onCopied : undefined}
+            className={canCopy ? '' : 'opacity-50 pointer-events-none'}
+          />
+        </div>
       </div>
 
       {/* Tab section */}
@@ -170,18 +182,9 @@ export default function PromptPanel({
               ? `${charCount.toLocaleString()} chars · ${lineCount} lines${streaming ? ' · streaming...' : ''}`
               : 'idle — klik Generate'}
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={handleGenerate} className="btn-primary !py-2 !px-3 text-xs" disabled={streaming}>
-              <Sparkles className="w-3.5 h-3.5" /> {streaming ? 'Generating...' : hasGenerated ? 'Regenerate' : 'Generate'}
-            </button>
-            <CopyButton
-              getText={() => renderText}
-              label="Copy"
-              primary={false}
-              onCopied={canCopy ? onCopied : undefined}
-              className={canCopy ? '' : 'opacity-50 pointer-events-none'}
-            />
-          </div>
+          <button onClick={handleGenerate} className="btn-primary !py-2 !px-3 text-xs" disabled={streaming}>
+            <Sparkles className="w-3.5 h-3.5" /> {streaming ? 'Generating...' : hasGenerated ? 'Regenerate' : 'Generate'}
+          </button>
         </div>
       )}
     </div>
@@ -221,21 +224,18 @@ function EmptyTerminal({ mode }) {
         <Terminal className="w-3.5 h-3.5" />
         <span className="text-text-dim uppercase tracking-widest text-[10px]">prompt terminal · idle</span>
       </div>
+      {/* Konsep memakai terminal ringkas, jadi status per-baris yang dulu
+          (form input / template / output) diringkas jadi satu baris. */}
       <div className="text-text-mut">{MODE_LINE[mode] || '$ naikmarketing build'}</div>
-      <div className="text-text-dim mt-2">▸ form input  : <span className="text-accent">connected</span></div>
-      <div className="text-text-dim">▸ template     : <span className="text-accent">ready</span></div>
-      <div className="text-text-dim">▸ output       : <span className="text-text-dim">awaiting trigger</span></div>
-      <div className="text-text-dim mt-4">
-        <span className="text-accent">›</span> klik tombol <span className="text-text">Generate</span> untuk build prompt
+      <div className="text-text-dim mt-2">
+        ▸ form <span className="text-accent">connected</span> · template{' '}
+        <span className="text-accent">ready</span>
       </div>
       <div className="text-text-dim mt-1 flex items-center gap-1">
-        <span className="text-accent">›</span> awaiting input
+        <span className="text-accent">›</span> klik <span className="text-text">Generate</span> untuk build prompt
         <span className="ml-1 inline-block w-2 h-3.5 bg-accent animate-pulse" />
       </div>
       <div className="flex-1" />
-      <div className="text-[10px] text-text-dim mt-2 opacity-60 mono uppercase tracking-widest">
-        — prompt akan muncul di sini setelah Generate —
-      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Sun, Moon } from "lucide-react";
+﻿import { Sun, Moon } from "lucide-react";
 import { useTheme } from "../context/ThemeContext.jsx";
 
 export default function ThemeToggle() {
@@ -8,7 +8,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-accent dark:hover:text-accent transition-colors z-50 focus:outline-none focus:ring-2 focus:ring-accent/50"
+      className="p-2 rounded-lg text-text-mut hover:text-accent dark:hover:text-accent transition-colors z-50 focus:outline-none focus:ring-2 focus:ring-accent/50"
       aria-label="Toggle theme"
       title={isDark ? "Switch to light" : "Switch to dark"}
     >

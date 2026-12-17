@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+﻿import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
   Image,
@@ -134,18 +134,18 @@ export default function Sidebar({
     ${
       isActive
         ? "bg-[var(--accent)] text-white shadow-md font-semibold"
-        : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[var(--bg-elev)] hover:text-slate-900 dark:hover:text-white border border-transparent font-medium"
+        : "text-text-mut hover:bg-bg-elev hover:text-text border border-transparent font-medium"
     }
   `;
 
   const affiliateMenuInner = (
     <>
-      <div className="px-4 py-3 border-b border-slate-100 dark:border-[var(--border)] bg-slate-50 dark:bg-[var(--bg-panel)]">
-        <div className="text-[10px] font-bold font-mono uppercase tracking-widest text-[var(--accent)] flex items-center gap-1.5">
+      <div className="px-4 py-3 border-b border-border bg-bg-elev">
+        <div className="text-[10px] font-bold mono uppercase tracking-widest text-accent flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
           Affiliate Studio
         </div>
-        <div className="text-[10px] text-slate-500 dark:text-[var(--text-dim)] mt-1 font-medium">
+        <div className="text-[10px] text-text-dim mt-1 font-medium">
           {AFFILIATE_MODES.length} tools eksklusif marketer
         </div>
       </div>
@@ -164,32 +164,32 @@ export default function Sidebar({
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left mb-1 last:mb-0 ${
                 active
                   ? "bg-[var(--accent)] text-white shadow-sm"
-                  : "hover:bg-slate-50 dark:hover:bg-[var(--bg-elev)]"
+                  : "hover:bg-bg-elev"
               }`}
             >
               <div
                 className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 shadow-sm ${
                   active
                     ? "bg-white/20 text-white"
-                    : "bg-white dark:bg-[var(--bg-panel)] border border-slate-200 dark:border-[var(--border)] text-slate-500 dark:text-slate-400"
+                    : "bg-bg-panel border border-border text-text-mut"
                 }`}
               >
                 <Icon className="w-4.5 h-4.5" />
               </div>
               <div className="flex-1 min-w-0">
                 <div
-                  className={`text-sm font-semibold leading-tight ${active ? "text-white" : "text-slate-700 dark:text-[var(--text)]"}`}
+                  className={`text-sm font-semibold leading-tight ${active ? "text-white" : "text-text"}`}
                 >
                   {a.label}
                 </div>
                 <div
-                  className={`text-[11px] mt-0.5 truncate ${active ? "text-white/80" : "text-slate-500 dark:text-[var(--text-dim)]"}`}
+                  className={`text-[11px] mt-0.5 truncate ${active ? "text-white/80" : "text-text-dim"}`}
                 >
                   {a.desc}
                 </div>
               </div>
               <ChevronRight
-                className={`w-4 h-4 shrink-0 ${active ? "text-white" : "text-slate-300 dark:text-[var(--text-dim)]"}`}
+                className={`w-4 h-4 shrink-0 ${active ? "text-white" : "text-text-dim"}`}
               />
             </button>
           );
@@ -200,7 +200,7 @@ export default function Sidebar({
 
   return (
     <aside
-      className="bg-white dark:bg-[var(--bg-panel)] border-r border-slate-200 dark:border-[var(--border)] w-[250px] shrink-0 flex flex-col pt-5 pb-5 px-3 gap-1.5 sticky top-14 self-start z-40 lg:top-0 overflow-y-auto transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']"
+      className="bg-bg-panel border-r border-border w-[250px] shrink-0 flex flex-col pt-5 pb-5 px-3 gap-1.5 sticky top-14 self-start z-40 lg:top-0 overflow-y-auto transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']"
       style={{
         height: "calc(100dvh - 3.5rem)",
         paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
@@ -208,7 +208,7 @@ export default function Sidebar({
     >
       {/* Brand Header */}
       <div className="w-full flex items-center gap-3 px-2 mb-4 shrink-0">
-        <div className="w-11 h-11 bg-white dark:bg-slate-900 shadow-sm border border-slate-200 dark:border-slate-800 rounded-lg flex items-center justify-center p-1 shrink-0">
+        <div className="w-11 h-11 bg-bg-elev shadow-sm border border-border rounded-lg flex items-center justify-center p-1 shrink-0">
           <img
             src={CONFIG.logoUrl}
             alt={CONFIG.brandName}
@@ -226,12 +226,12 @@ export default function Sidebar({
             }}
           />
         </div>
-        <span className="font-extrabold text-[15px] text-slate-900 dark:text-white tracking-tight truncate">
+        <span className="font-extrabold text-[15px] text-text tracking-tight truncate">
           {CONFIG.brandName || "Studio"}
         </span>
       </div>
 
-      <div className="text-[10px] font-bold font-mono uppercase tracking-widest text-slate-400 dark:text-[var(--text-dim)] px-2 mb-1 mt-1">
+      <div className="text-[10px] font-bold font-mono uppercase tracking-widest text-text-dim px-2 mb-1 mt-1">
         Menu Utama
       </div>
 
@@ -257,7 +257,7 @@ export default function Sidebar({
         );
       })}
 
-      <div className="w-full h-px bg-slate-100 dark:bg-[var(--border)] my-2 shrink-0" />
+      <div className="w-full h-px bg-border my-2 shrink-0" />
 
       <button onClick={onOpenDemo} className={getBtnClass(false)}>
         <Wand2 className="w-[22px] h-[22px] shrink-0" />

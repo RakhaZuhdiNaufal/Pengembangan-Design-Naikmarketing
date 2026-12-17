@@ -1,16 +1,12 @@
-import { useState } from "react";
-import {
-  Mail,
-  Lock,
-  LogIn,
-  AlertCircle,
-  Eye,
-  EyeOff,
-  Loader2,
-} from "lucide-react";
+import { useState, useEffect } from "react";
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { CONFIG, brandParts } from "../config.js";
-import ThemeToggle from "./ThemeToggle.jsx";
+
+// Halaman login studio — gaya "Atelier Editorial".
+// Terang permanen: warnanya literal (paper/ink/cobalt di tailwind.config.js),
+// bukan var tema, jadi tampilannya sama walau studio sedang bertema gelap.
+const PAPER = "#F7F5F0";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -19,6 +15,21 @@ export default function LoginPage() {
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [logoOk, setLogoOk] = useState(true);
+
+  // html/body ikut tema (bisa gelap). Kunci ke warna kertas selama halaman ini terbuka
+  // supaya tidak ada sisa gelap di tepi layar saat scroll/overscroll.
+  useEffect(() => {
+    const root = document.documentElement;
+    const prevRoot = root.style.backgroundColor;
+    const prevBody = document.body.style.backgroundColor;
+    root.style.backgroundColor = PAPER;
+    document.body.style.backgroundColor = PAPER;
+    return () => {
+      root.style.backgroundColor = prevRoot;
+      document.body.style.backgroundColor = prevBody;
+    };
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -34,84 +45,85 @@ export default function LoginPage() {
     }
   };
 
+  const brand = brandParts();
+  const inputClass =
+    "w-full rounded-[8px] border border-hairline bg-paper-elevated px-4 py-3 text-sm text-ink transition-colors placeholder:text-ink-muted/60 focus:border-ink focus:outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60";
+
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 relative font-sans">
-      <div className="absolute top-6 right-6 z-10">
-        <ThemeToggle />
-      </div>
-
-      <div className="w-full max-w-[400px] z-10">
-        <div className="flex flex-col items-center text-center mb-8">
-          <div className="w-20 h-20 bg-transparent dark:bg-transparent shadow-sm rounded-2xl flex items-center justify-center mb-5 border border-slate-200 dark:border-[var(--border)]">
-            <img
-              src={CONFIG.logoUrl}
-              alt={CONFIG.brandName}
-              className="w-full h-full object-contain"
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-                const parent = e.currentTarget.parentElement;
-                if (parent && !parent.querySelector(".logo-fallback")) {
-                  const fb = document.createElement("span");
-                  fb.className =
-                    "logo-fallback w-full h-full bg-[var(--accent)] flex items-center justify-center text-white font-bold text-xl rounded-xl";
-                  fb.textContent = CONFIG.brandName?.charAt(0) || "D";
-                  parent.appendChild(fb);
-                }
-              }}
-            />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[var(--text)] flex items-center justify-center gap-2">
-            {brandParts().lead && <span>{brandParts().lead}</span>}
-            <span className="text-[var(--accent)]">{brandParts().accent}</span>
-            <span className="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent)] ml-1">
-              LIVE
+    <div className="min-h-screen grid grid-cols-1 md:grid-cols-12 bg-paper font-jakarta text-ink antialiased">
+      {/* Kolom kiri: masthead, form, footer */}
+      <main className="flex flex-col justify-between gap-12 p-8 md:col-span-7 md:p-14">
+        <header className="flex items-center justify-between gap-4 border-b border-hairline pb-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-ink">
+              {logoOk ? (
+                <img
+                  src={CONFIG.logoUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  onError={() => setLogoOk(false)}
+                />
+              ) : (
+                <span className="font-display text-sm font-bold text-paper">
+                  {CONFIG.brandName?.charAt(0) || "D"}
+                </span>
+              )}
+            </div>
+            <span className="text-base font-semibold tracking-tight text-ink">
+              {brand.lead && <>{brand.lead} </>}
+              <span className="text-cobalt">{brand.accent}</span>
             </span>
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-[var(--text-muted)] mt-2">
-            {CONFIG.tagline}
-          </p>
-        </div>
+          </div>
+          <span className="text-right text-xs font-medium uppercase tracking-wide text-ink-muted">
+            {CONFIG.tagline} • Live
+          </span>
+        </header>
 
-        <div className="bg-white dark:bg-[var(--bg-panel)] rounded-2xl shadow-sm border border-slate-200 dark:border-[var(--border)] overflow-hidden">
-          <div className="px-6 py-5 border-b border-slate-100 dark:border-[var(--border)]">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-[var(--text)]">
-              Masuk ke Studio
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-[var(--text-muted)] mt-1">
-              Gunakan kredensial yang didaftarkan saat order.
+        {/* Tanpa my-auto: induknya sudah justify-between, dan dua-duanya sekaligus
+            membuat halaman lebih tinggi dari layar. */}
+        <section className="mx-auto flex w-full max-w-md flex-col gap-10 md:mx-0">
+          <div className="flex flex-col gap-3">
+            <h1 className="font-display text-4xl font-bold tracking-tight text-ink">
+              Masuk ke <span className="text-cobalt">Studio</span>
+            </h1>
+            <p className="text-base leading-relaxed text-ink-muted">
+              Gunakan kredensial yang didaftarkan saat order untuk mengakses
+              workspace {CONFIG.brandName}.
             </p>
           </div>
 
-          <form onSubmit={submit} className="p-6 space-y-5">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-slate-700 dark:text-[var(--text)]">
+          <form onSubmit={submit} className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="login-email"
+                className="text-xs font-semibold uppercase tracking-wider text-ink-muted"
+              >
                 Email Address
               </label>
-              <div className="relative group">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors z-10" />
-                <input
-                  type="email"
-                  required
-                  autoFocus
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nama@perusahaan.com"
-                  disabled={loading}
-                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 dark:bg-[var(--bg-deep)] border border-slate-200 dark:border-[var(--border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all duration-200 text-slate-900 dark:text-[var(--text)] placeholder:text-slate-400 dark:placeholder:text-[var(--text-dim)] disabled:opacity-60 disabled:cursor-not-allowed"
-                />
-              </div>
+              <input
+                id="login-email"
+                type="email"
+                required
+                autoFocus
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@perusahaan.com"
+                disabled={loading}
+                className={inputClass}
+              />
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-700 dark:text-[var(--text)]">
-                  Password
-                </label>
-              </div>
-              <div className="relative group">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[var(--accent)] transition-colors z-10" />
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="login-password"
+                className="text-xs font-semibold uppercase tracking-wider text-ink-muted"
+              >
+                Password
+              </label>
+              <div className="relative flex items-center">
                 <input
+                  id="login-password"
                   type={showPwd ? "text" : "password"}
                   required
                   autoComplete="current-password"
@@ -119,52 +131,94 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   disabled={loading}
-                  className="w-full pl-10 pr-10 py-2.5 text-sm bg-slate-50 dark:bg-[var(--bg-deep)] border border-slate-200 dark:border-[var(--border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] focus:border-[var(--accent)] transition-all duration-200 text-slate-900 dark:text-[var(--text)] placeholder:text-slate-400 dark:placeholder:text-[var(--text-dim)] disabled:opacity-60 disabled:cursor-not-allowed"
+                  className={inputClass + " pr-11"}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPwd(!showPwd)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-[var(--text)] transition-colors p-1"
-                  tabIndex="-1"
+                  aria-label={showPwd ? "Sembunyikan password" : "Tampilkan password"}
+                  className="absolute right-3 text-ink-muted transition-colors hover:text-ink"
+                  tabIndex={-1}
                 >
                   {showPwd ? (
-                    <EyeOff className="w-4 h-4" />
+                    <EyeOff className="h-[18px] w-[18px]" />
                   ) : (
-                    <Eye className="w-4 h-4" />
+                    <Eye className="h-[18px] w-[18px]" />
                   )}
                 </button>
               </div>
             </div>
 
             {error && (
-              <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl p-3 flex items-start gap-2.5 animate-in fade-in duration-200">
-                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-red-600 dark:text-red-400" />
-                <p className="text-sm text-red-600 dark:text-red-400 font-medium">
-                  {error}
-                </p>
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-[8px] border border-red-300/70 bg-red-50 px-4 py-3"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+                <p className="text-sm font-medium text-red-700">{error}</p>
               </div>
             )}
 
             <button
               type="submit"
               disabled={loading || !email || !password}
-              className="w-full py-2.5 px-4 mt-2 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-semibold text-sm rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-soft)] dark:focus:ring-offset-[var(--bg-panel)] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-[8px] bg-ink px-6 py-3.5 text-sm font-semibold text-paper transition-colors hover:bg-cobalt focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-ink"
             >
               {loading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="h-[18px] w-[18px] animate-spin" />
                   <span>Memverifikasi...</span>
                 </>
               ) : (
                 <>
-                  <LogIn className="w-4 h-4" />
                   <span>Masuk ke Studio</span>
+                  <ArrowRight className="h-[18px] w-[18px]" />
                 </>
               )}
             </button>
           </form>
+        </section>
+
+        <footer className="flex items-center justify-between gap-4 border-t border-hairline pt-6 text-xs text-ink-muted">
+          <span>
+            © {new Date().getFullYear()} {CONFIG.brandName}
+          </span>
+          {CONFIG.instagramUrl && (
+            <a
+              href={CONFIG.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-ink transition-colors hover:text-cobalt"
+            >
+              Butuh bantuan? Hubungi Support
+            </a>
+          )}
+        </footer>
+      </main>
+
+      {/* Kolom kanan: contoh hasil desain.
+          Disembunyikan di bawah 768px: di sana ia hanya jadi panel tinggi di bawah
+          formulir yang harus di-scroll dulu, bukan bagian dari tampilan login. */}
+      <aside className="hidden p-4 md:col-span-5 md:flex md:p-6">
+        <div className="relative min-h-[420px] w-full flex-1 overflow-hidden rounded-2xl border border-hairline bg-paper-muted">
+          {/* absolute: gambar mengisi panel. Kalau ikut alur normal, h-full jatuh ke
+              tinggi asli gambar (9:16) dan malah menentukan tinggi halaman. */}
+          <img
+            src="/landing/ads-9x16/vert-04.jpg"
+            alt="Contoh hasil desain yang dibuat dengan Design Naikmarketing"
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="lazy"
+          />
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-ink/85 via-ink/35 to-transparent p-6 text-paper">
+            <span className="font-display text-xl font-semibold tracking-tight">
+              {CONFIG.tagline}
+            </span>
+            <p className="text-sm text-paper/85">
+              Workspace desain visual siap pakai untuk tim marketing Anda.
+            </p>
+          </div>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }
