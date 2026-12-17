@@ -20,11 +20,14 @@ import {
   ChevronRight,
   Store,
   Grid3x3,
+  LayoutDashboard,
 } from "lucide-react";
 import ThemeToggle from "./ThemeToggle.jsx";
 import { CONFIG } from "../config.js";
 
-const MODES = [
+// Diekspor supaya Dashboard memakai daftar yang sama persis — kalau mode
+// ditambah/diubah, cukup di sini, tidak ada salinan kedua yang bisa basi.
+export const MODES = [
   { id: "banner", icon: Image, label: "Design Feeds" },
   { id: "carousel", icon: GalleryHorizontalEnd, label: "Carousel Feeds" },
   { id: "gridfeed", icon: Grid3x3, label: "9 Feed Konsisten" },
@@ -35,7 +38,7 @@ const MODES = [
   { id: "menufb", icon: UtensilsCrossed, label: "Menu F&B" },
 ];
 
-const AFFILIATE_MODES = [
+export const AFFILIATE_MODES = [
   {
     id: "logoaffiliate",
     icon: LogoIcon,
@@ -65,6 +68,8 @@ const AFFILIATE_MODES = [
 const AFFILIATE_IDS = AFFILIATE_MODES.map((m) => m.id);
 
 export default function Sidebar({
+  collapsed = false,
+  drawer = false,
   mode,
   onChangeMode,
   onOpenDemo,
@@ -129,8 +134,10 @@ export default function Sidebar({
 
   const isAffiliateActive = AFFILIATE_IDS.includes(mode);
 
+  // Saat terlipat tombol jadi kotak ikon di tengah; label disembunyikan dan
+  // dipindah ke atribut title supaya tetap bisa dikenali saat di-hover.
   const getBtnClass = (isActive) => `
-    flex items-center gap-3 w-full px-3.5 py-3 rounded-xl transition-all duration-200 shrink-0 text-left
+    flex items-center gap-3 w-full ${collapsed ? "justify-center px-0" : "px-3.5"} py-3 rounded-xl transition-all duration-200 shrink-0 text-left
     ${
       isActive
         ? "bg-[var(--accent)] text-white shadow-md font-semibold"
@@ -200,40 +207,46 @@ export default function Sidebar({
 
   return (
     <aside
-      className="bg-bg-panel border-r border-border w-[250px] shrink-0 flex flex-col pt-5 pb-5 px-3 gap-1.5 sticky top-14 self-start z-40 lg:top-0 overflow-y-auto transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']"
+      className={`bg-bg-panel border-r border-border ${
+        collapsed ? "w-[76px]" : "w-[250px]"
+      } shrink-0 flex flex-col pt-5 pb-5 px-3 gap-1.5 ${
+        drawer ? "h-full shadow-2xl" : "sticky top-14 self-start lg:top-0"
+      } z-40 overflow-y-auto overflow-x-hidden transition-all duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']`}
       style={{
-        height: "calc(100dvh - 3.5rem)",
+        // Sebagai laci tingginya diatur induknya (top-16 bottom-0); sebagai
+        // kolom tetap ia menghitung sendiri terhadap tinggi layar.
+        height: drawer ? "100%" : "calc(100dvh - 3.5rem)",
         paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
       }}
     >
-      {/* Brand Header */}
-      <div className="w-full flex items-center gap-3 px-2 mb-4 shrink-0">
-        <div className="w-11 h-11 bg-bg-elev shadow-sm border border-border rounded-lg flex items-center justify-center p-1 shrink-0">
-          <img
-            src={CONFIG.logoUrl}
-            alt={CONFIG.brandName}
-            className="w-full h-full object-contain"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-              const parent = e.currentTarget.parentElement;
-              if (parent && !parent.querySelector(".logo-fallback")) {
-                const fb = document.createElement("span");
-                fb.className =
-                  "logo-fallback w-full h-full bg-[var(--accent)] flex items-center justify-center text-white font-black text-sm rounded-md";
-                fb.textContent = CONFIG.brandName?.charAt(0) || "D";
-                parent.appendChild(fb);
-              }
-            }}
-          />
-        </div>
-        <span className="font-extrabold text-[15px] text-text tracking-tight truncate">
-          {CONFIG.brandName || "Studio"}
-        </span>
-      </div>
+      {/* Brand tidak ada di sini lagi: sudah pindah ke navbar paling atas,
+          supaya identitas hanya muncul di satu tempat. */}
 
-      <div className="text-[10px] font-bold font-mono uppercase tracking-widest text-text-dim px-2 mb-1 mt-1">
-        Menu Utama
-      </div>
+      {/* Jalan pulang ke dashboard. Sengaja di atas daftar mode dan dipisah
+          garis, karena ia bukan salah satu mode generate. */}
+      <button
+        type="button"
+        onClick={() => {
+          onChangeMode("dashboard");
+          setAffiliateOpen(false);
+        }}
+        className={getBtnClass(mode === "dashboard")}
+        title="Dashboard"
+      >
+        <LayoutDashboard
+          className="w-[22px] h-[22px] shrink-0"
+          strokeWidth={mode === "dashboard" ? 2.5 : 2}
+        />
+        {!collapsed && <span className="text-[14px] truncate">Dashboard</span>}
+      </button>
+
+      <div className="w-full h-px bg-border my-2 shrink-0" />
+
+      {!collapsed && (
+        <div className="text-[10px] font-bold font-mono uppercase tracking-widest text-text-dim px-2 mb-1 mt-1">
+          Menu Utama
+        </div>
+      )}
 
       {MODES.map((m) => {
         const Icon = m.icon;
@@ -247,39 +260,52 @@ export default function Sidebar({
               setAffiliateOpen(false);
             }}
             className={getBtnClass(active)}
+            title={m.label}
           >
             <Icon
               className="w-[22px] h-[22px] shrink-0"
               strokeWidth={active ? 2.5 : 2}
             />
-            <span className="text-[14px] truncate">{m.label}</span>
+            {!collapsed && (
+              <span className="text-[14px] truncate">{m.label}</span>
+            )}
           </button>
         );
       })}
 
       <div className="w-full h-px bg-border my-2 shrink-0" />
 
-      <button onClick={onOpenDemo} className={getBtnClass(false)}>
+      <button
+        onClick={onOpenDemo}
+        className={getBtnClass(false)}
+        title="Randomize Demo"
+      >
         <Wand2 className="w-[22px] h-[22px] shrink-0" />
-        <span className="text-[14px] truncate">Randomize Demo</span>
+        {!collapsed && (
+          <span className="text-[14px] truncate">Randomize Demo</span>
+        )}
       </button>
 
       {CONFIG.showResellerTier && CONFIG.resellerPaymentUrl && (
         <button
           onClick={onOpenReseller}
           className={`${getBtnClass(false)} mt-1.5`}
+          title="Hak Jual Kembali"
         >
           <Store className="w-[22px] h-[22px] shrink-0" />
-          <span className="text-[14px] truncate">Hak Jual Kembali</span>
+          {!collapsed && (
+            <span className="text-[14px] truncate">Hak Jual Kembali</span>
+          )}
         </button>
       )}
 
       <button
         onClick={onOpenSettings}
         className={`${getBtnClass(false)} mt-1.5 mb-2`}
+        title="Pengaturan"
       >
         <Settings className="w-[22px] h-[22px] shrink-0" />
-        <span className="text-[14px] truncate">Pengaturan</span>
+        {!collapsed && <span className="text-[14px] truncate">Pengaturan</span>}
       </button>
     </aside>
   );
