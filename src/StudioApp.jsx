@@ -1,5 +1,11 @@
-import { useState, useReducer, useMemo, useDeferredValue } from "react";
-import { PlayCircle, Zap } from "lucide-react";
+import {
+  useState,
+  useReducer,
+  useMemo,
+  useDeferredValue,
+  useEffect,
+} from "react";
+import { PlayCircle, Zap, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { CONFIG } from "./config.js";
 import { getDemoIcon } from "./components/demoIcons.js";
 import Sidebar from "./components/Sidebar.jsx";
@@ -16,6 +22,7 @@ import AffiliateProgramModal from "./components/AffiliateProgramModal.jsx";
 import ResellerModal from "./components/ResellerModal.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import LoginPage from "./components/LoginPage.jsx";
+import Dashboard from "./components/Dashboard.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import BannerMode from "./modes/BannerMode.jsx";
 import CarouselMode from "./modes/CarouselMode.jsx";
@@ -153,7 +160,44 @@ export default function StudioApp() {
 }
 
 function AuthedApp() {
-  const [mode, setMode] = useState("banner");
+  // Masuk studio berhenti di dashboard dulu, bukan langsung ke form generate.
+  const [mode, setMode] = useState("dashboard");
+
+  // Sidebar punya dua perilaku. Dari lg ke atas ia kolom tetap yang bisa
+  // dilipat jadi rail ikon. Di bawah lg ia laci yang menimpa konten, sebab
+  // 250px dari layar 375px menyisakan ruang yang tidak terpakai.
+  const [isDesktop, setIsDesktop] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(min-width: 1024px)").matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = (e) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // Hanya pilihan desktop yang diingat; laci selalu mulai tertutup supaya
+  // layar kecil langsung menampilkan isinya.
+  const [railOpen, setRailOpen] = useState(() => {
+    try {
+      return localStorage.getItem("dnm_sidebar_v1") !== "closed";
+    } catch {
+      return true;
+    }
+  });
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  useEffect(() => {
+    try {
+      localStorage.setItem("dnm_sidebar_v1", railOpen ? "open" : "closed");
+    } catch {}
+  }, [railOpen]);
+
+  const navOpen = isDesktop ? railOpen : drawerOpen;
+  const toggleNav = () =>
+    isDesktop ? setRailOpen((s) => !s) : setDrawerOpen((s) => !s);
   const [demoOpen, setDemoOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [copyModalOpen, setCopyModalOpen] = useState(false);
@@ -168,6 +212,9 @@ function AuthedApp() {
   const changeMode = (m) => {
     setRestoredMode(null);
     setMode(m);
+    // Di layar kecil laci menutupi konten, jadi ia ditutup begitu pengguna
+    // memilih mode — kalau tidak, hasil pilihannya tidak kelihatan.
+    setDrawerOpen(false);
   };
 
   const [banner, dispatchBanner] = useReducer(modeReducer, INITIAL_BANNER);
@@ -512,11 +559,49 @@ function AuthedApp() {
   return (
     <div className="h-[100dvh] flex flex-col overflow-hidden bg-bg transition-colors duration-300 font-sans">
       {/* 1. Header Global */}
-      {/* Blok brand (logo, nama, LIVE, tagline) sengaja tidak ada di sini:
-          sidebar sudah menampilkan identitas yang sama, jadi di header itu
-          hanya pengulangan. Header kini murni berisi aksi. */}
-      <header className="h-16 px-5 border-b border-border bg-bg-panel/95 backdrop-blur-xl flex items-center justify-end shrink-0 z-40">
-        <div className="flex items-center gap-2.5">
+      {/* Brand duduk di sini, baris paling atas, bukan di sidebar — supaya
+          sejajar dengan aksi dan jadi satu-satunya tempat identitas muncul. */}
+      <header className="h-16 px-5 border-b border-border bg-bg-panel/95 backdrop-blur-xl flex items-center justify-between gap-4 shrink-0 z-40">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={toggleNav}
+            className="p-2 rounded text-text-mut hover:text-text hover:bg-bg-elev border border-transparent hover:border-border transition-all shrink-0"
+            title={navOpen ? "Tutup sidebar" : "Buka sidebar"}
+            aria-label={navOpen ? "Tutup sidebar" : "Buka sidebar"}
+            aria-expanded={navOpen}
+          >
+            {navOpen ? (
+              <PanelLeftClose className="w-5 h-5" />
+            ) : (
+              <PanelLeftOpen className="w-5 h-5" />
+            )}
+          </button>
+          <div className="w-10 h-10 bg-bg-elev shadow-sm border border-border rounded-lg flex items-center justify-center p-1 shrink-0">
+            <img
+              src={CONFIG.logoUrl}
+              alt={CONFIG.brandName}
+              className="w-full h-full object-contain"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+                const parent = e.currentTarget.parentElement;
+                if (parent && !parent.querySelector(".logo-fallback")) {
+                  const fb = document.createElement("span");
+                  fb.className =
+                    "logo-fallback w-full h-full bg-[var(--accent)] flex items-center justify-center text-white font-black text-sm rounded-md";
+                  fb.textContent = CONFIG.brandName?.charAt(0) || "D";
+                  parent.appendChild(fb);
+                }
+              }}
+            />
+          </div>
+          {/* Di bawah sm ruangnya habis dipakai tombol aksi, jadi nama brand
+              disembunyikan dan logonya saja yang mewakili. */}
+          <span className="hidden sm:inline font-extrabold text-[15px] text-text tracking-tight truncate font-headline">
+            {CONFIG.brandName || "Studio"}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
           <ThemeToggle />
 
           <button
@@ -539,9 +624,29 @@ function AuthedApp() {
 
       {/* Layout wrapper */}
       <div className="flex-1 flex min-h-0 relative">
+        {/* Latar gelap di belakang laci: menutup laci kalau disentuh, dan
+            memperjelas bahwa konten di belakangnya sedang tidak aktif. */}
+        {!isDesktop && drawerOpen && (
+          <div
+            onClick={() => setDrawerOpen(false)}
+            className="fixed inset-x-0 bottom-0 top-16 bg-black/50 z-40"
+            aria-hidden="true"
+          />
+        )}
+
         {/* Sidebar */}
-        <div className="shrink-0 z-30">
+        <div
+          className={
+            isDesktop
+              ? "shrink-0 z-30"
+              : `fixed top-16 bottom-0 left-0 z-50 transition-transform duration-300 ${
+                  drawerOpen ? "translate-x-0" : "-translate-x-full"
+                }`
+          }
+        >
           <Sidebar
+            drawer={!isDesktop}
+            collapsed={isDesktop ? !railOpen : false}
             mode={mode}
             onChangeMode={changeMode}
             onOpenDemo={() => setDemoOpen(true)}
@@ -554,6 +659,13 @@ function AuthedApp() {
 
         {/* Konten utama */}
         <div className="flex-1 flex flex-col min-w-0 relative bg-bg-panel z-10">
+          {mode === "dashboard" ? (
+            /* Dashboard: pintu masuk studio. Tidak ada kolom preview maupun
+               panel prompt di sini, karena belum ada yang di-generate. */
+            <main className="flex-1 min-w-0 overflow-y-auto p-5 lg:p-8 xl:p-10 bg-bg transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
+              <Dashboard onPick={changeMode} onRestore={handleRestore} />
+            </main>
+          ) : (
           <div className="flex-1 flex flex-col lg:flex-row min-h-0">
             {/* Kolom form */}
             <main className="flex-1 min-w-0 overflow-y-auto p-5 lg:p-8 xl:p-10 bg-bg transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
@@ -698,11 +810,14 @@ function AuthedApp() {
               </div>
             </aside>
           </div>
+          )}
 
           {/* Footer statusbar */}
-          <div className="hidden lg:block shrink-0 border-t border-border bg-bg-panel">
-            <StatusBar mode={mode} />
-          </div>
+          {mode !== "dashboard" && (
+            <div className="hidden lg:block shrink-0 border-t border-border bg-bg-panel">
+              <StatusBar mode={mode} />
+            </div>
+          )}
         </div>
       </div>
 
