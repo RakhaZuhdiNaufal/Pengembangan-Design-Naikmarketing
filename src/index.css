@@ -2,42 +2,66 @@
 @tailwind components;
 @tailwind utilities;
 
-/* THEME TOKENS */
+/* THEME TOKENS — palet "Design Feeds" (indigo primary + oranye sekunder).
+   --accent dipakai BERGANDA: sebagai latar tombol (teks putih di atasnya) dan
+   sebagai warna teks/ikon di atas latar. Satu nilai harus memenuhi keduanya,
+   jadi di tema gelap dipakai indigo madya #544FC0, bukan lavender #C3C0FF
+   dari konsep: lavender akan membuat teks putih di atas tombol tak terbaca.
+   --accent-on / --accent2-on menyimpan warna teks yang benar di atas masing2. */
 :root.theme-dark {
-  --bg: #020617;
-  --bg-deep: #000000;
-  --bg-panel: #0f172a;
-  --bg-elev: #1e293b;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --text: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-dim: #64748b;
-  --accent-rgb: 53, 87, 235;
-  --accent: #3557EB;
-  --accent-hover: #4A68F5;
-  --accent-soft: rgba(53, 87, 235, 0.20);
-  --accent-deep: #2540C4;
+  --bg: #111416;
+  --bg-deep: #0C0E11;
+  --bg-panel: #191C1F;
+  --bg-elev: #1D2023;
+  --border: #464553;
+  --border-strong: #918F9E;
+  --text: #E1E2E6;
+  --text-muted: #C8C4D5;
+  --text-dim: #918F9E;
+  --accent-rgb: 84, 79, 192;
+  --accent: #544FC0;
+  --accent-hover: #6B66D6;
+  --accent-soft: rgba(84, 79, 192, 0.22);
+  --accent-deep: #3730A3;
+  --accent-on: #FFFFFF;
+  /* Aksen sebagai TEKS/IKON di atas latar gelap. Harus terang, kebalikan
+     dari --accent yang harus gelap agar teks putih di atasnya terbaca.
+     Tidak ada satu warna pun yang lolos AA 4.5:1 untuk kedua peran itu
+     sekaligus, jadi keduanya memang dipisah. Nilai ini = dark-primary konsep. */
+  --accent-text: #C3C0FF;
+  --accent2: #FFB599;
+  --accent2-hover: #FFC7B0;
+  --accent2-soft: rgba(255, 181, 153, 0.18);
+  --accent2-on: #5A1C00;
+  --success: #2DD4BF;
   --shadow-strong: 0 10px 40px -8px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
 :root.theme-light {
-  --bg: #f4f6fa;
-  --bg-deep: #eaeef5;
-  --bg-panel: #ffffff;
-  --bg-elev: #f1f5f9;
-  --border: rgba(53, 87, 235, 0.12);
-  --border-strong: rgba(53, 87, 235, 0.20);
-  --text: #0f172a;
-  --text-muted: #334155;
-  --text-dim: #6b7280;
-  --accent-rgb: 53, 87, 235;
-  --accent: #3557EB;
-  --accent-hover: #2e46d6;
-  --accent-soft: rgba(53, 87, 235, 0.08);
-  --accent-deep: #2740c0;
-  --shadow-strong: 0 10px 40px -8px rgba(53, 87, 235, 0.06);
+  --bg: #F8F9FD;
+  --bg-deep: #EDEEF2;
+  --bg-panel: #FFFFFF;
+  --bg-elev: #F2F3F7;
+  --border: #C8C4D5;
+  --border-strong: #737180;
+  --text: #191C1F;
+  --text-muted: #464553;
+  --text-dim: #737180;
+  --accent-rgb: 31, 16, 142;
+  --accent: #1F108E;
+  --accent-hover: #3730A3;
+  --accent-soft: rgba(31, 16, 142, 0.08);
+  --accent-deep: #150A63;
+  --accent-on: #FFFFFF;
+  /* Di tema terang, latar sudah terang, jadi aksen-teks sama dengan --accent. */
+  --accent-text: #1F108E;
+  --accent2: #A73A00;
+  --accent2-hover: #8C3000;
+  --accent2-soft: rgba(167, 58, 0, 0.08);
+  --accent2-on: #FFFFFF;
+  --success: #0B8177;
+  --shadow-strong: 0 10px 40px -8px rgba(25, 28, 31, 0.10);
   color-scheme: light;
 }
 
@@ -56,7 +80,7 @@ html {
 body {
   background-color: var(--bg);
   color: var(--text);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Geist', 'Inter', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -104,7 +128,7 @@ body {
 
 /* UTILS */
 .mono {
-  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-family: 'Space Mono', 'JetBrains Mono', Consolas, monospace;
 }
 
 .surface {

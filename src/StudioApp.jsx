@@ -1,6 +1,6 @@
 import { useState, useReducer, useMemo, useDeferredValue } from "react";
-import { PlayCircle } from "lucide-react";
-import { CONFIG, brandParts } from "./config.js";
+import { PlayCircle, Zap } from "lucide-react";
+import { CONFIG } from "./config.js";
 import { getDemoIcon } from "./components/demoIcons.js";
 import Sidebar from "./components/Sidebar.jsx";
 import StatusBar from "./components/StatusBar.jsx";
@@ -425,6 +425,16 @@ function AuthedApp() {
     });
   };
 
+  // Tombol utama di kepala kolom form (konsep Design Feeds). Selain menyimpan
+  // ke history seperti tombol Generate di panel kanan, ia menaikkan
+  // restoreSignal supaya panel itu ikut membuka hasilnya — tanpa ini tombolnya
+  // akan terlihat tidak melakukan apa-apa.
+  const handleBuild = () => {
+    handleGenerate();
+    setRestoredMode(mode);
+    setRestoreSignal((s) => s + 1);
+  };
+
   const handleRestore = (entry) => {
     if (!entry || !entry.snapshot) return;
     if (!TITLES[entry.mode]) return;
@@ -500,27 +510,18 @@ function AuthedApp() {
   const showMockup = HAS_MOCKUP[mode];
 
   return (
-    <div className="h-[100dvh] flex flex-col overflow-hidden bg-white dark:bg-[var(--bg)] transition-colors duration-300 font-sans">
+    <div className="h-[100dvh] flex flex-col overflow-hidden bg-bg transition-colors duration-300 font-sans">
       {/* 1. Header Global */}
-      <header className="h-16 px-5 border-b border-slate-200/80 dark:border-[var(--border)] bg-white/95 dark:bg-[var(--bg-panel)] backdrop-blur-xl flex items-center justify-between shrink-0 z-40">
-        <div className="leading-tight min-w-0 flex flex-col justify-center">
-          <div className="text-base font-bold text-slate-900 dark:text-[var(--text)] flex items-center gap-2">
-            {brandParts().lead && <span>{brandParts().lead} </span>}
-            <span className="text-[var(--accent)]">{brandParts().accent}</span>
-            <span className="inline-flex text-[9px] uppercase tracking-widest px-2 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent)] font-bold shadow-sm">
-              LIVE
-            </span>
-          </div>
-          <div className="text-[10px] text-slate-500 dark:text-[var(--text-dim)] font-mono uppercase tracking-widest mt-0.5">
-            {CONFIG.tagline}
-          </div>
-        </div>
+      {/* Blok brand (logo, nama, LIVE, tagline) sengaja tidak ada di sini:
+          sidebar sudah menampilkan identitas yang sama, jadi di header itu
+          hanya pengulangan. Header kini murni berisi aksi. */}
+      <header className="h-16 px-5 border-b border-border bg-bg-panel/95 backdrop-blur-xl flex items-center justify-end shrink-0 z-40">
         <div className="flex items-center gap-2.5">
           <ThemeToggle />
 
           <button
             onClick={() => setTutorialOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 dark:text-[var(--text-mut)] hover:text-slate-900 dark:hover:text-[var(--text)] bg-slate-50 dark:bg-[var(--bg-elev)] hover:bg-slate-100 dark:hover:bg-[var(--border)] rounded-lg transition-all"
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-text-mut hover:text-text bg-bg-elev hover:bg-border border border-border rounded transition-all"
             title="Video tutorial"
           >
             <PlayCircle className="w-4 h-4" />
@@ -528,7 +529,7 @@ function AuthedApp() {
           </button>
           <button
             onClick={() => setDemoOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] rounded-lg shadow-sm hover:shadow-md transition-all"
+            className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-accent2-on bg-accent2 hover:bg-accent2-h rounded shadow-sm hover:shadow-md transition-all"
           >
             <span className="hidden sm:inline">✨ Randomize</span>
             <span className="sm:hidden">✨</span> Demo
@@ -552,17 +553,26 @@ function AuthedApp() {
         </div>
 
         {/* Konten utama */}
-        <div className="flex-1 flex flex-col min-w-0 relative bg-white dark:bg-[var(--bg-panel)] z-10">
+        <div className="flex-1 flex flex-col min-w-0 relative bg-bg-panel z-10">
           <div className="flex-1 flex flex-col lg:flex-row min-h-0">
             {/* Kolom form */}
-            <main className="flex-1 min-w-0 overflow-y-auto p-5 lg:p-8 xl:p-10 bg-slate-50 dark:bg-[var(--bg-panel)] transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
-              <div className="mb-6 border-b border-slate-100 dark:border-[var(--border)] pb-5">
-                <h1 className="text-3xl font-extrabold text-slate-900 dark:text-[var(--text)] tracking-tight">
-                  {t.name}
-                </h1>
-                <p className="text-sm text-slate-500 dark:text-[var(--text-mut)] mt-2 leading-relaxed">
-                  {t.desc}
-                </p>
+            <main className="flex-1 min-w-0 overflow-y-auto p-5 lg:p-8 xl:p-10 bg-bg transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
+              <div className="mb-6 border-b border-border pb-5 flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h1 className="text-3xl font-bold text-text tracking-tight font-headline">
+                    {t.name}
+                  </h1>
+                  <p className="text-sm text-text-mut mt-2 leading-relaxed max-w-prose">
+                    {t.desc}
+                  </p>
+                </div>
+                <button
+                  onClick={handleBuild}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-accent text-accent-on hover:bg-accent-h shadow-sm hover:shadow-md transition-all text-sm font-semibold whitespace-nowrap shrink-0"
+                >
+                  <Zap className="w-4 h-4" />
+                  Buat {t.name}
+                </button>
               </div>
 
               <div className="space-y-6">
@@ -630,7 +640,7 @@ function AuthedApp() {
                 {showMockup && (
                   <MockupPreview mode={mode} state={activeState} />
                 )}
-                <div className="h-[75vh] min-h-[500px] bg-slate-50 dark:bg-[var(--bg-deep)] rounded-xl border border-slate-200 dark:border-[var(--border)] overflow-hidden flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
+                <div className="h-[75vh] min-h-[500px] bg-bg-deep rounded-xl border border-border overflow-hidden flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
                   {mode === "carousel" ? (
                     <CarouselOutput
                       slides={prompt}
@@ -656,14 +666,14 @@ function AuthedApp() {
             </main>
 
             {/* Kolom preview */}
-            <aside className="hidden lg:flex flex-col w-[480px] xl:w-[560px] 2xl:w-[600px] border-l border-slate-100 dark:border-[var(--border)] bg-slate-50/50 dark:bg-[var(--bg-deep)] overflow-y-auto transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
+            <aside className="hidden lg:flex flex-col w-[480px] xl:w-[560px] 2xl:w-[600px] border-l border-border bg-bg-deep overflow-y-auto transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
               {showMockup && (
-                <div className="p-6 border-b border-slate-200/80 dark:border-[var(--border)] shrink-0 bg-white dark:bg-[var(--bg-panel)]">
+                <div className="p-6 border-b border-border shrink-0 bg-bg-panel">
                   <MockupPreview mode={mode} state={activeState} />
                 </div>
               )}
               <div className="flex-1 min-h-[340px] p-6 flex flex-col">
-                <div className="flex-1 bg-white dark:bg-[var(--bg-panel)] rounded-xl border border-slate-200/80 dark:border-[var(--border)] shadow-sm overflow-hidden flex flex-col">
+                <div className="flex-1 bg-bg-panel rounded-xl border border-border shadow-sm overflow-hidden flex flex-col">
                   {mode === "carousel" ? (
                     <CarouselOutput
                       slides={prompt}
@@ -690,7 +700,7 @@ function AuthedApp() {
           </div>
 
           {/* Footer statusbar */}
-          <div className="hidden lg:block shrink-0 border-t border-slate-100 dark:border-[var(--border)] bg-white dark:bg-[var(--bg-panel)]">
+          <div className="hidden lg:block shrink-0 border-t border-border bg-bg-panel">
             <StatusBar mode={mode} />
           </div>
         </div>
@@ -764,23 +774,23 @@ function AuthedApp() {
 function DemoLoadingOverlay({ item }) {
   const Icon = getDemoIcon(item.icon);
   return (
-    <div className="fixed inset-0 z-[60] bg-slate-900/40 dark:bg-black/60 backdrop-blur-sm flex items-center justify-center px-6 animate-in fade-in duration-300">
-      <div className="bg-white dark:bg-slate-900 px-8 py-8 max-w-sm w-full text-center shadow-2xl rounded-3xl border border-slate-100 dark:border-slate-800">
+    <div className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center px-6 animate-in fade-in duration-300">
+      <div className="bg-bg-panel px-8 py-8 max-w-sm w-full text-center shadow-2xl rounded-xl border border-border">
         <div className="relative w-20 h-20 mx-auto mb-6">
-          <div className="absolute inset-0 rounded-full border-4 border-slate-100 dark:border-slate-800" />
-          <div className="absolute inset-0 rounded-full border-4 border-[var(--accent)] border-t-transparent border-r-transparent animate-spin" />
-          <div className="absolute inset-2.5 rounded-full bg-[var(--accent-soft)] flex items-center justify-center">
-            <Icon className="w-7 h-7 text-[var(--accent)]" />
+          <div className="absolute inset-0 rounded-full border-4 border-border" />
+          <div className="absolute inset-0 rounded-full border-4 border-[var(--accent-text)] border-t-transparent border-r-transparent animate-spin" />
+          <div className="absolute inset-2.5 rounded-full bg-accent-sm flex items-center justify-center">
+            <Icon className="w-7 h-7 text-accent" />
           </div>
         </div>
-        <div className="text-base font-bold text-slate-900 dark:text-white">
+        <div className="text-base font-bold text-text font-headline">
           Menyiapkan template...
         </div>
-        <div className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">
+        <div className="text-sm text-text-mut mt-1 font-medium">
           {item.label}
         </div>
 
-        <div className="mt-6 space-y-2 text-left bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+        <div className="mt-6 space-y-2 text-left bg-bg-deep p-4 rounded-md border border-border">
           <StepLine delay={0} label="Loading category preset" />
           <StepLine delay={250} label="Inject ke 4 mode (Banner/Ads)" />
           <StepLine delay={500} label="Compose color palette" />
@@ -794,25 +804,13 @@ function DemoLoadingOverlay({ item }) {
 function StepLine({ delay, label, final }) {
   return (
     <div
-      className="text-xs font-mono tracking-wide flex items-center gap-2.5 opacity-0"
+      className="text-xs mono tracking-wide flex items-center gap-2.5 opacity-0"
       style={{ animation: `fade-in 0.4s ${delay}ms forwards` }}
     >
-      <span
-        className={
-          final
-            ? "text-[var(--accent)] font-bold"
-            : "text-slate-400 dark:text-slate-600"
-        }
-      >
+      <span className={final ? "text-success font-bold" : "text-text-dim"}>
         {final ? "✓" : "›"}
       </span>
-      <span
-        className={
-          final
-            ? "text-slate-900 dark:text-white font-medium"
-            : "text-slate-500 dark:text-slate-400"
-        }
-      >
+      <span className={final ? "text-text font-medium" : "text-text-mut"}>
         {label}
       </span>
     </div>
