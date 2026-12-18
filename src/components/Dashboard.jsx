@@ -6,24 +6,18 @@ import {
   TrendingUp,
   Wand2,
   ArrowRight,
+  ArrowUpRight,
   FileText,
 } from "lucide-react";
 import { MODES, AFFILIATE_MODES } from "./Sidebar.jsx";
+import DashboardCarousel from "./DashboardCarousel.jsx";
 import { useHistory } from "../context/HistoryContext.jsx";
-import { useAuth } from "../context/AuthContext.jsx";
 
 const ALL_MODES = [...MODES, ...AFFILIATE_MODES];
 const LABEL_OF = Object.fromEntries(ALL_MODES.map((m) => [m.id, m.label]));
 const ICON_OF = Object.fromEntries(ALL_MODES.map((m) => [m.id, m.icon]));
 
 const HARI = 24 * 60 * 60 * 1000;
-
-function salam(jam) {
-  if (jam < 11) return "Selamat pagi";
-  if (jam < 15) return "Selamat siang";
-  if (jam < 19) return "Selamat sore";
-  return "Selamat malam";
-}
 
 // Waktu relatif singkat. Dipakai di daftar riwayat supaya pengguna langsung
 // tahu seberapa baru sebuah prompt tanpa membaca tanggal lengkap.
@@ -59,9 +53,40 @@ function StatCard({ icon: Icon, label, value, sub }) {
   );
 }
 
+// Grup kartu mode. Dipakai dua kali: menu utama dan affiliate.
+function ModeGrid({ items, onPick }) {
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+      {items.map((m) => {
+        const Icon = m.icon;
+        return (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => onPick(m.id)}
+            className="group/kartu relative bg-bg-panel border border-border rounded-lg p-4 pr-9 text-left hover:border-accent hover:shadow-lg hover:-translate-y-0.5 transition-all min-w-0"
+          >
+            {/* Kotak ikon ikut terisi warna aksen saat disorot, jadi kartu
+                terasa bisa ditekan tanpa perlu tombol tambahan. */}
+            <span className="w-10 h-10 rounded-lg bg-accent-sm group-hover/kartu:bg-accent flex items-center justify-center mb-3 transition-colors">
+              <Icon className="w-5 h-5 text-accent group-hover/kartu:text-accent-on transition-colors" />
+            </span>
+            <span className="block text-sm font-semibold text-text leading-snug">
+              {m.label}
+            </span>
+            <span className="block text-[11px] text-text-dim mt-1 leading-snug">
+              {m.desc}
+            </span>
+            <ArrowUpRight className="absolute top-4 right-3 w-4 h-4 text-text-dim opacity-0 group-hover/kartu:opacity-100 group-hover/kartu:text-accent transition-all" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Dashboard({ onPick, onRestore }) {
   const { entries } = useHistory();
-  const { session, expiresInDays } = useAuth();
 
   const stat = useMemo(() => {
     const now = Date.now();
@@ -81,21 +106,14 @@ export default function Dashboard({ onPick, onRestore }) {
   }, [entries]);
 
   const terbaru = entries.slice(0, 5);
-  const jam = new Date().getHours();
-  const nama = (session?.email || "").split("@")[0] || "kamu";
 
   return (
     <div className="max-w-5xl">
-      {/* Sapaan */}
-      <div className="mb-6 border-b border-border pb-5">
-        <h1 className="text-3xl font-bold text-text tracking-tight font-headline">
-          {salam(jam)}, {nama}
-        </h1>
-        <p className="text-sm text-text-mut mt-2 leading-relaxed max-w-prose">
-          Pilih jenis konten yang mau dibuat, atau lanjutkan dari prompt
-          terakhirmu. Sesi login aktif {expiresInDays} hari lagi.
-        </p>
-      </div>
+      {/* Sapaan dihapus atas permintaan: carousel langsung jadi pembuka. */}
+
+      {/* Sorotan mode, langsung di bawah sapaan: pengguna baru melihat
+          contoh konkret sebelum daftar angka dan grid yang lebih padat. */}
+      <DashboardCarousel onPick={onPick} />
 
       {/* Ringkasan angka */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
@@ -181,29 +199,20 @@ export default function Dashboard({ onPick, onRestore }) {
             Mulai buat
           </h2>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
-          {ALL_MODES.map((m) => {
-            const Icon = m.icon;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => onPick(m.id)}
-                className="bg-bg-panel border border-border rounded-lg p-4 text-left hover:border-accent hover:shadow-md transition-all group min-w-0"
-              >
-                <span className="w-10 h-10 rounded-lg bg-accent-sm flex items-center justify-center mb-3">
-                  <Icon className="w-5 h-5 text-accent" />
-                </span>
-                <span className="block text-sm font-semibold text-text truncate">
-                  {m.label}
-                </span>
-                <span className="block text-[11px] text-text-dim mt-0.5 truncate">
-                  {m.desc || "Buat prompt siap pakai"}
-                </span>
-              </button>
-            );
-          })}
+        <ModeGrid items={MODES} onPick={onPick} />
+
+        {/* Affiliate dipisah, bukan dilebur ke dalam satu grid 12 kartu:
+            alatnya memang kelompok lain, dan sidebar pun memisahkannya. */}
+        <div className="flex items-center gap-2 mt-7 mb-3">
+          <Sparkles className="w-4 h-4 text-text-dim shrink-0" />
+          <h2 className="text-sm font-bold text-text font-headline">
+            Affiliate Studio
+          </h2>
+          <span className="mono text-[10px] uppercase tracking-widest text-text-dim">
+            {AFFILIATE_MODES.length} tools
+          </span>
         </div>
+        <ModeGrid items={AFFILIATE_MODES} onPick={onPick} />
       </div>
     </div>
   );

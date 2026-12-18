@@ -27,15 +27,57 @@ import { CONFIG } from "../config.js";
 
 // Diekspor supaya Dashboard memakai daftar yang sama persis — kalau mode
 // ditambah/diubah, cukup di sini, tidak ada salinan kedua yang bisa basi.
+// `desc` dipakai kartu di dashboard. Tiap mode punya kalimatnya sendiri —
+// deskripsi seragam seperti "buat prompt siap pakai" tidak membantu memilih.
 export const MODES = [
-  { id: "banner", icon: Image, label: "Design Feeds" },
-  { id: "carousel", icon: GalleryHorizontalEnd, label: "Carousel Feeds" },
-  { id: "gridfeed", icon: Grid3x3, label: "9 Feed Konsisten" },
-  { id: "thumbnail", icon: Youtube, label: "Youtube" },
-  { id: "typography", icon: Megaphone, label: "Ads" },
-  { id: "copywriting", icon: PencilLine, label: "Copy Writing" },
-  { id: "facecard", icon: ScanFace, label: "Face Card" },
-  { id: "menufb", icon: UtensilsCrossed, label: "Menu F&B" },
+  {
+    id: "banner",
+    icon: Image,
+    label: "Design Feeds",
+    desc: "Feed produk dari detail brand",
+  },
+  {
+    id: "carousel",
+    icon: GalleryHorizontalEnd,
+    label: "Carousel Feeds",
+    desc: "Rangkaian slide beralur cerita",
+  },
+  {
+    id: "gridfeed",
+    icon: Grid3x3,
+    label: "9 Feed Konsisten",
+    desc: "Sembilan feed, satu campaign",
+  },
+  {
+    id: "thumbnail",
+    icon: Youtube,
+    label: "Youtube",
+    desc: "Thumbnail video pengundang klik",
+  },
+  {
+    id: "typography",
+    icon: Megaphone,
+    label: "Ads",
+    desc: "Iklan tipografi premium",
+  },
+  {
+    id: "copywriting",
+    icon: PencilLine,
+    label: "Copy Writing",
+    desc: "Naskah iklan & caption",
+  },
+  {
+    id: "facecard",
+    icon: ScanFace,
+    label: "Face Card",
+    desc: "Analisa wajah editorial",
+  },
+  {
+    id: "menufb",
+    icon: UtensilsCrossed,
+    label: "Menu F&B",
+    desc: "Poster menu makanan & minuman",
+  },
 ];
 
 export const AFFILIATE_MODES = [
