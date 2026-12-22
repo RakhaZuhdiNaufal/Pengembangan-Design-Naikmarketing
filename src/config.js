@@ -30,6 +30,8 @@ export const config = {
     isProduction: bool(env.MIDTRANS_IS_PRODUCTION),
   },
 
+  openai: { apiKey: env.OPENAI_API_KEY || "" },
+
   mail: {
     host: env.SMTP_HOST || "",
     port: num(env.SMTP_PORT, 587),
