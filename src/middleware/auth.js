@@ -24,8 +24,13 @@ export const requireAuth = ah(async (req, _res, next) => {
   }
   req.user = token.user;
   req.tokenId = token.id;
+  req.sessionId = token.sessionId;
   next();
 });
+
+// /api/v1 hanya menerima token dari /api/v1/auth, yang mewajibkan email terverifikasi.
+export const requireSession = (req, res, next) =>
+  requireAuth(req, res, (err) => next(err ?? (req.sessionId ? undefined : unauthorized())));
 
 // Studio hanya untuk akun yang sudah bayar (status active) atau admin.
 export function requireActive(req, _res, next) {

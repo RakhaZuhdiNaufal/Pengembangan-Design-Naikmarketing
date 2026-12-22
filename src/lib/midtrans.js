@@ -45,6 +45,11 @@ export async function getTransactionStatus(orderId) {
   return r.data;
 }
 
+export async function cancelTransaction(orderId) {
+  const r = await call(`${API_BASE}/v2/${encodeURIComponent(orderId)}/cancel`, { method: "POST" });
+  return r.data;
+}
+
 // signature_key = SHA512(order_id + status_code + gross_amount + ServerKey)
 export function verifySignature(n) {
   if (!n || !n.signature_key || !mt.serverKey) return false;

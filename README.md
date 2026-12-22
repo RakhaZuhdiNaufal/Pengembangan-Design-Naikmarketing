@@ -134,6 +134,29 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 
 Fitur studio yang butuh akun aktif membalas **402** `{ code: "PAYMENT_REQUIRED" }` kalau user belum bayar.
 
+## Endpoint `/api/v1` (frontend-user)
+
+Dipakai branch `frontend-user` dengan `VITE_API_MOCK=false` dan `VITE_API_URL=http://localhost:3000/api/v1`.
+API lama di atas tetap berjalan untuk panel admin.
+
+- Sukses: `{ success: true, data, meta? }`. Gagal: `{ success: false, error: { code, message, details? } }`.
+- Login mengembalikan access token 15 menit. Refresh token ada di cookie httpOnly `dnm_refresh` dan diganti setiap kali dipakai. Token dari API lama tidak berlaku di sini.
+- Alamat frontend wajib ada di `CORS_ORIGINS`. Di production, frontend dan API harus satu domain induk (mis. `*.naikmarketing.com`) supaya cookie terkirim.
+- User baru otomatis mendapat plan Free. Plan berbayar aktif setelah order lunas; habis masa aktif ada tenggang 3 hari, lalu kembali ke Free.
+- Webhook Midtrans memakai URL yang sama dengan API lama.
+
+| Path | Keterangan |
+|---|---|
+| `/public/settings`, `/public/plans` | publik |
+| `/auth/register`, `verify-email`, `resend-verification`, `login`, `refresh`, `forgot-password`, `reset-password` | publik |
+| `/auth/logout`, `/auth/logout-all`, `/auth/me`, `/me`, `/me/password`, `/me/sessions` | akun dan sesi |
+| `/services`, `/prompt-histories`, `/prompt-histories/import` | layanan dan riwayat prompt |
+| `/usage/summary`, `/usage/history`, `/usage/estimate` | kuota |
+| `/billing/subscription`, `checkout`, `orders`, `orders/:code/cancel` | plan dan pembayaran |
+| `/billing/invoices`, `/:id`, `/:id/pdf` | invoice dan unduhan PDF |
+
+Belum tersedia: `POST /generations`, `/uploads`, dan `/me/avatar` membalas 501; `GET /generations` dan `/notifications` masih kosong.
+
 ## Struktur
 
 ```
@@ -143,13 +166,17 @@ src/server.js          start server
 src/app.js             middleware, routing, error handler
 src/config.js          baca .env
 src/routes/            auth, payments (produk/checkout/webhook/order), histories, public, affiliate, admin
+src/routes/v1/         API untuk frontend-user
 src/services/          logika order & pengaturan
 src/lib/               midtrans, mailer, prisma, token, validasi
 src/middleware/auth.js requireAuth / requireActive / requireAdmin
-test/api.test.js       tes alur end-to-end
+test/api.test.js       tes alur end-to-end API lama
+test/v1.test.js        tes alur end-to-end /api/v1
 ```
 
 ## Belum dikerjakan
 
-- Invoice PDF, pencairan saldo affiliate (payout).
+- Pencairan saldo affiliate (payout).
+- `/api/v1`: generate gambar, upload foto/avatar, notifikasi.
+- Panel admin untuk plan, order plan, dan kuota user; voucher dan komisi affiliate untuk pembelian plan.
 - Halaman frontend: daftar, input kode OTP, checkout, status pembayaran, akun, lupa/reset password (tim frontend).

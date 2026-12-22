@@ -1,22 +1,17 @@
 import { Router } from "express";
-import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { ah, badRequest, HttpError } from "../lib/errors.js";
 import { parse, s } from "../lib/validate.js";
 import { issueToken } from "../lib/tokens.js";
 import { publicUser } from "../lib/serialize.js";
-import { randomToken, sha256 } from "../lib/crypto.js";
 import { mails } from "../lib/mailer.js";
 import { requireAuth } from "../middleware/auth.js";
 import { limiter } from "../middleware/rateLimit.js";
 import { sendOtp, verifyOtp, OTP_TTL_MINUTES, OTP_RESEND_SECONDS } from "../services/emailVerification.js";
-import { config } from "../config.js";
+import { changePassword, checkLogin, hashPassword, requestPasswordReset, resetPassword } from "../services/passwords.js";
 
 const r = Router();
-
-// Hash palsu supaya waktu respons login sama walau email tidak terdaftar (email tidak bisa ditebak).
-const DUMMY_HASH = bcrypt.hashSync("dummy-password-123", 10);
 
 const registerSchema = z
   .object({
@@ -89,7 +84,7 @@ r.post(
         name: body.name,
         email: body.email,
         phone: body.phone || null,
-        password: await bcrypt.hash(body.password, 10),
+        password: await hashPassword(body.password),
         referredById: affiliate?.id ?? null,
       },
     });
@@ -127,11 +122,7 @@ r.post(
   "/login",
   limiter(5),
   ah(async (req, res) => {
-    const body = parse(loginSchema, req.body);
-    const user = await prisma.user.findUnique({ where: { email: body.email } });
-    const ok = await bcrypt.compare(body.password, user?.password ?? DUMMY_HASH);
-    if (!user || !ok) throw new HttpError(401, "Email atau password salah.");
-    if (user.status === "suspended") throw new HttpError(403, "Akun kamu dinonaktifkan. Hubungi admin.");
+    const user = await checkLogin(parse(loginSchema, req.body));
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     res.json(await authResponse(user));
   }),
@@ -169,14 +160,7 @@ r.post(
   limiter(10, 15),
   ah(async (req, res) => {
     const body = parse(changePasswordSchema, req.body);
-    if (!(await bcrypt.compare(body.current_password, req.user.password))) {
-      throw badRequest("Password lama salah.", { errors: [{ field: "current_password", message: "Password lama salah." }] });
-    }
-    await prisma.$transaction([
-      prisma.user.update({ where: { id: req.user.id }, data: { password: await bcrypt.hash(body.new_password, 10) } }),
-      // Keluarkan semua perangkat lain, sesi saat ini tetap.
-      prisma.accessToken.deleteMany({ where: { userId: req.user.id, NOT: { id: req.tokenId } } }),
-    ]);
+    await changePassword(req, body.current_password, body.new_password);
     res.json({ message: "Password berhasil diperbarui." });
   }),
 );
@@ -186,19 +170,7 @@ r.post(
   limiter(5, 15),
   ah(async (req, res) => {
     const body = parse(z.object({ email: s.email }), req.body);
-    const user = await prisma.user.findUnique({ where: { email: body.email } });
-    if (user && user.status !== "suspended") {
-      const token = randomToken(32);
-      await prisma.$transaction([
-        // Hanya link terbaru yang berlaku.
-        prisma.passwordReset.deleteMany({ where: { userId: user.id, usedAt: null } }),
-        prisma.passwordReset.create({
-          data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 60 * 60 * 1000) },
-        }),
-      ]);
-      const link = `${config.frontendUrl}/reset-password?token=${token}`;
-      mails.resetPassword(user, link);
-    }
+    await requestPasswordReset(body.email);
     // Jawaban selalu sama supaya tidak membocorkan email mana yang terdaftar.
     res.json({ message: "Kalau email terdaftar, link reset password sudah dikirim." });
   }),
@@ -208,17 +180,7 @@ r.post(
   "/reset-password",
   limiter(10, 15),
   ah(async (req, res) => {
-    const body = parse(resetSchema, req.body);
-    const reset = await prisma.passwordReset.findUnique({ where: { tokenHash: sha256(body.token) } });
-    if (!reset || reset.usedAt || reset.expiresAt < new Date()) throw badRequest("Link reset tidak valid atau sudah kedaluwarsa.");
-
-    await prisma.$transaction([
-      // Link reset dikirim ke email, jadi sekaligus membuktikan kepemilikan email.
-      prisma.user.updateMany({ where: { id: reset.userId, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } }),
-      prisma.user.update({ where: { id: reset.userId }, data: { password: await bcrypt.hash(body.password, 10) } }),
-      prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } }),
-      prisma.accessToken.deleteMany({ where: { userId: reset.userId } }),
-    ]);
+    await resetPassword(parse(resetSchema, req.body));
     res.json({ message: "Password berhasil direset. Silakan login." });
   }),
 );

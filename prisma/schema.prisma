@@ -39,27 +39,32 @@ enum CommissionStatus {
 }
 
 model User {
-  id              Int        @id @default(autoincrement())
-  name            String     @db.VarChar(100)
-  email           String     @unique @db.VarChar(191)
-  phone           String?    @db.VarChar(30)
-  password        String     @db.VarChar(100)
-  role            Role       @default(user)
-  status          UserStatus @default(inactive)
-  activatedAt     DateTime?  @map("activated_at")
-  emailVerifiedAt DateTime?  @map("email_verified_at")
-  referredById    Int?       @map("referred_by_affiliate_id")
-  lastLoginAt     DateTime?  @map("last_login_at")
-  createdAt       DateTime   @default(now()) @map("created_at")
-  updatedAt       DateTime   @updatedAt @map("updated_at")
+  id                Int        @id @default(autoincrement())
+  name              String     @db.VarChar(100)
+  email             String     @unique @db.VarChar(191)
+  phone             String?    @db.VarChar(30)
+  password          String     @db.VarChar(100)
+  role              Role       @default(user)
+  status            UserStatus @default(inactive)
+  activatedAt       DateTime?  @map("activated_at")
+  emailVerifiedAt   DateTime?  @map("email_verified_at")
+  referredById      Int?       @map("referred_by_affiliate_id")
+  lastLoginAt       DateTime?  @map("last_login_at")
+  historyImportedAt DateTime?  @map("history_imported_at")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
 
-  referredBy  Affiliate?      @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
-  affiliate   Affiliate?      @relation("AffiliateOwner")
-  tokens      AccessToken[]
-  resetTokens PasswordReset[]
-  emailCodes  EmailVerification[]
-  orders      Order[]
-  histories   PromptHistory[]
+  referredBy   Affiliate?          @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  affiliate    Affiliate?          @relation("AffiliateOwner")
+  tokens       AccessToken[]
+  resetTokens  PasswordReset[]
+  emailCodes   EmailVerification[]
+  orders       Order[]
+  histories    PromptHistory[]
+  sessions     Session[]
+  subscription Subscription?
+  usage        UsageLedger[]
+  planOrders   PlanOrder[]
 
   @@map("users")
 }
@@ -72,8 +77,10 @@ model AccessToken {
   expiresAt  DateTime  @map("expires_at")
   lastUsedAt DateTime? @map("last_used_at")
   createdAt  DateTime  @default(now()) @map("created_at")
+  sessionId  Int?      @map("session_id") // terisi hanya untuk token /api/v1
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("access_tokens")
@@ -240,4 +247,150 @@ model AppSetting {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("app_settings")
+}
+
+// ---------------------------------------------------------------------------
+// /api/v1: sesi, plan berlangganan, kuota, dan invoice
+// ---------------------------------------------------------------------------
+
+enum BillingPeriod {
+  monthly
+  yearly
+}
+
+enum PlanOrderStatus {
+  pending
+  paid
+  failed
+  expired
+  cancelled
+  refunded
+}
+
+enum LedgerType {
+  plan_grant
+  reserve
+  settle
+  release
+  admin_adjust
+  expire
+}
+
+// Satu baris per perangkat. Refresh token dirotasi; yang disimpan hanya hash-nya.
+model Session {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  refreshHash  String   @unique @map("refresh_hash") @db.Char(64)
+  previousHash String?  @map("previous_hash") @db.Char(64)
+  userAgent    String   @default("") @map("user_agent") @db.VarChar(255)
+  ip           String   @default("") @db.VarChar(45)
+  expiresAt    DateTime @map("expires_at")
+  lastUsedAt   DateTime @default(now()) @map("last_used_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokens AccessToken[]
+
+  @@index([previousHash])
+  @@map("sessions")
+}
+
+model Plan {
+  id                   Int           @id @default(autoincrement())
+  slug                 String        @unique @db.VarChar(30)
+  name                 String        @db.VarChar(60)
+  description          String        @db.VarChar(255)
+  badge                String?       @db.VarChar(40)
+  price                Int
+  strikePrice          Int?          @map("strike_price")
+  billingPeriod        BillingPeriod @default(monthly) @map("billing_period")
+  imageQuota           Int           @map("image_quota")
+  tokenQuota           Int           @map("token_quota")
+  dailyImageLimit      Int           @map("daily_image_limit")
+  maxImagesPerRequest  Int           @map("max_images_per_request")
+  maxOutputTokens      Int           @map("max_output_tokens")
+  allowedQualities     Json          @map("allowed_qualities")
+  allowedSizes         Json          @map("allowed_sizes")
+  galleryRetentionDays Int           @map("gallery_retention_days")
+  services             Json
+  isActive             Boolean       @default(true) @map("is_active")
+
+  subscriptions Subscription[]
+  orders        PlanOrder[]
+
+  @@map("plans")
+}
+
+// Plan yang sedang berlaku beserta kuota periode ini (satu baris per user).
+model Subscription {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @unique @map("user_id")
+  planId      Int      @map("plan_id")
+  planOrderId Int?     @map("plan_order_id")
+  startedAt   DateTime @map("started_at")
+  periodEnd   DateTime @map("period_end")
+  imageQuota  Int      @map("image_quota")
+  tokenQuota  Int      @map("token_quota")
+  imagesUsed  Int      @default(0) @map("images_used")
+  tokensUsed  Int      @default(0) @map("tokens_used")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      Plan       @relation(fields: [planId], references: [id])
+  planOrder PlanOrder? @relation(fields: [planOrderId], references: [id], onDelete: SetNull)
+
+  @@map("subscriptions")
+}
+
+// Catatan setiap perubahan kuota (negatif = berkurang).
+model UsageLedger {
+  id        Int        @id @default(autoincrement())
+  userId    Int        @map("user_id")
+  type      LedgerType
+  images    Int
+  tokens    Int
+  note      String     @default("") @db.VarChar(255)
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("usage_ledger")
+}
+
+model PlanOrder {
+  id              Int             @id @default(autoincrement())
+  orderCode       String          @unique @map("order_code") @db.VarChar(50)
+  userId          Int             @map("user_id")
+  planId          Int             @map("plan_id")
+  planName        String          @map("plan_name") @db.VarChar(60)
+  total           Int
+  status          PlanOrderStatus @default(pending)
+  snapToken       String?         @map("snap_token") @db.VarChar(100)
+  snapRedirectUrl String?         @map("snap_redirect_url") @db.VarChar(255)
+  paymentType     String?         @map("payment_type") @db.VarChar(50)
+  transactionId   String?         @map("transaction_id") @db.VarChar(100)
+  paidAt          DateTime?       @map("paid_at")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  user          User           @relation(fields: [userId], references: [id])
+  plan          Plan           @relation(fields: [planId], references: [id])
+  invoice       Invoice?
+  subscriptions Subscription[]
+
+  @@index([userId, createdAt])
+  @@map("plan_orders")
+}
+
+// Nama dan email disalin saat terbit supaya invoice lama tidak ikut berubah.
+model Invoice {
+  id          Int      @id @default(autoincrement())
+  planOrderId Int      @unique @map("plan_order_id")
+  buyerName   String   @map("buyer_name") @db.VarChar(100)
+  buyerEmail  String   @map("buyer_email") @db.VarChar(191)
+  issuedAt    DateTime @default(now()) @map("issued_at")
+
+  planOrder PlanOrder @relation(fields: [planOrderId], references: [id])
+
+  @@map("invoices")
 }

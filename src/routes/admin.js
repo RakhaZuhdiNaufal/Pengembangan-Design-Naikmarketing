@@ -72,7 +72,10 @@ r.patch(
       where: { id },
       data: { ...b, ...(b.status === "active" && !current.activatedAt ? { activatedAt: new Date() } : {}) },
     });
-    if (b.status === "suspended") await prisma.accessToken.deleteMany({ where: { userId: id } });
+    if (b.status === "suspended") {
+      await prisma.accessToken.deleteMany({ where: { userId: id } });
+      await prisma.session.deleteMany({ where: { userId: id } });
+    }
     res.json({ message: "User diperbarui.", user: publicUser(user) });
   }),
 );

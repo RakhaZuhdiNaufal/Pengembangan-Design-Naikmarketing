@@ -10,6 +10,8 @@ import historyRoutes from "./routes/histories.js";
 import publicRoutes from "./routes/public.js";
 import affiliateRoutes from "./routes/affiliate.js";
 import adminRoutes from "./routes/admin.js";
+import v1Routes, { unavailable } from "./routes/v1/index.js";
+import { envelope } from "./routes/v1/envelope.js";
 
 export function createApp() {
   const app = express();
@@ -23,8 +25,10 @@ export function createApp() {
         if (!origin || config.corsOrigins.includes(origin)) return cb(null, true);
         cb(null, false);
       },
+      credentials: true, // cookie refresh token /api/v1
     }),
   );
+  app.use("/api/v1", envelope, unavailable);
   // Body yang dikirim harus JSON
   app.use((req, res, next) => {
     const hasBody = Number(req.get("content-length") || 0) > 0 || req.get("transfer-encoding");
@@ -33,11 +37,13 @@ export function createApp() {
     }
     next();
   });
+  app.use("/api/v1/prompt-histories/import", express.json({ limit: "10mb" })); // sampai 200 riwayat sekaligus
   app.use(express.json({ limit: "2mb" }));
 
   app.get("/", (_req, res) => res.json({ name: "Design Naikmarketing API", status: "ok" }));
   app.get("/api/health", (_req, res) => res.json({ status: "ok", time: new Date().toISOString() }));
 
+  app.use("/api/v1", v1Routes);
   const api = express.Router();
   api.use(authRoutes);
   api.use(publicRoutes);

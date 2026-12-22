@@ -32,6 +32,10 @@ export const config = {
 
   openai: { apiKey: env.OPENAI_API_KEY || "" },
 
+  gemini: {
+    apiKey: env.GEMINI_API_KEY || "",
+  },
+
   mail: {
     host: env.SMTP_HOST || "",
     port: num(env.SMTP_PORT, 587),

@@ -7,6 +7,7 @@ import { limiter } from "../middleware/rateLimit.js";
 import { requireAuth, requireVerified } from "../middleware/auth.js";
 import { createSnapTransaction, getTransactionStatus, verifySignature } from "../lib/midtrans.js";
 import { newOrderCode, priceFor, fulfillOrder, applyMidtransStatus, findOwnOrder } from "../services/orders.js";
+import { applyPlanOrderStatus } from "../services/planOrders.js";
 import { publicOrder } from "../lib/serialize.js";
 import { config } from "../config.js";
 
@@ -149,7 +150,9 @@ r.post(
     if (!parsed.success) return res.status(400).json({ message: "Notifikasi tidak valid." });
     const n = parsed.data;
     const signatureValid = verifySignature(n);
-    const order = await prisma.order.findUnique({ where: { orderCode: n.order_id } });
+    const productOrder = await prisma.order.findUnique({ where: { orderCode: n.order_id } });
+    // Order plan dari /api/v1 memakai webhook yang sama.
+    const order = productOrder ?? (await prisma.planOrder.findUnique({ where: { orderCode: n.order_id } }));
 
     // Jangan menyimpan notifikasi sampah: butuh signature valid ATAU order yang dikenal.
     // Mencegah penyerang membanjiri tabel paymentNotification dengan payload palsu.
@@ -157,7 +160,7 @@ r.post(
 
     await prisma.paymentNotification.create({
       data: {
-        orderId: order?.id ?? null,
+        orderId: productOrder?.id ?? null,
         orderCode: n.order_id,
         transactionStatus: n.transaction_status ?? null,
         fraudStatus: n.fraud_status ?? null,
@@ -187,7 +190,7 @@ r.post(
     if (!data && signatureValid) data = n;
     if (!data) return res.status(403).json({ message: "Signature tidak valid." });
 
-    const status = await applyMidtransStatus(order, data);
+    const status = await (productOrder ? applyMidtransStatus : applyPlanOrderStatus)(order, data);
     res.json({ message: "OK", status });
   }),
 );

@@ -42,7 +42,7 @@ const toEntry = (h) => ({
   snapshot: h.snapshot,
 });
 
-async function trim(userId) {
+export async function trimHistories(userId) {
   const old = await prisma.promptHistory.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },
@@ -79,7 +79,7 @@ r.post(
     const h = await prisma.promptHistory.create({
       data: { userId: req.user.id, mode: b.mode, label: b.label, primaryColor: b.primaryColor, prompt: b.prompt, snapshot: b.snapshot ?? undefined },
     });
-    await trim(req.user.id);
+    await trimHistories(req.user.id);
     res.status(201).json(toEntry(h));
   }),
 );
@@ -102,7 +102,7 @@ r.post(
         createdAt: e.ts ? new Date(e.ts) : new Date(),
       })),
     });
-    await trim(req.user.id);
+    await trimHistories(req.user.id);
     res.status(201).json({ message: `Import ${entries.length} entri sukses.`, imported: entries.length });
   }),
 );
