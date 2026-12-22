@@ -3,7 +3,7 @@ import GlowOrb from '../primitives/GlowOrb.jsx';
 import ScanlineGrid from '../primitives/ScanlineGrid.jsx';
 
 import { CONFIG } from '../../config.js';
-const CTA_HREF = CONFIG.paymentUrl;
+const CTA_HREF = '/checkout';
 
 export default function FinalCta() {
   return (
@@ -24,7 +24,7 @@ export default function FinalCta() {
         </p>
 
         <div className="mt-9 flex flex-col sm:flex-row gap-3 items-center justify-center">
-          <a href={CTA_HREF} target="_blank" rel="noreferrer" className="btn-cta !text-base !px-8 !py-4">
+          <a href={CTA_HREF} className="btn-cta !text-base !px-8 !py-4">
             <Sparkles className="w-5 h-5" />
             Bayar Rp {CONFIG.price} — Akses Selamanya
             <ArrowRight className="w-5 h-5" />

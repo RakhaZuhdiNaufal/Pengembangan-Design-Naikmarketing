@@ -6,7 +6,12 @@ const MAKS_FITUR = 4;
 import GlowOrb from '../primitives/GlowOrb.jsx';
 
 import { CONFIG } from '../../config.js';
-const CTA_HREF = CONFIG.paymentUrl;
+// Hanya paket yang punya baris di tabel products yang boleh lewat Snap.
+// Sekarang itu "regular" dan "reseller". Starter dan opsi bulanan belum
+// ada produknya, jadi tombolnya tetap ke link luar — mengarahkannya ke
+// /checkout berarti menagih harga paket penuh.
+const CHECKOUT = '/checkout';
+const LINK_LUAR = CONFIG.paymentUrl;
 
 const INCLUDED = [
   '12 mode kreatif, dari Banner sampai Menu F&B',
@@ -97,8 +102,9 @@ function KartuHarga({ sorot, nama, chip, strike, harga, satuan, ringkas, fitur, 
       <div className="mt-auto pt-8">
         <a
           href={ctaHref}
-          target="_blank"
-          rel="noreferrer"
+          {...(String(ctaHref || '').startsWith('/')
+            ? {}
+            : { target: '_blank', rel: 'noreferrer' })}
           className={`w-full flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-bold transition-colors ${
             sorot
               ? 'bg-white text-[var(--accent)] hover:bg-white/90'
@@ -170,7 +176,7 @@ export default function Pricing() {
               fitur={STARTER}
               cta="Ambil Starter"
               ctaHref={
-                (tahunan ? CONFIG.starterPaymentUrl : CONFIG.starterMonthlyPaymentUrl) || CTA_HREF
+                (tahunan ? CONFIG.starterPaymentUrl : CONFIG.starterMonthlyPaymentUrl) || LINK_LUAR
               }
             />
           </div>
@@ -186,7 +192,7 @@ export default function Pricing() {
               ringkas={`${CONFIG.brandName} menyesuaikan gaya visualnya dengan karakter produkmu, dari minimalis sampai luxury, dengan hasil setara karya designer profesional.`}
               fitur={INCLUDED}
               cta="Klaim Early Access"
-              ctaHref={(tahunan ? CTA_HREF : CONFIG.priceMonthlyPaymentUrl) || CTA_HREF}
+              ctaHref={tahunan ? CHECKOUT : CONFIG.priceMonthlyPaymentUrl || LINK_LUAR}
             />
           </div>
 
@@ -201,7 +207,7 @@ export default function Pricing() {
                 ringkas="Punya produk digital sendiri: rebrand bebas, jual ulang sepuasnya, dan seluruh keuntungan jadi milikmu."
                 fitur={RESELLER}
                 cta="Ambil Lisensi Reseller"
-                ctaHref={CONFIG.resellerPaymentUrl}
+                ctaHref={`${CHECKOUT}?paket=reseller`}
                 catatan="File + panduan lengkap"
               />
             </div>
