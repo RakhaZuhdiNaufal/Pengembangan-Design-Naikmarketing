@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
-import { X, Search, Image as ImageIcon, UtensilsCrossed } from 'lucide-react';
+import { X, Search, UtensilsCrossed } from 'lucide-react';
 import { getDemoIcon } from './demoIcons.js';
-import { MENU_FB_DEMOS } from '../data/menuFBDemos.js';
+import { MENU_FB_DEMOS } from '../features/studio/data/menuFBDemos.js';
 
 // Demo picker F&B
 export default function MenuFBDemoModal({ open, onClose, onPick }) {

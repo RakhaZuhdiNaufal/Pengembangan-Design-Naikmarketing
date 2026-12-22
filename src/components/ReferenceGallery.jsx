@@ -1,5 +1,5 @@
 import { Image as ImageIcon } from 'lucide-react';
-import { MODE_REFERENCES } from '../data/affiliateDemos.js';
+import { MODE_REFERENCES } from '../features/studio/data/affiliateDemos.js';
 
 // Galeri referensi
 export default function ReferenceGallery({ mode }) {

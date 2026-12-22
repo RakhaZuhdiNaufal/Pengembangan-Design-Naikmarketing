@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { HexColorPicker } from 'react-colorful';
-import { Palette, Pipette } from 'lucide-react';
+import { Pipette } from 'lucide-react';
 
 // Picker 3 warna
 

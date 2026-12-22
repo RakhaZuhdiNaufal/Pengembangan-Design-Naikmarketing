@@ -2,14 +2,12 @@ import { useState } from 'react';
 import { ChevronUp, ChevronDown, Sparkles, Clock } from 'lucide-react';
 import CopyButton from './CopyButton.jsx';
 import PromptSectionList from './PromptSectionList.jsx';
-import HistoryPanel from './HistoryPanel.jsx';
+import HistoryPanel from '../features/studio/HistoryPanel.jsx';
 
 // Drawer bawah
 export default function PromptDrawer({
   mode,
   promptText,       // String atau objek
-  promptLabel,
-  primaryColor,
   onGenerate,
   onRestoreHistory,
 }) {

@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { X, Sparkles, ChevronRight, Search, Layers } from 'lucide-react';
 import { getDemoIcon } from './demoIcons.js';
-import { CAROUSEL_DEMOS } from '../data/carouselDemos.js';
+import { CAROUSEL_DEMOS } from '../features/studio/data/carouselDemos.js';
 
 // Demo picker carousel
 export default function CarouselDemoModal({ open, onClose, onPick }) {

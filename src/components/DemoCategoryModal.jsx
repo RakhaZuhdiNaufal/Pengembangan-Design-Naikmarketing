@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { X, Search } from 'lucide-react';
 import { getDemoIcon } from './demoIcons.js';
-import { CATEGORIES } from '../data/categories.js';
+import { CATEGORIES } from '../features/studio/data/categories.js';
 
 export default function DemoCategoryModal({ open, onClose, onPick }) {
   const [q, setQ] = useState('');

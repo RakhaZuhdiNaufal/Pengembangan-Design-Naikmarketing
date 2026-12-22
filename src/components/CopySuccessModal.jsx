@@ -1,4 +1,4 @@
-import { Check, ExternalLink, ImagePlus, Upload, Send, Sparkles, FileText, Clipboard, X, Layers } from 'lucide-react';
+import { Check, ExternalLink, ImagePlus, Upload, Send, Sparkles, Clipboard, X, Layers } from 'lucide-react';
 import { CONFIG } from '../config.js';
 
 // Modal sukses copy
@@ -9,7 +9,6 @@ export default function CopySuccessModal({ open, onClose, kind = 'image' }) {
 
   const steps = isCarousel ? STEPS_CAROUSEL : isCopy ? STEPS_COPY : STEPS_IMAGE;
   const detailLines = isCarousel ? DETAIL_CAROUSEL : isCopy ? DETAIL_COPY : DETAIL_IMAGE;
-  const ctaLabel = isCopy ? 'Lanjut ke ChatGPT' : 'Buka ChatGPT';
   const title = isCarousel
     ? 'Prompt carousel siap dieksekusi'
     : isCopy

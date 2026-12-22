@@ -82,7 +82,7 @@ export default function ResellerModal({ open, onClose }) {
           {/* CTA */}
           <div>
             <a
-              href="/checkout?paket=reseller"
+              href={CONFIG.resellerPaymentUrl}
               className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-bold text-white bg-gradient-to-b from-amber-400 to-amber-600 hover:brightness-110 transition shadow-[0_12px_28px_-8px_rgba(234,179,8,0.55)]"
             >
               <Zap className="w-4 h-4" /> Ambil Lisensi Reseller <ExternalLink className="w-3.5 h-3.5" />

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { X, Sparkles, ChevronRight } from 'lucide-react';
-import { DEMOS_BY_MODE, MODE_TITLES } from '../data/affiliateDemos.js';
+import { DEMOS_BY_MODE, MODE_TITLES } from '../features/studio/data/affiliateDemos.js';
 
 // Demo picker affiliate
 export default function AffiliateDemoModal({ open, onClose, mode, onPick }) {

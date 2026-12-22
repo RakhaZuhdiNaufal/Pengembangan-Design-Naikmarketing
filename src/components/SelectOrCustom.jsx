@@ -14,6 +14,8 @@ export default function SelectOrCustom({
   // Sinkron nilai eksternal
   useEffect(() => {
     if (value && !isInOptions(value)) setCustomMode(true);
+    // Opsi sering dibuat ulang tiap render; yang dipantau hanya nilainya.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   return (
