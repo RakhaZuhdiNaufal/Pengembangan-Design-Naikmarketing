@@ -31,7 +31,21 @@ function isAppRoute() {
     pathname === "/app" ||
     pathname.startsWith("/app/") ||
     hash === "#/app" ||
-    hash.startsWith("#/app/")
+    hash.startsWith("#/app/") ||
+    // Checkout ikut rute app supaya gerbang login yang sudah ada dipakai
+    // ulang: /api/checkout menolak permintaan tanpa token.
+    isCheckoutRoute()
+  );
+}
+
+function isCheckoutRoute() {
+  if (typeof window === "undefined") return false;
+  const pathname = window.location.pathname || "";
+  const hash = window.location.hash || "";
+  return (
+    pathname === "/checkout" ||
+    hash === "#/checkout" ||
+    hash.startsWith("#/checkout?")
   );
 }
 
@@ -71,7 +85,7 @@ export default function App() {
 
   return (
     <Suspense fallback={<StudioLoading />}>
-      <StudioApp />
+      <StudioApp checkout={isCheckoutRoute()} />
     </Suspense>
   );
 }

@@ -29,6 +29,7 @@ import AffiliateProgramModal from "./components/AffiliateProgramModal.jsx";
 import ResellerModal from "./components/ResellerModal.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import LoginPage from "./components/LoginPage.jsx";
+import CheckoutPage from "./components/CheckoutPage.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import BannerMode from "./modes/BannerMode.jsx";
@@ -160,9 +161,12 @@ const HAS_MOCKUP = {
   storyboardaffiliate: false,
 };
 
-export default function StudioApp() {
+export default function StudioApp({ checkout = false }) {
   const { isAuthenticated } = useAuth();
   if (!isAuthenticated) return <LoginPage />;
+  // Setelah login barulah checkout dipisahkan: pengunjung yang belum masuk
+  // tetap melihat layar login lebih dulu, sesuai syarat /api/checkout.
+  if (checkout) return <CheckoutPage />;
   return <AuthedApp />;
 }
 
