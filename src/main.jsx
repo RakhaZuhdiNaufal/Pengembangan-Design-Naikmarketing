@@ -1,35 +1,36 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import App from './App.jsx';
-import ErrorBoundary from './components/ErrorBoundary.jsx';
-import { ThemeProvider } from './context/ThemeContext.jsx';
-import { HistoryProvider } from './context/HistoryContext.jsx';
-import { AuthProvider } from './context/AuthContext.jsx';
-import './index.css';
+import React from "react";
+import ReactDOM from "react-dom/client";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import { loadConfig } from "./config.js";
+import { restoreSession } from "./api/auth.js";
+import "./index.css";
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <ThemeProvider>
-        <AuthProvider>
-          <HistoryProvider>
-            <App />
-          </HistoryProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
-  </React.StrictMode>,
-);
+// Alamat lama (#/app, #/showcase) dan host app.* tetap berfungsi.
+function redirectLegacyUrl() {
+  const { hash, host, pathname } = window.location;
+  if (hash.startsWith("#/")) window.history.replaceState(null, "", hash.slice(1));
+  else if (host.startsWith("app.") && pathname === "/") window.history.replaceState(null, "", "/app");
+}
 
-// Flag mount
-window.__DNM_MOUNTED = true;
+redirectLegacyUrl();
+restoreSession();
 
-// Hapus skeleton
-requestAnimationFrame(() => {
-  const initial = document.getElementById('initial-hero')
-    || document.getElementById('initial-loader'); // legacy fallback
-  if (initial) {
-    initial.classList.add('is-hiding');
-    setTimeout(() => initial.remove(), 350);
-  }
-});
+// App diimpor setelah konfigurasi siap: banyak modul membaca CONFIG saat dimuat.
+loadConfig()
+  .then(() => import("./app/App.jsx"))
+  .then(({ default: App }) => {
+    ReactDOM.createRoot(document.getElementById("root")).render(
+      <React.StrictMode>
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
+      </React.StrictMode>,
+    );
+    window.__DNM_MOUNTED = true;
+    requestAnimationFrame(() => {
+      const initial = document.getElementById("initial-loader");
+      if (!initial) return;
+      initial.classList.add("is-hiding");
+      setTimeout(() => initial.remove(), 350);
+    });
+  });

@@ -1,79 +1,76 @@
-const cfg = (typeof window !== "undefined" && window.__DNM_CONFIG) || {};
-const pick = (v, d) => (v === undefined || v === null || v === "" ? d : v);
+import { getSettings } from "./api/public.js";
 
+// Nilai cadangan. Yang berlaku datang dari GET /public/settings (panel admin).
 export const CONFIG = {
-  // Branding
-  brandName: pick(cfg.brandName, "Design Naikmarketing"),
-  tagline: pick(cfg.tagline, "Instant design studio"),
-  logoUrl: pick(cfg.logoUrl, "/landing/brand/logo.png"),
+  brandName: "Design Naikmarketing",
+  tagline: "AI Design Studio",
+  logoUrl: "/landing/brand/logo.png",
+  accentColor: "",
 
-  accentColor: pick(cfg.accentColor, ""),
-  bgColor: pick(cfg.bgColor, ""),
+  chatgptUrl: "https://chatgpt.com/",
+  gptUrl: "",
 
-  // Link
-  paymentUrl: pick(
-    cfg.paymentUrl,
-    "https://lynk.id/farhanalfaizi/2jdo8m166y2l",
-  ),
-  affiliateUrl: pick(cfg.affiliateUrl, ""),
+  instagramUrl: "https://instagram.com/naikmarketing",
+  instagramHandle: "@naikmarketing",
+  facebookUrl: "https://facebook.com/naikmarketing",
+  facebookHandle: "Naikmarketing",
 
-  // Link ChatGPT/GPT
-  chatgptUrl: pick(cfg.chatgptUrl, "https://chatgpt.com/"),
-  gptUrl: pick(cfg.gptUrl, ""),
+  // Hanya untuk teks slide promo; harga plan datang dari GET /public/plans.
+  price: "99.000",
+  priceStrike: "700.000",
 
-  // Social (footer)
-  instagramUrl: pick(cfg.instagramUrl, "https://instagram.com/brandmu"),
-  instagramHandle: pick(cfg.instagramHandle, "@brandmu"),
-  facebookUrl: pick(cfg.facebookUrl, "https://www.facebook.com/"),
-  facebookHandle: pick(cfg.facebookHandle, "Design Naikmarketing"),
+  affiliateUrl: "",
+  affiliatePerSignup: 63000,
+  showResellerTier: false,
+  resellerPrice: "290.000",
+  resellerStrike: "2.000.000",
+  resellerPaymentUrl: "https://lynk.id/farhanalfaizi/2jdo8m166y2l",
 
-  // Harga (tampilan)
-  price: pick(cfg.price, "90.000"),
-  priceStrike: pick(cfg.priceStrike, "700.000"),
-  affiliatePerSignup: Number(pick(cfg.affiliatePerSignup, 63000)),
-
-  // Tier murah: Starter. Butuh link pembayaran sendiri — kalau masih sama
-  // dengan paymentUrl, pembeli Starter bayar di halaman paket penuh.
-  starterPrice: pick(cfg.starterPrice, "49.000"),
-  starterStrike: pick(cfg.starterStrike, "250.000"),
-  starterPaymentUrl: pick(cfg.starterPaymentUrl, ""),
-
-  // Opsi bulanan. Belum punya link pembayaran sendiri: tombolnya masih
-  // jatuh ke link tahunan, jadi isi *MonthlyPaymentUrl sebelum live.
-  priceMonthly: pick(cfg.priceMonthly, "15.000"),
-  priceMonthlyPaymentUrl: pick(cfg.priceMonthlyPaymentUrl, ""),
-  starterPriceMonthly: pick(cfg.starterPriceMonthly, "9.000"),
-  starterMonthlyPaymentUrl: pick(cfg.starterMonthlyPaymentUrl, ""),
-
-  // Tier 2: Reseller
-  showResellerTier: cfg.showResellerTier !== false, // Kartu reseller
-  resellerPrice: pick(cfg.resellerPrice, "290.000"),
-  resellerStrike: pick(cfg.resellerStrike, "2.000.000"),
-  resellerPaymentUrl: pick(
-    cfg.resellerPaymentUrl,
-    pick(cfg.paymentUrl, "https://lynk.id/farhanalfaizi/2jdo8m166y2l"),
-  ),
-
-  // Login
-  sheetCsvUrl: pick(cfg.sheetCsvUrl, ""),
-  // Proxy auth server
-  authEndpoint: pick(cfg.authEndpoint, ""),
-  // Hash SHA-256 password
-  loginPasswordHash: pick(
-    cfg.loginPasswordHash,
-    "963c3db89fe46ce864f484d91214378d1e5f52948afef6828d2ab28e479c90ee",
-  ),
-
-  // Kredensial Airtable
-  airtable: cfg.airtable || null,
+  maintenanceMode: false,
+  midtransClientKey: "",
+  midtransMode: "sandbox",
 };
 
-// Wordmark brand
+const FROM_SETTINGS = {
+  brandName: "brand_name",
+  tagline: "tagline",
+  logoUrl: "logo_url",
+  accentColor: "accent_color",
+  instagramUrl: "instagram_url",
+  instagramHandle: "instagram_handle",
+  facebookUrl: "facebook_url",
+  facebookHandle: "facebook_handle",
+  maintenanceMode: "maintenance_mode",
+  midtransClientKey: "midtrans_client_key",
+  midtransMode: "midtrans_mode",
+};
+
+// Menurunkan semua variabel aksen CSS dari satu warna brand (hex).
+function applyAccent(hex) {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!match) return;
+  const rgb = [0, 2, 4].map((i) => parseInt(match[1].slice(i, i + 2), 16));
+  const mix = (target, p) => `rgb(${rgb.map((c) => Math.round(c + (target - c) * p)).join(",")})`;
+  const list = rgb.join(", ");
+  const style = document.createElement("style");
+  style.textContent = `:root:not(.theme-light){--accent:rgb(${list});--accent-rgb:${list};--accent-hover:${mix(255, 0.18)};--accent-deep:${mix(0, 0.3)};--accent-soft:rgba(${list},0.20);--border:rgba(${list},0.22);--border-strong:rgba(${list},0.42)}`;
+  document.head.appendChild(style);
+}
+
+// Dipanggil sekali sebelum aplikasi dirender.
+export async function loadConfig() {
+  try {
+    const settings = await getSettings();
+    for (const [key, field] of Object.entries(FROM_SETTINGS))
+      if (settings[field] != null && settings[field] !== "") CONFIG[key] = settings[field];
+  } catch {
+    // API mati tidak boleh ikut mematikan landing page; nilai cadangan dipakai.
+  }
+  applyAccent(CONFIG.accentColor);
+  document.title = `${CONFIG.brandName} — ${CONFIG.tagline}`;
+}
+
 export function brandParts() {
   const words = CONFIG.brandName.trim().split(/\s+/);
-  if (words.length === 1) return { lead: "", accent: words[0] };
-  return {
-    lead: words.slice(0, -1).join(" "),
-    accent: words[words.length - 1],
-  };
+  return { lead: words.slice(0, -1).join(" "), accent: words[words.length - 1] };
 }
