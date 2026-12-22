@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   BadgePercent,
-  Image,
   Youtube,
   Sparkles,
   ScanFace,
@@ -19,7 +18,7 @@ const SLIDES = [
     // Satu-satunya slide yang menuju keluar app: halaman bayar yang sama
     // dengan tombol Early Access di landing. Teksnya ikut CONFIG supaya
     // tidak melenceng dari harga di landing kalau promonya diganti.
-    href: CONFIG.paymentUrl,
+    href: "/checkout",
     icon: BadgePercent,
     img: "/carousel-promo.jpg",
     baked: true,
@@ -27,15 +26,6 @@ const SLIDES = [
     title: `Akses penuh Rp ${CONFIG.price} per tahun`,
     desc: `Harga normal Rp ${CONFIG.priceStrike} — semua 12 mode kreatif dan 4 Affiliate Tools, tanpa kuota harian.`,
     cta: "Klaim Early Access",
-  },
-  {
-    mode: "banner",
-    icon: Image,
-    img: "/carousel-serum.jpg",
-    eyebrow: "Paling sering dipakai",
-    title: "Feed profesional dalam hitungan detik",
-    desc: "Isi detail produk, sistem susun komposisi, tipografi, dan warna jadi satu desain siap pakai.",
-    cta: "Buat Design Feeds",
   },
   {
     mode: "thumbnail",
@@ -125,11 +115,11 @@ export default function DashboardCarousel({ onPick }) {
         {SLIDES.map((s, i) => {
           const Icon = s.icon;
           const genap = i % 2 === 0;
-          // Slide ber-href menuju luar app, jadi harus tag <a> sungguhan:
-          // biar bisa dibuka di tab baru dan terbaca sebagai tautan.
+          // Slide ber-href pindah halaman, bukan ganti mode, jadi harus tag
+          // <a> sungguhan supaya terbaca dan bisa dibuka di tab baru.
           const Klik = s.href ? "a" : "button";
           const propKlik = s.href
-            ? { href: s.href, target: "_blank", rel: "noreferrer" }
+            ? { href: s.href }
             : { type: "button", onClick: () => onPick(s.mode) };
           return (
             <div
