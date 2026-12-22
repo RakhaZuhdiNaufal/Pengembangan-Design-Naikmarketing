@@ -14,6 +14,7 @@ const LABELS = {
   new_password: "Password baru",
   new_password_confirmation: "Konfirmasi password baru",
   token: "Token",
+  otp: "Kode verifikasi",
   ref: "Kode referral",
   product_code: "Paket",
   voucher_code: "Kode voucher",
@@ -122,6 +123,7 @@ export const s = {
     .min(1)
     .max(30)
     .regex(/^[A-Za-z0-9_-]+$/, "Kode hanya boleh huruf, angka, - dan _."),
+  otp: trimmed().regex(/^\d{6}$/, "Kode verifikasi harus 6 angka."),
   orderCode: trimmed().regex(/^DNM-\d{8}-[A-F0-9]{8}$/, "Kode order tidak valid."),
   hexColor: trimmed().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Warna harus kode hex, mis. #ef4444."),
   urlOrEmpty: trimmed()

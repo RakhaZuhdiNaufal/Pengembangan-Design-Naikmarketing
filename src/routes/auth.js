@@ -10,6 +10,7 @@ import { randomToken, sha256 } from "../lib/crypto.js";
 import { mails } from "../lib/mailer.js";
 import { requireAuth } from "../middleware/auth.js";
 import { limiter } from "../middleware/rateLimit.js";
+import { sendOtp, verifyOtp, OTP_TTL_MINUTES, OTP_RESEND_SECONDS } from "../services/emailVerification.js";
 import { config } from "../config.js";
 
 const r = Router();
@@ -67,6 +68,8 @@ async function authResponse(user) {
   return { access_token: token, token_type: "Bearer", expires_at: expiresAt, user: publicUser(user) };
 }
 
+const otpInfo = (sent) => ({ email_sent: sent, expires_in: OTP_TTL_MINUTES * 60, resend_after: sent ? OTP_RESEND_SECONDS : 0 });
+
 r.post(
   "/register",
   limiter(10, 15),
@@ -90,8 +93,33 @@ r.post(
         referredById: affiliate?.id ?? null,
       },
     });
+    // Akun tetap dibuat walau email gagal terkirim; user bisa minta kode lagi lewat /email/resend-otp.
+    const sent = await sendOtp(user);
+    res.status(201).json({ ...(await authResponse(user)), verification: otpInfo(sent) });
+  }),
+);
+
+r.post(
+  "/email/verify-otp",
+  requireAuth,
+  limiter(20, 15),
+  ah(async (req, res) => {
+    const body = parse(z.object({ otp: s.otp }), req.body);
+    if (req.user.emailVerifiedAt) return res.json({ message: "Email sudah terverifikasi.", user: publicUser(req.user) });
+    const user = await verifyOtp(req.user, body.otp);
     mails.welcome(user);
-    res.status(201).json(await authResponse(user));
+    res.json({ message: "Email berhasil diverifikasi.", user: publicUser(user) });
+  }),
+);
+
+r.post(
+  "/email/resend-otp",
+  requireAuth,
+  limiter(10, 15),
+  ah(async (req, res) => {
+    if (req.user.emailVerifiedAt) throw new HttpError(409, "Email sudah terverifikasi.", { code: "ALREADY_VERIFIED" });
+    if (!(await sendOtp(req.user))) throw new HttpError(502, "Email gagal dikirim. Coba lagi sebentar lagi.", { code: "EMAIL_FAILED" });
+    res.json({ message: "Kode verifikasi baru sudah dikirim ke email kamu.", verification: otpInfo(true) });
   }),
 );
 
@@ -185,6 +213,8 @@ r.post(
     if (!reset || reset.usedAt || reset.expiresAt < new Date()) throw badRequest("Link reset tidak valid atau sudah kedaluwarsa.");
 
     await prisma.$transaction([
+      // Link reset dikirim ke email, jadi sekaligus membuktikan kepemilikan email.
+      prisma.user.updateMany({ where: { id: reset.userId, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } }),
       prisma.user.update({ where: { id: reset.userId }, data: { password: await bcrypt.hash(body.password, 10) } }),
       prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } }),
       prisma.accessToken.deleteMany({ where: { userId: reset.userId } }),

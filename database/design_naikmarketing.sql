@@ -5,7 +5,7 @@
 --  Dibuat  : 10 Desember 2026
 --
 --  Sumber asli struktur: prisma/schema.prisma
---  (file ini = prisma/migrations/20261210052628_init/migration.sql + data awal)
+--  (file ini = gabungan semua prisma/migrations + data awal)
 --
 --  Cara import:
 --    MySQL Workbench : File > Open SQL Script > pilih file ini > Execute (ikon petir)
@@ -13,6 +13,7 @@
 --
 --  Catatan: kalau database dibuat dari file ini (bukan dari npm run db:migrate),
 --  jalankan sekali:  npx prisma migrate resolve --applied 20261210052628_init
+--              lalu:  npx prisma migrate resolve --applied 20261222030000_email_verifications
 --  Akun admin TIDAK ada di file ini (password rahasia); buat dengan: npm run db:seed
 -- =====================================================================
 
@@ -67,6 +68,19 @@ CREATE TABLE `password_resets` (
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     UNIQUE INDEX `password_resets_token_hash_key`(`token_hash`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `email_verifications` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `user_id` INTEGER NOT NULL,
+    `code_hash` CHAR(64) NOT NULL,
+    `attempts` INTEGER NOT NULL DEFAULT 0,
+    `expires_at` DATETIME(3) NOT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    INDEX `email_verifications_user_id_created_at_idx`(`user_id`, `created_at`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -203,6 +217,9 @@ ALTER TABLE `access_tokens` ADD CONSTRAINT `access_tokens_user_id_fkey` FOREIGN 
 
 -- AddForeignKey
 ALTER TABLE `password_resets` ADD CONSTRAINT `password_resets_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `email_verifications` ADD CONSTRAINT `email_verifications_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `orders` ADD CONSTRAINT `orders_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

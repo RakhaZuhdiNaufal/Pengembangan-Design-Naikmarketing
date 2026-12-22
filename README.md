@@ -63,10 +63,17 @@ window.snap.pay(order.snap_token, {
 ## Alur
 
 ```
-Daftar (/register) → akun "inactive" → POST /checkout → popup Snap → bayar
+Daftar (/register) → akun "inactive" + kode OTP 6 angka ke email → POST /email/verify-otp → POST /checkout → popup Snap → bayar
 → Midtrans POST /payments/midtrans/notification → cek signature + nominal + status ke API Midtrans
 → order "paid", akun "active", komisi affiliate, email → studio terbuka
 ```
+
+### Verifikasi email (OTP)
+
+- Kode berlaku 10 menit dan maksimal 5 kali salah; setelah itu harus minta kode baru. Database hanya menyimpan hash-nya.
+- User yang belum verifikasi tetap bisa login, tapi `/checkout` membalas 403 `EMAIL_NOT_VERIFIED`. Cek `user.email_verified_at` untuk menampilkan halaman input kode.
+- Akun yang sudah aktif sebelum fitur ini ada tidak perlu verifikasi.
+- Tanpa `SMTP_HOST` (development) kodenya tampil di console server. Di production `SMTP_HOST` wajib diisi.
 
 ## Endpoint (`/api`)
 
@@ -84,7 +91,7 @@ Format error selalu sama:
 | 400 | input tidak valid (pesan bahasa Indonesia, `errors` berisi semua field yang salah) |
 | 401 | belum login / token salah / sesi habis |
 | 402 | akun belum bayar (`code: "PAYMENT_REQUIRED"`) |
-| 403 | bukan admin / akun diblokir / signature webhook salah |
+| 403 | email belum diverifikasi (`code: "EMAIL_NOT_VERIFIED"`) / bukan admin / akun diblokir / signature webhook salah |
 | 404 | data tidak ditemukan |
 | 409 | data dobel (email terdaftar, kode produk/voucher sudah ada, akun sudah aktif) |
 | 415 | body bukan JSON |
@@ -98,7 +105,9 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 
 | Method | Path | Akses | Keterangan |
 |---|---|---|---|
-| POST | `/register` | publik | `name, email, password, password_confirmation?, phone?, ref?` → token |
+| POST | `/register` | publik | `name, email, password, password_confirmation?, phone?, ref?` → token + `verification: { email_sent, expires_in, resend_after }`; kode OTP dikirim ke email |
+| POST | `/email/verify-otp` | login | `otp` (6 angka) → email terverifikasi. Error `code`: `OTP_INVALID`, `OTP_EXPIRED`, `OTP_LOCKED` |
+| POST | `/email/resend-otp` | login | kirim kode baru (jeda 60 detik, maks 5 kode/jam; 429 berisi `retry_after` detik) |
 | POST | `/login` | publik | → `{ access_token, token_type, expires_at, user }` (maks 5x/menit) |
 | POST | `/logout` | login | cabut token |
 | GET / PATCH | `/user-profile` | login | `user.status`: `inactive` / `active` / `suspended`, `user.is_active` |
@@ -109,7 +118,7 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 | GET | `/products` | publik | daftar paket |
 | GET | `/recent-purchases` | publik | pembelian terakhir yang asli (email disamarkan) |
 | POST | `/vouchers/check` | login | `product_code, voucher_code` → harga akhir |
-| POST | `/checkout` | login | `product_code, voucher_code?` → `order_code, snap_token, redirect_url, client_key` |
+| POST | `/checkout` | login + email terverifikasi | `product_code, voucher_code?` → `order_code, snap_token, redirect_url, client_key` |
 | POST | `/payments/midtrans/notification` | Midtrans | webhook (signature SHA-512) |
 | GET | `/orders`, `/orders/:code` | login | riwayat & status order |
 | GET / POST / DELETE | `/histories`, `/histories/:id` | akun aktif | riwayat prompt (format sama dengan localStorage frontend) |
@@ -142,6 +151,5 @@ test/api.test.js       tes alur end-to-end
 
 ## Belum dikerjakan
 
-- Verifikasi email saat daftar.
 - Invoice PDF, pencairan saldo affiliate (payout).
-- Halaman frontend: daftar, checkout, status pembayaran, akun, lupa/reset password (tim frontend).
+- Halaman frontend: daftar, input kode OTP, checkout, status pembayaran, akun, lupa/reset password (tim frontend).

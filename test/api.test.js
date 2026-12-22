@@ -60,6 +60,16 @@ async function api(method, path, { token, body } = {}) {
   return { status: res.status, data: await res.json() };
 }
 
+// Kode OTP terakhir yang dikirim ke sebuah email.
+const lastOtp = (email) => mailLog.filter((m) => m.includes(`ke=${email} | Kode verifikasi`)).at(-1).match(/kamu: (\d{6})/)[1];
+
+async function registerVerified(opts) {
+  const reg = await api("POST", "/register", opts);
+  const v = await api("POST", "/email/verify-otp", { token: reg.data.access_token, body: { otp: lastOtp(reg.data.user.email) } });
+  assert.equal(v.status, 200);
+  return reg;
+}
+
 function notify(orderCode, status, gross = "99000.00", extra = {}) {
   const payload = {
     order_id: orderCode,
@@ -77,7 +87,7 @@ function notify(orderCode, status, gross = "99000.00", extra = {}) {
 before(async () => {
   // Kosongkan tabel (urutan mengikuti relasi)
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=0");
-  for (const t of ["affiliate_commissions", "payment_notifications", "orders", "prompt_histories", "access_tokens", "password_resets", "affiliates", "vouchers", "products", "app_settings", "users"]) {
+  for (const t of ["affiliate_commissions", "payment_notifications", "orders", "prompt_histories", "access_tokens", "password_resets", "email_verifications", "affiliates", "vouchers", "products", "app_settings", "users"]) {
     await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${t}`);
   }
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=1");
@@ -125,6 +135,67 @@ test("studio terkunci sebelum bayar (402)", async () => {
   assert.equal(r.status, 402);
   assert.equal(r.data.code, "PAYMENT_REQUIRED");
 });
+
+test("OTP: checkout ditolak sebelum verifikasi, kode salah ditolak, kode benar diterima", async () => {
+  const body = { product_code: "regular" };
+  const blocked = await api("POST", "/checkout", { token: state.token, body });
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.data.code, "EMAIL_NOT_VERIFIED");
+
+  const otp = lastOtp("budi@mail.com");
+  const wrong = await api("POST", "/email/verify-otp", { token: state.token, body: { otp: otp === "000000" ? "111111" : "000000" } });
+  assert.equal(wrong.status, 400);
+  assert.equal(wrong.data.code, "OTP_INVALID");
+
+  const ok = await api("POST", "/email/verify-otp", { token: state.token, body: { otp } });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.data.user.email_verified_at);
+  assert.equal(await prisma.emailVerification.count({ where: { userId: ok.data.user.id } }), 0);
+  assert.equal((await api("POST", "/email/resend-otp", { token: state.token })).status, 409);
+});
+
+test("OTP: jeda kirim ulang, kode lama hangus, kedaluwarsa, batas per jam", async () => {
+  const reg = await api("POST", "/register", { body: { name: "Tari", email: "tari@mail.com", password: "rahasia123" } });
+  const token = reg.data.access_token;
+  const userId = reg.data.user.id;
+  const verify = (otp) => api("POST", "/email/verify-otp", { token, body: { otp } });
+  const resend = () => api("POST", "/email/resend-otp", { token });
+  const age = (ms) => prisma.emailVerification.updateMany({ where: { userId }, data: { createdAt: new Date(Date.now() - ms) } });
+
+  const soon = await resend();
+  assert.equal(soon.status, 429);
+  assert.ok(soon.data.retry_after > 0 && soon.data.retry_after <= 60);
+
+  const first = lastOtp("tari@mail.com");
+  await age(61_000);
+  assert.equal((await resend()).status, 200);
+  const second = lastOtp("tari@mail.com");
+  if (first !== second) assert.equal((await verify(first)).data.code, "OTP_INVALID");
+
+  await prisma.emailVerification.updateMany({ where: { userId }, data: { expiresAt: new Date(Date.now() - 1000) } });
+  assert.equal((await verify(second)).data.code, "OTP_EXPIRED");
+
+  for (let i = 0; i < 3; i++) {
+    await age(61_000);
+    assert.equal((await resend()).status, 200);
+  }
+  await age(61_000);
+  const capped = await resend(); // kode ke-6 dalam satu jam
+  assert.equal(capped.status, 429);
+  assert.ok(capped.data.retry_after > 60);
+});
+
+test("OTP: maksimal 5 percobaan walau dikirim bersamaan", async () => {
+  const reg = await api("POST", "/register", { body: { name: "Bram", email: "bram@mail.com", password: "rahasia123" } });
+  const token = reg.data.access_token;
+  const otp = lastOtp("bram@mail.com");
+  const wrong = otp === "000000" ? "111111" : "000000";
+  const res = await Promise.all(Array.from({ length: 12 }, () => api("POST", "/email/verify-otp", { token, body: { otp: wrong } })));
+  assert.equal(res.filter((r) => r.data.code === "OTP_INVALID").length, 5);
+  assert.equal(res.filter((r) => r.data.code === "OTP_LOCKED").length, 7);
+  assert.equal((await api("POST", "/email/verify-otp", { token, body: { otp } })).data.code, "OTP_LOCKED"); // kode benar pun terkunci
+});
+
 
 test("checkout membuat order + snap token, klik ulang memakai order yang sama", async () => {
   const r = await api("POST", "/checkout", { token: state.token, body: { product_code: "regular" } });
@@ -176,7 +247,7 @@ test("webhook settlement → order paid, akun aktif, idempoten", async () => {
 });
 
 test("GET /orders/:code menyinkronkan status pending dari API Midtrans (tanpa webhook)", async () => {
-  const reg = await api("POST", "/register", { body: { name: "Sinta", email: "sinta@mail.com", password: "rahasia123" } });
+  const reg = await registerVerified({ body: { name: "Sinta", email: "sinta@mail.com", password: "rahasia123" } });
   const co = await api("POST", "/checkout", { token: reg.data.access_token, body: { product_code: "regular" } });
   midtransStatus.set(co.data.order_code, notify(co.data.order_code, "settlement"));
   const st = await api("GET", `/orders/${co.data.order_code}`, { token: reg.data.access_token });
@@ -185,7 +256,7 @@ test("GET /orders/:code menyinkronkan status pending dari API Midtrans (tanpa we
 });
 
 test("webhook: signature beda (Server Key berizin terbatas) tetap diproses lewat API status", async () => {
-  const reg = await api("POST", "/register", { body: { name: "Yoga", email: "yoga@mail.com", password: "rahasia123" } });
+  const reg = await registerVerified({ body: { name: "Yoga", email: "yoga@mail.com", password: "rahasia123" } });
   const co = await api("POST", "/checkout", { token: reg.data.access_token, body: { product_code: "regular" } });
   const p = notify(co.data.order_code, "settlement");
   p.signature_key = "f".repeat(128); // signature dihitung Midtrans dari key lain
@@ -194,7 +265,7 @@ test("webhook: signature beda (Server Key berizin terbatas) tetap diproses lewat
   assert.equal(r.status, 200);
   assert.equal(r.data.status, "paid");
   // Payload palsu "settlement" tidak berpengaruh kalau API status Midtrans bilang masih pending
-  const co2 = await api("POST", "/register", { body: { name: "Palsu", email: "palsu@mail.com", password: "rahasia123" } });
+  const co2 = await registerVerified({ body: { name: "Palsu", email: "palsu@mail.com", password: "rahasia123" } });
   const o2 = await api("POST", "/checkout", { token: co2.data.access_token, body: { product_code: "regular" } });
   midtransStatus.set(o2.data.order_code, { order_id: o2.data.order_code, transaction_status: "pending", gross_amount: "99000.00" });
   const fake = { ...notify(o2.data.order_code, "settlement"), signature_key: "0".repeat(128) };
@@ -223,7 +294,7 @@ test("affiliate: komisi tercatat saat referral membayar", async () => {
   const join = await api("POST", "/affiliate/join", { token: state.token });
   assert.equal(join.status, 201);
   const ref = join.data.code;
-  const reg = await api("POST", "/register", { body: { name: "Rani", email: "rani@mail.com", password: "rahasia123", ref } });
+  const reg = await registerVerified({ body: { name: "Rani", email: "rani@mail.com", password: "rahasia123", ref } });
   const co = await api("POST", "/checkout", { token: reg.data.access_token, body: { product_code: "regular" } });
   const p = notify(co.data.order_code, "settlement");
   midtransStatus.set(co.data.order_code, p);
@@ -236,7 +307,7 @@ test("affiliate: komisi tercatat saat referral membayar", async () => {
 
 test("voucher diskon dihitung di server", async () => {
   await prisma.voucher.create({ data: { code: "HEMAT50", type: "percent", value: 50, quota: 10 } });
-  const reg = await api("POST", "/register", { body: { name: "Dodi", email: "dodi@mail.com", password: "rahasia123" } });
+  const reg = await registerVerified({ body: { name: "Dodi", email: "dodi@mail.com", password: "rahasia123" } });
   const chk = await api("POST", "/vouchers/check", { token: reg.data.access_token, body: { product_code: "regular", voucher_code: "hemat50" } });
   assert.equal(chk.data.total, 49500);
   const co = await api("POST", "/checkout", { token: reg.data.access_token, body: { product_code: "regular", voucher_code: "HEMAT50" } });

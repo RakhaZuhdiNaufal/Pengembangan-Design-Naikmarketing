@@ -8,29 +8,44 @@ const transport = config.mail.host
       port: config.mail.port,
       secure: config.mail.secure,
       auth: config.mail.user ? { user: config.mail.user, pass: config.mail.pass } : undefined,
+      // Pendaftaran menunggu email OTP terkirim, jadi jangan sampai menggantung lama.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
     })
   : null;
 
+// Mengembalikan true kalau terkirim, false kalau gagal (tidak pernah melempar error).
 export async function sendMail({ to, subject, text }) {
   if (!transport) {
     console.log(`[mail:dev] ke=${to} | ${subject}\n${text}\n`);
-    return;
+    return true;
   }
   try {
     await transport.sendMail({ from: config.mail.from, to, subject, text });
+    return true;
   } catch (e) {
     console.error("[mail] gagal kirim:", e.message);
+    return false;
   }
 }
 
 const rupiah = (n) => "Rp" + Number(n).toLocaleString("id-ID");
 
 export const mails = {
+  verifyEmail: (user, code, minutes) =>
+    sendMail({
+      to: user.email,
+      subject: "Kode verifikasi Design Naikmarketing",
+      text:
+        `Halo ${user.name},\n\nKode verifikasi email kamu: ${code}\n\nBerlaku ${minutes} menit. Jangan berikan kode ini kepada siapa pun.\n` +
+        `Abaikan email ini kalau kamu tidak mendaftar.`,
+    }),
   welcome: (user) =>
     sendMail({
       to: user.email,
-      subject: "Akun Design Naikmarketing kamu sudah dibuat",
-      text: `Halo ${user.name},\n\nAkun kamu sudah terdaftar. Selesaikan pembayaran untuk membuka studio:\n${config.frontendUrl}/checkout\n`,
+      subject: "Email kamu sudah terverifikasi",
+      text: `Halo ${user.name},\n\nEmail kamu sudah terverifikasi. Selesaikan pembayaran untuk membuka studio:\n${config.frontendUrl}/checkout\n`,
     }),
   paid: (user, order, product) =>
     sendMail({

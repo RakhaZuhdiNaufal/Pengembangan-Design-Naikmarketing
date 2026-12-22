@@ -33,6 +33,13 @@ export function requireActive(req, _res, next) {
   next(new HttpError(402, "Akun belum aktif. Selesaikan pembayaran dulu.", { code: "PAYMENT_REQUIRED" }));
 }
 
+// Checkout hanya untuk email yang sudah diverifikasi. Akun yang sudah aktif (termasuk akun lama) tidak dihalangi.
+export function requireVerified(req, _res, next) {
+  const u = req.user;
+  if (u.emailVerifiedAt || u.role === "admin" || u.status === "active") return next();
+  next(new HttpError(403, "Email belum diverifikasi. Masukkan kode yang dikirim ke email kamu.", { code: "EMAIL_NOT_VERIFIED" }));
+}
+
 export function requireAdmin(req, _res, next) {
   if (req.user.role !== "admin") return next(forbidden("Khusus admin."));
   next();

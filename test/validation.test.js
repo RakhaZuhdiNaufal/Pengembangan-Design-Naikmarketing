@@ -54,7 +54,7 @@ async function rejects(promise, status, contains) {
 
 before(async () => {
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=0");
-  for (const t of ["affiliate_commissions", "payment_notifications", "orders", "prompt_histories", "access_tokens", "password_resets", "affiliates", "vouchers", "products", "app_settings", "users"]) {
+  for (const t of ["affiliate_commissions", "payment_notifications", "orders", "prompt_histories", "access_tokens", "password_resets", "email_verifications", "affiliates", "vouchers", "products", "app_settings", "users"]) {
     await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${t}`);
   }
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=1");
@@ -111,6 +111,11 @@ test("register: setiap field divalidasi", async () => {
   assert.equal(r.data.user.email, "budi@mail.com");
   assert.equal(r.data.user.phone, "+6281234567890");
   tok.budi = r.data.access_token;
+  assert.equal(r.data.verification.email_sent, true);
+  await rejects(api("POST", "/checkout", { token: tok.budi, body: { product_code: "regular" } }), 403, /Email belum diverifikasi/);
+  for (const otp of [undefined, 123456, "12345", "abcdef", "1234567"]) await rejects(api("POST", "/email/verify-otp", { token: tok.budi, body: { otp } }), 400, /Kode verifikasi/);
+  await rejects(api("POST", "/email/verify-otp", { body: { otp: "123456" } }), 401);
+  await prisma.user.update({ where: { email: "budi@mail.com" }, data: { emailVerifiedAt: new Date() } });
   await rejects(api("POST", "/register", { body: ok }), 409, /sudah terdaftar/);
 });
 
@@ -243,7 +248,7 @@ test("tidak ada input yang bisa memicu error 500", async () => {
   const weird = [null, 0, true, "x", [], { $gt: "" }, { a: { b: { c: [1, 2] } } }];
   const endpoints = [
     ["POST", "/register"], ["POST", "/login"], ["POST", "/forgot-password"], ["POST", "/reset-password"],
-    ["POST", "/checkout", tok.budi], ["POST", "/vouchers/check", tok.budi], ["POST", "/histories", tok.active],
+    ["POST", "/email/verify-otp", tok.budi], ["POST", "/email/resend-otp", tok.budi], ["POST", "/checkout", tok.budi], ["POST", "/vouchers/check", tok.budi], ["POST", "/histories", tok.active],
     ["PATCH", "/user-profile", tok.budi], ["PUT", "/admin/settings", tok.admin], ["POST", "/admin/products", tok.admin],
     ["POST", "/admin/vouchers", tok.admin], ["POST", "/payments/midtrans/notification"],
   ];

@@ -1,0 +1,65 @@
+import { randomInt } from "node:crypto";
+import { prisma } from "../lib/prisma.js";
+import { sha256, safeEqual } from "../lib/crypto.js";
+import { badRequest, HttpError } from "../lib/errors.js";
+import { mails } from "../lib/mailer.js";
+
+const MINUTE = 60 * 1000;
+export const OTP_TTL_MINUTES = 10;
+export const OTP_RESEND_SECONDS = 60;
+const MAX_ATTEMPTS = 5; // salah input per kode
+const MAX_PER_HOUR = 5; // kode terkirim per akun per jam
+
+const hashOtp = (userId, code) => sha256(`${userId}:${code}`);
+
+// Membuat kode baru lalu mengirimnya. Kode lama otomatis tidak berlaku (hanya yang terbaru dicek).
+// Mengembalikan false kalau email gagal terkirim.
+export async function sendOtp(user) {
+  const now = Date.now();
+  const recent = await prisma.emailVerification.findMany({
+    where: { userId: user.id, createdAt: { gt: new Date(now - 60 * MINUTE) } },
+    orderBy: { id: "desc" },
+  });
+  const tooSoon = (until) => {
+    const retryAfter = Math.max(1, Math.ceil((until - now) / 1000));
+    const wait = retryAfter > 60 ? `${Math.ceil(retryAfter / 60)} menit` : `${retryAfter} detik`;
+    return new HttpError(429, `Tunggu ${wait} sebelum meminta kode baru.`, { code: "OTP_COOLDOWN", retry_after: retryAfter });
+  };
+  if (recent.length >= MAX_PER_HOUR) throw tooSoon(recent[MAX_PER_HOUR - 1].createdAt.getTime() + 60 * MINUTE);
+  if (recent[0]) {
+    const next = recent[0].createdAt.getTime() + OTP_RESEND_SECONDS * 1000;
+    if (next > now) throw tooSoon(next);
+  }
+
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const row = await prisma.emailVerification.create({
+    data: { userId: user.id, codeHash: hashOtp(user.id, code), expiresAt: new Date(now + OTP_TTL_MINUTES * MINUTE) },
+  });
+  const sent = await mails.verifyEmail(user, code, OTP_TTL_MINUTES);
+  // Gagal kirim: hapus kodenya supaya user bisa langsung minta lagi tanpa jeda.
+  if (!sent) await prisma.emailVerification.deleteMany({ where: { id: row.id } });
+  return sent;
+}
+
+// Mencocokkan kode. Berhasil = email ditandai terverifikasi dan semua kode dihapus.
+export async function verifyOtp(user, code) {
+  const latest = await prisma.emailVerification.findFirst({ where: { userId: user.id }, orderBy: { id: "desc" } });
+  if (!latest || latest.expiresAt < new Date()) {
+    throw badRequest("Kode sudah kedaluwarsa. Minta kode baru.", { code: "OTP_EXPIRED" });
+  }
+  // Jatah percobaan dipotong dulu secara atomik, supaya request bersamaan tidak bisa melewati batas.
+  const { count } = await prisma.emailVerification.updateMany({
+    where: { id: latest.id, attempts: { lt: MAX_ATTEMPTS } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (!count) throw new HttpError(429, "Terlalu banyak salah kode. Minta kode baru.", { code: "OTP_LOCKED" });
+  if (!safeEqual(latest.codeHash, hashOtp(user.id, code))) {
+    throw badRequest("Kode verifikasi salah.", { code: "OTP_INVALID", errors: [{ field: "otp", message: "Kode verifikasi salah." }] });
+  }
+
+  const [updated] = await prisma.$transaction([
+    prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } }),
+    prisma.emailVerification.deleteMany({ where: { userId: user.id } }),
+  ]);
+  return updated;
+}

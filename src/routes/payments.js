@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { ah, HttpError, notFound } from "../lib/errors.js";
 import { parse, s } from "../lib/validate.js";
 import { limiter } from "../middleware/rateLimit.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, requireVerified } from "../middleware/auth.js";
 import { createSnapTransaction, getTransactionStatus, verifySignature } from "../lib/midtrans.js";
 import { newOrderCode, priceFor, fulfillOrder, applyMidtransStatus, findOwnOrder } from "../services/orders.js";
 import { publicOrder } from "../lib/serialize.js";
@@ -61,6 +61,7 @@ r.post(
 r.post(
   "/checkout",
   requireAuth,
+  requireVerified,
   limiter(10),
   ah(async (req, res) => {
     const body = parse(checkoutSchema, req.body);

@@ -66,7 +66,7 @@ export function checkConfig() {
 
   if (isProd) {
     if (!config.frontendUrl.startsWith("https://")) errors.push("Di production FRONTEND_URL wajib https.");
-    if (!config.mail.host) warnings.push("SMTP_HOST kosong: email tidak terkirim (hanya tampil di log).");
+    if (!config.mail.host) errors.push("SMTP_HOST wajib diisi di production: kode verifikasi pendaftaran dikirim lewat email.");
     if (config.trustProxy === false) warnings.push("TRUST_PROXY belum diset: rate limit memakai IP koneksi langsung. Set TRUST_PROXY=jumlah_proxy bila app di belakang reverse proxy/hosting.");
   }
   return { errors, warnings };
