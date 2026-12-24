@@ -85,7 +85,7 @@ function UsageHistory() {
 
 export default function BillingPage() {
   const subscription = useQuery({ queryKey: ["subscription"], queryFn: getSubscription });
-  const { data: quota } = useQuota();
+  const usage = useQuota();
   return (
     <Page
       title="Plan & tagihan"
@@ -111,8 +111,14 @@ export default function BillingPage() {
             </QueryView>
           </Card>
           <Card title="Sisa kuota">
-            <QuotaMeter />
-            {quota && <p className="mt-3 text-[13px] text-text-mut">Kuota diperbarui {date(quota.resets_at)}</p>}
+            <QueryView query={usage}>
+              {(quota) => (
+                <>
+                  <QuotaMeter />
+                  <p className="mt-3 text-[13px] text-text-mut">Kuota diperbarui {date(quota.resets_at)}</p>
+                </>
+              )}
+            </QueryView>
           </Card>
         </div>
         <Orders />
