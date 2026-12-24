@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { mockOptions, resetMock } from "./mock/adapter.js";
-import { promptsFor } from "./mock/prompts.js";
+import { promptsFor } from "../features/studio/prompts/promptsFor.js";
 import * as auth from "./auth.js";
 import * as billing from "./billing.js";
 import * as client from "./client.js";
