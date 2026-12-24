@@ -51,7 +51,7 @@ export default function NotificationsPage() {
                     <p className="text-[11px] text-text-dim mt-1">{dateTime(n.created_at)}</p>
                   </div>
                   {!n.read_at && (
-                    <button type="button" onClick={() => read.mutate(n.id)} className="text-[12px] font-semibold text-accent">Tandai dibaca</button>
+                    <button type="button" onClick={() => read.mutate(n.id)} disabled={read.isPending} className="disabled:opacity-50 text-[12px] font-semibold text-accent">Tandai dibaca</button>
                   )}
                 </li>
               ))}
