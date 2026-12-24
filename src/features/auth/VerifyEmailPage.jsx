@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { verifyEmail } from "../../api/auth.js";
+import { KeyRound } from "lucide-react";
 import AuthLayout, { AuthAlert, AuthField, AuthLink, AuthSubmit } from "./AuthLayout.jsx";
 import ResendVerification from "./ResendVerification.jsx";
 import { otpSchema } from "./schemas.js";
@@ -52,7 +53,7 @@ function VerifyByCode() {
   return (
     <AuthLayout title="Verifikasi" accent="email" desc={`Masukkan kode 6 angka yang dikirim ke ${email}. Kode berlaku 10 menit.`}>
       <form noValidate onSubmit={handleSubmit((v) => verify.mutate(v))} className="flex flex-col gap-5">
-        <AuthField id="verify-otp" label="Kode verifikasi" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" error={formState.errors.otp} registration={register("otp")} />
+        <AuthField id="verify-otp" label="Kode verifikasi" icon={KeyRound} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" error={formState.errors.otp} registration={register("otp")} />
         {verify.isError && <AuthAlert>{verify.error.message}</AuthAlert>}
         <AuthSubmit pending={verify.isPending}>Verifikasi</AuthSubmit>
       </form>
