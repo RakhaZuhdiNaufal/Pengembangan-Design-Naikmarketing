@@ -14,7 +14,7 @@ import GenerationResult from "./GenerationResult.jsx";
 const QUALITIES = { low: "Rendah", medium: "Sedang", high: "Tinggi" };
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_PHOTO = 10 * 1024 * 1024;
-const UPGRADE_CODES = ["PLAN_REQUIRED", "QUOTA_EXCEEDED"];
+const UPGRADE_CODES = ["PLAN_REQUIRED", "QUOTA_EXCEEDED", "DAILY_LIMIT_REACHED"];
 
 function Choice({ label, value, options, allowed, onChange, onLocked }) {
   return (
@@ -31,7 +31,7 @@ function Choice({ label, value, options, allowed, onChange, onLocked }) {
               aria-label={locked ? `${text}, terkunci` : text}
               onClick={() => (locked ? onLocked(text) : onChange(id))}
               className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1 py-2 text-xs font-semibold transition-colors ${
-                value === id ? "border-accent bg-accent-sm text-accent" : `border-border hover:bg-bg-elev ${locked ? "text-text-mut" : "text-text"}`
+                value === id ? "border-transparent bg-accent-sm text-accent" : `border-border hover:bg-bg-elev ${locked ? "text-text-mut" : "text-text"}`
               }`}
             >
               {locked && <Lock className="w-3 h-3 shrink-0" />} {text}
@@ -80,7 +80,10 @@ function Form({ plan, row, type, input, disabled, sidebar }) {
         attempt.current = { signature, key: newIdempotencyKey() };
       const { key } = attempt.current;
       const upload_ids = type === "image_edit" ? [await uploadPhoto(photo)] : [];
-      return createGeneration({ service: row.slug, type, input, upload_ids, options }, key);
+      // Dimuat saat dipakai: penyusun prompt semua mode cukup besar.
+      const { promptsFor } = await import("../studio/prompts/promptsFor.js");
+      const prompts = type === "image" ? promptsFor(row.slug, input, n) : [];
+      return createGeneration({ service: row.slug, type, input, prompts, upload_ids, options }, key);
     },
     onSuccess: ({ id }) => {
       attempt.current = null;
