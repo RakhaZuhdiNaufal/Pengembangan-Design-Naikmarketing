@@ -53,7 +53,8 @@ function applyAccent(hex) {
   const mix = (target, p) => `rgb(${rgb.map((c) => Math.round(c + (target - c) * p)).join(",")})`;
   const list = rgb.join(", ");
   const style = document.createElement("style");
-  style.textContent = `:root:not(.theme-light){--accent:rgb(${list});--accent-rgb:${list};--accent-hover:${mix(255, 0.18)};--accent-deep:${mix(0, 0.3)};--accent-soft:rgba(${list},0.20);--border:rgba(${list},0.22);--border-strong:rgba(${list},0.42)}`;
+  const shared = `--accent:rgb(${list});--accent-rgb:${list};--accent-hover:${mix(255, 0.18)};--accent-deep:${mix(0, 0.3)}`;
+  style.textContent = `:root:not(.theme-light){${shared};--accent-text:${mix(255, 0.6)};--accent-soft:rgba(${list},0.20);--border:rgba(${list},0.22);--border-strong:rgba(${list},0.42)}:root.theme-light{${shared};--accent-text:rgb(${list});--accent-soft:rgba(${list},0.08)}`;
   document.head.appendChild(style);
 }
 

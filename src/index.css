@@ -192,6 +192,52 @@ body {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* Halaman setelah login: garis lembut, tanpa bayangan, label teks biasa. */
+.theme-light .app-ui {
+  --border: #E1E0E9;
+}
+
+.theme-dark .app-ui {
+  --border: #302F3A;
+}
+
+.app-ui .mono.uppercase {
+  font-family: inherit;
+  font-size: 0.75rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.app-ui .btn-primary,
+.app-ui .btn-primary:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+/* Form studio duduk di sidebar sempit pada desktop: dua kolom jadi satu. */
+@media (min-width: 1024px) {
+  .studio-panel .surface .sm\:grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Tanpa kotak di dalam kotak: seksi menyatu dengan panelnya. */
+  .form-steps > section.surface {
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+  }
+
+  .form-steps > section.surface > header {
+    padding: 1rem 0 0;
+    border: 0;
+    background: none;
+  }
+
+  .form-steps > section.surface > div {
+    padding: 1rem 0 0;
+  }
+}
+
 /* Buttons */
 .btn-primary {
   display: inline-flex;
