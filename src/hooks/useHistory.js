@@ -55,17 +55,18 @@ export async function importLegacyHistory() {
 }
 
 export function useHistory() {
-  const { data } = useQuery({
+  const query = useQuery({
     queryKey: ["histories", "recent"],
     queryFn: () => getHistories({ page: 1, limit: 30 }),
   });
+  const { data } = query;
   const entries = useMemo(() => (data?.items ?? []).map(toEntry), [data]);
   const { mutate: add } = useMutation({
     mutationFn: ({ mode, label, prompt, snapshot }) =>
       saveHistory({ service: mode, title: label, form_state: snapshot, prompt }),
     onSuccess: refresh,
   });
-  const { mutate: remove } = useMutation({ mutationFn: deleteHistory, onSuccess: refresh });
-  const { mutate: clear } = useMutation({ mutationFn: clearHistories, onSuccess: refresh });
-  return { entries, total: data?.meta?.total ?? 0, add, remove, clear };
+  const { mutate: remove, isPending: removing } = useMutation({ mutationFn: deleteHistory, onSuccess: refresh });
+  const { mutate: clear, isPending: clearing } = useMutation({ mutationFn: clearHistories, onSuccess: refresh });
+  return { query, entries, total: data?.meta?.total, add, remove, clear, deleting: removing || clearing };
 }

@@ -36,8 +36,12 @@ export function serviceAccess(slug, plan, services) {
 }
 
 export function usePlanAccess() {
-  const { data: subscription } = useQuery({ queryKey: ["subscription"], queryFn: getSubscription });
-  const { data: services } = useQuery({ queryKey: ["services"], queryFn: getServices });
+  const subscriptionQuery = useQuery({ queryKey: ["subscription"], queryFn: getSubscription });
+  const servicesQuery = useQuery({ queryKey: ["services"], queryFn: getServices });
+  const subscription = subscriptionQuery.data;
+  const services = servicesQuery.data;
   const plan = subscription?.plan;
-  return { subscription, plan, services, accessOf: (slug) => serviceAccess(slug, plan, services) };
+  // Query yang datanya belum ada, supaya pemakainya bisa menampilkan memuat/gagal.
+  const missing = [subscriptionQuery, servicesQuery].find((q) => !q.data);
+  return { subscription, plan, services, missing, accessOf: (slug) => serviceAccess(slug, plan, services) };
 }
