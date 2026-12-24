@@ -44,7 +44,7 @@ export default function TypographyMode({ state, dispatch }) {
         </div>
         <div className="grid sm:grid-cols-2 gap-3 mt-3">
           <SelectField label="Character Style" tag="Character" value={state.character} onChange={set('character')} options={CHARACTERS} />
-          <SelectOrCustom label="Character Pose" value={state.pose} onChange={set('pose')} options={TYPO_POSES} hint="Biar karakter gak cuma menunjuk. Pilih atau ketik custom." />
+          <SelectOrCustom label="Character Pose" value={state.pose} onChange={set('pose')} options={TYPO_POSES} />
         </div>
         <div className="grid sm:grid-cols-2 gap-3 mt-3">
           <SelectField label="Layout System" tag="Layout" value={state.layout} onChange={set('layout')} options={LAYOUTS} />

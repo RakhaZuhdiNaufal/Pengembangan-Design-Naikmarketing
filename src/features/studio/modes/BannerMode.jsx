@@ -41,7 +41,6 @@ export default function BannerMode({ state, dispatch }) {
         <FeatureChipsField
           value={state.features}
           onChange={set('features')}
-          hint="Pisahkan fitur dengan ENTER atau koma."
         />
       </Section>
 

@@ -82,10 +82,10 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
           <SelectField label="Headline Placement" value={state.headline_placement} onChange={set('headline_placement')} options={RVB_HEADLINE_PLACEMENTS} />
         </div>
         <div className="mt-3">
-          <SelectOrCustom label="Headline Text (opsional — kosong = AI buat)" value={state.headline_text} onChange={set('headline_text')} options={RVB_HEADLINE_EXAMPLES} hint="Maks 8 kata." />
+          <SelectOrCustom label="Headline Text (opsional, maks 8 kata)" value={state.headline_text} onChange={set('headline_text')} options={RVB_HEADLINE_EXAMPLES} />
         </div>
         <div className="mt-3">
-          <SelectOrCustom label="Subheadline (opsional — kosong = AI buat)" value={state.subheadline} onChange={set('subheadline')} options={RVB_SUBHEADLINE_EXAMPLES} hint="1 kalimat, maks 14 kata." />
+          <SelectOrCustom label="Subheadline (opsional, maks 14 kata)" value={state.subheadline} onChange={set('subheadline')} options={RVB_SUBHEADLINE_EXAMPLES} />
         </div>
         <div className="grid sm:grid-cols-2 gap-3 mt-3">
           <SelectField label="Review Format" value={state.review_format} onChange={set('review_format')} options={RVB_REVIEW_FORMATS} />
@@ -97,7 +97,7 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
       </Section>
 
       <Section num="5" title="Trust & CTA" tabLabel="Trust & CTA" icon={Megaphone}>
-        <ToggleField label="Tampilkan Trust Element" value={state.trust_enable} onChange={set('trust_enable')} hint="Rating / sold count / verified review di banner." />
+        <ToggleField label="Tampilkan Trust Element" value={state.trust_enable} onChange={set('trust_enable')} />
         {state.trust_enable && (
           <div className="mt-3">
             <SelectOrCustom label="Trust Text" value={state.trust_text} onChange={set('trust_text')} options={RVB_TRUST_OPTIONS} />
@@ -125,7 +125,7 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
           <SelectOrCustom label="Lighting" value={state.lighting} onChange={set('lighting')} options={RVB_LIGHTING} />
         </div>
         <div className="mt-4 pt-3 border-t border-border">
-          <ToggleField label="Pakai Human Element (model/creator)" value={state.human_enable} onChange={set('human_enable')} hint="Off → banner produk saja." />
+          <ToggleField label="Pakai Human Element (model/creator)" value={state.human_enable} onChange={set('human_enable')} />
           {state.human_enable && (
             <>
               <div className="grid sm:grid-cols-3 gap-3 mt-3">
@@ -134,7 +134,7 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
                 <SelectField label="Framing" value={state.character_framing} onChange={set('character_framing')} options={RVB_CHARACTER_FRAMINGS} />
               </div>
               <div className="mt-3">
-                <SelectField label="Human Position" value={state.human_position} onChange={set('human_position')} options={RVB_HUMAN_POSITIONS} hint="Posisi model/creator di banner." />
+                <SelectField label="Human Position" value={state.human_position} onChange={set('human_position')} options={RVB_HUMAN_POSITIONS} />
               </div>
             </>
           )}
@@ -142,7 +142,7 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
       </Section>
 
       <Section num="7" title="Design & Warna" tabLabel="Design" icon={Palette}>
-        <SelectField label="Preset Color Palette" value={state.color_palette} onChange={set('color_palette')} options={paletteOptions} hint="Pilih preset, atau override pakai custom HEX di bawah." />
+        <SelectField label="Preset Color Palette" value={state.color_palette} onChange={set('color_palette')} options={paletteOptions} />
         <div className="mt-3">
           <CustomColorPicker
             primary={state.primary_color || '#000000'}
@@ -162,7 +162,6 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
             options={RVB_BADGES}
             columns={3}
             max={2}
-            hint="Label kecil penambah konversi. Sisanya (graphic elements) AI yang atur."
           />
         </div>
       </Section>

@@ -26,7 +26,6 @@ export default function CarouselMode({ state, dispatch }) {
             value={state.templateType}
             onChange={set('templateType')}
             options={TEMPLATE_TYPES}
-            hint="Tiap tipe punya alur cerita (story flow) sendiri."
           />
           <SelectField
             label="Total Slides"
@@ -34,7 +33,6 @@ export default function CarouselMode({ state, dispatch }) {
             value={String(Math.max(3, Math.min(7, parseInt(state.totalSlides, 10) || 5)))}
             onChange={set('totalSlides')}
             options={SLIDE_PRESETS}
-            hint="Pilih 3–7 slide (maksimal 7)."
           />
         </div>
       </Section>
@@ -59,7 +57,6 @@ export default function CarouselMode({ state, dispatch }) {
               value={state.coverLayout}
               onChange={set('coverLayout')}
               options={COVER_LAYOUTS}
-              hint="Atur posisi foto & headline di slide pertama. Slide 2+ otomatis diacak sistem. Lihat wireframe di samping."
             />
           </div>
 
@@ -69,20 +66,19 @@ export default function CarouselMode({ state, dispatch }) {
               <Palette className="w-3 h-3" /> Warna Slide 1 (Cover)
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
-              <ColorField label="Warna Teks" value={state.newsTextColor} onChange={set('newsTextColor')} hint="Warna headline / teks." />
-              <ColorField label="Warna Suasana" value={state.newsMoodColor} onChange={set('newsMoodColor')} hint="Mood / atmosfer warna dominan." />
+              <ColorField label="Warna Teks" value={state.newsTextColor} onChange={set('newsTextColor')} />
+              <ColorField label="Warna Suasana" value={state.newsMoodColor} onChange={set('newsMoodColor')} />
             </div>
             <div className="mt-3">
               <ToggleField
                 label="Biarkan AI tentukan background teks"
                 value={state.newsTextBgAuto}
                 onChange={set('newsTextBgAuto')}
-                hint="Aktif = AI bebas pakai background teks atau tidak. Matikan untuk pilih warna sendiri."
               />
             </div>
             {!state.newsTextBgAuto && (
               <div className="mt-3">
-                <ColorField label="Warna Background Teks" value={state.newsTextBg} onChange={set('newsTextBg')} hint="Panel/bar di belakang teks." />
+                <ColorField label="Warna Background Teks" value={state.newsTextBg} onChange={set('newsTextBg')} />
               </div>
             )}
           </div>
@@ -135,7 +131,6 @@ export default function CarouselMode({ state, dispatch }) {
             value={state.coverLayout}
             onChange={set('coverLayout')}
             options={COVER_LAYOUTS}
-            hint="Atur posisi gambar & teks di slide pertama. Slide 2+ otomatis diacak sistem. Lihat wireframe di samping."
           />
         </div>
       </Section>

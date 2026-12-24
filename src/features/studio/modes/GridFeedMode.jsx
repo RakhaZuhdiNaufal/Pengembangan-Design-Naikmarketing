@@ -89,11 +89,9 @@ export default function GridFeedMode({ state, dispatch }) {
 
       <Section num="C" title="Gaya Visual & Campaign" tabLabel="Gaya Visual" icon={Grid3x3}>
         <div className="grid sm:grid-cols-2 gap-3">
-          <SelectField label="Style Visual" value={state.visualStyle} onChange={set('visualStyle')} options={VISUAL_STYLES_GRID}
-            hint="Menentukan palette, typography & lighting yang sama di semua feed." />
+          <SelectField label="Style Visual" value={state.visualStyle} onChange={set('visualStyle')} options={VISUAL_STYLES_GRID} />
           <SelectField label="Goal Campaign" value={state.goal} onChange={set('goal')} options={GOALS} />
         </div>
-        <p className="text-[11px] text-text-dim mt-2">Format paten: <b className="text-text-mut">9 Feed Konsisten</b> — standar Instagram.</p>
 
         {/* Warna custom */}
         <div className="mt-4 rounded-lg border border-border bg-bg-deep/40 p-3">

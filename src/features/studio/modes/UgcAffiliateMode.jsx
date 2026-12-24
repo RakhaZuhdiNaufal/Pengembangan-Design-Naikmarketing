@@ -51,7 +51,7 @@ export default function UgcAffiliateMode({ state, dispatch }) {
 
       <Section num="3" title="Scene & Camera" tabLabel="Scene" icon={MapPin}>
         <div className="grid sm:grid-cols-2 gap-3">
-          <SelectOrCustom label="Duration" value={state.duration} onChange={set('duration')} options={UGC_DURATIONS} hint="15/30/45/60 seconds dengan struktur pre-defined" />
+          <SelectOrCustom label="Duration" value={state.duration} onChange={set('duration')} options={UGC_DURATIONS} />
           <SelectOrCustom
             label="Camera Style" value={state.camera_style} onChange={set('camera_style')} options={UGC_CAMERA_STYLES}
             showReference onShowReference={() => openRef('camera_style', UGC_CAMERA_STYLES)}
@@ -67,7 +67,7 @@ export default function UgcAffiliateMode({ state, dispatch }) {
       </Section>
 
       <Section num="4" title="Hook · Emotion · CTA" tabLabel="Hook & CTA" icon={Megaphone}>
-        <SelectOrCustom label="Hook Opening" value={state.hook} onChange={set('hook')} options={UGC_HOOKS} hint="Pilih preset atau custom — sistem tetap sediakan 5 hook alternatif." />
+        <SelectOrCustom label="Hook Opening" value={state.hook} onChange={set('hook')} options={UGC_HOOKS} />
         <div className="grid sm:grid-cols-2 gap-3 mt-3">
           <SelectOrCustom label="Emotion" value={state.emotion} onChange={set('emotion')} options={UGC_EMOTIONS} />
           <SelectOrCustom label="Selling Intensity" value={state.selling_intensity} onChange={set('selling_intensity')} options={SELLING_INTENSITIES} />

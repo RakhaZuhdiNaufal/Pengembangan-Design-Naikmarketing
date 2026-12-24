@@ -53,7 +53,7 @@ export default function TryOnAffiliateMode({ state, dispatch }) {
       <Section num="4" title="Selling & Output" tabLabel="Output" icon={Sun}>
         <div className="grid sm:grid-cols-2 gap-3">
           <SelectOrCustom label="Selling Angle" value={state.selling_angle} onChange={set('selling_angle')} options={TRYON_SELLING_ANGLES} />
-          <SelectOrCustom label="Platform" value={state.platform} onChange={set('platform')} options={PLATFORMS} hint="Aspect ratio auto sesuai platform." />
+          <SelectOrCustom label="Platform" value={state.platform} onChange={set('platform')} options={PLATFORMS} />
         </div>
         <div className="mt-3">
           <SelectOrCustom label="Text Overlay (opsional)" value={state.text_overlay} onChange={set('text_overlay')} options={TRYON_TEXT_OVERLAYS} />

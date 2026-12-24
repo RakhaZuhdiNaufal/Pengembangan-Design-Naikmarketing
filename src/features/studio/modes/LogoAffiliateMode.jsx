@@ -33,9 +33,6 @@ export default function LogoAffiliateMode({ state, dispatch }) {
           value={state.output_mode || 'logo'}
           onChange={set('output_mode')}
           options={OUTPUT_MODES}
-          hint={isMockup
-            ? 'Mockup: tempel logo yang SUDAH ada ke produk/merch. Siapkan file logomu sesuai langkah di video tutorial.'
-            : 'Logo: generate logo baru dari nol.'}
         />
       </Section>
 
@@ -74,7 +71,6 @@ export default function LogoAffiliateMode({ state, dispatch }) {
           <Section num="3" title="Visual Direction" tabLabel="Visual" icon={Palette}>
             <SelectField
               label="Preset Color Palette" value={state.color_palette} onChange={set('color_palette')} options={paletteOptions}
-              hint="Pilih preset, atau override pakai custom HEX di bawah."
             />
             <div className="mt-3">
               <CustomColorPicker
@@ -94,7 +90,7 @@ export default function LogoAffiliateMode({ state, dispatch }) {
           </Section>
 
           <Section num="4" title="Usage Platform" tabLabel="Platform" icon={Type}>
-            <SelectOrCustom label="Main Platform Usage" value={state.main_platform_usage} onChange={set('main_platform_usage')} options={LOGO_USAGES} hint="Logo akan di-optimasi untuk platform ini (size, readability, dll)." />
+            <SelectOrCustom label="Main Platform Usage" value={state.main_platform_usage} onChange={set('main_platform_usage')} options={LOGO_USAGES} />
           </Section>
         </>
       )}

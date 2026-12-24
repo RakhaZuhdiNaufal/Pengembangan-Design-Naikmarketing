@@ -124,7 +124,6 @@ function FaceFeatureFields({ state, set }) {
         onChange={set('featuresToLabel')}
         options={FEATURE_LABELS}
         columns={4}
-        hint="Pilih bagian wajah yang ingin diberi label + bullet point analisis."
       />
       <div className="grid sm:grid-cols-3 gap-3 mt-4">
         <SelectField label="Icon Style"        value={state.iconStyle}    onChange={set('iconStyle')} options={ICON_STYLES} />
@@ -132,8 +131,7 @@ function FaceFeatureFields({ state, set }) {
         <SelectField label="Card Style"        value={state.cardStyle}    onChange={set('cardStyle')} options={CARD_STYLES} />
       </div>
       <div className="mt-4">
-        <ToggleField label="Tampilkan Panah Penghubung" value={state.showArrows} onChange={set('showArrows')}
-          hint="Garis tipis dari setiap info card ke titik fitur di wajah." />
+        <ToggleField label="Tampilkan Panah Penghubung" value={state.showArrows} onChange={set('showArrows')} />
       </div>
     </Section>
   );
@@ -149,7 +147,6 @@ function SpectaclesFields({ state, set }) {
         options={FRAME_STYLES}
         columns={3}
         max={9}
-        hint="Pilih bentuk frame yang ingin di-feature di guide."
       />
       <div className="grid sm:grid-cols-2 gap-3 mt-4">
         <SelectField label="Jumlah Rekomendasi" value={state.recommendCount} onChange={(v) => set('recommendCount')(+v)} options={RECOMMEND_COUNTS} />
@@ -174,7 +171,6 @@ function StyleAnalysisFields({ state, set }) {
         options={STYLE_CATEGORIES}
         columns={2}
         max={8}
-        hint="Pilih kategori style yang akan ditampilkan. Maksimal 8."
       />
       <div className="grid sm:grid-cols-2 gap-3 mt-4">
         <SelectField label="Highlight Best Styles" value={state.highlightCount} onChange={(v) => set('highlightCount')(+v)} options={HIGHLIGHT_COUNTS} />
