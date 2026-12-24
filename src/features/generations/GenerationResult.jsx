@@ -5,7 +5,7 @@ import { downloadFile } from "../../api/client.js";
 import { queryClient } from "../../api/queryClient.js";
 import { cancelGeneration, regenerate } from "../../api/studio.js";
 import CopyButton from "../../components/CopyButton.jsx";
-import { ErrorText } from "../../components/feedback.jsx";
+import { ErrorText, Loading } from "../../components/feedback.jsx";
 import { useGenerationStatus } from "../../hooks/useGenerationStatus.js";
 import { refreshQuota } from "../../hooks/useQuota.js";
 import { useUiStore } from "../../stores/uiStore.js";
@@ -66,7 +66,7 @@ const PROBLEM = {
   cancelled: "Dibatalkan. Kuotamu sudah dikembalikan.",
 };
 
-export default function GenerationResult({ id, service, onCreated }) {
+export default function GenerationResult({ id, service, onCreated, large }) {
   const setActiveGeneration = useUiStore((s) => s.setActiveGeneration);
   const { data, error, timedOut, keepWaiting, refetch } = useGenerationStatus(id);
   const again = useRegenerate(onCreated ?? ((next) => setActiveGeneration(service, next)));
@@ -79,7 +79,7 @@ export default function GenerationResult({ id, service, onCreated }) {
   });
 
   if (error) return <ErrorText>{error.message}</ErrorText>;
-  if (!data) return null;
+  if (!data) return <Loading />;
 
   const repeat = (label) => (
     <button type="button" onClick={() => again.mutate(id)} disabled={again.isPending} className="btn-ghost disabled:opacity-50">
@@ -90,7 +90,7 @@ export default function GenerationResult({ id, service, onCreated }) {
   if (data.status === "succeeded")
     return (
       <div className="border-t border-border pt-4 space-y-3">
-        <Assets generation={data} />
+        <Assets generation={data} large={large} />
         <div className="flex flex-wrap gap-2">
           {repeat("Buat ulang")}
           <Link to={`/app/gallery/${id}`} className="btn-ghost">Lihat detail</Link>

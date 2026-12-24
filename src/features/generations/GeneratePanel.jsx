@@ -4,7 +4,7 @@ import { ImagePlus, Loader2, Lock, Sparkles } from "lucide-react";
 import { newIdempotencyKey } from "../../api/client.js";
 import { queryClient } from "../../api/queryClient.js";
 import { createGeneration, getUsageEstimate, uploadPhoto } from "../../api/studio.js";
-import { ErrorText } from "../../components/feedback.jsx";
+import { ErrorText, QueryView } from "../../components/feedback.jsx";
 import { generationOptions, generationType, sizeForRatio, usePlanAccess } from "../../hooks/usePlanAccess.js";
 import { refreshQuota } from "../../hooks/useQuota.js";
 import { number } from "../../lib/format.js";
@@ -18,9 +18,9 @@ const UPGRADE_CODES = ["PLAN_REQUIRED", "QUOTA_EXCEEDED"];
 
 function Choice({ label, value, options, allowed, onChange, onLocked }) {
   return (
-    <fieldset>
-      <legend className="text-[11px] font-semibold text-text-mut mb-1.5">{label}</legend>
-      <div className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={label} className="flex items-center gap-3">
+      <span className="block w-14 shrink-0 text-xs font-semibold text-text-mut">{label}</span>
+      <div className="grid flex-1 grid-flow-col auto-cols-fr gap-1.5">
         {options.map(([id, text]) => {
           const locked = !allowed.includes(id);
           return (
@@ -30,20 +30,20 @@ function Choice({ label, value, options, allowed, onChange, onLocked }) {
               aria-pressed={value === id}
               aria-label={locked ? `${text}, terkunci` : text}
               onClick={() => (locked ? onLocked(text) : onChange(id))}
-              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold ${
-                value === id ? "bg-accent text-accent-on border-accent" : "border-border text-text hover:border-accent"
-              } ${locked ? "opacity-60" : ""}`}
+              className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1 py-2 text-xs font-semibold transition-colors ${
+                value === id ? "border-accent bg-accent-sm text-accent" : `border-border hover:bg-bg-elev ${locked ? "text-text-mut" : "text-text"}`
+              }`}
             >
-              {locked && <Lock className="w-3 h-3" />} {text}
+              {locked && <Lock className="w-3 h-3 shrink-0" />} {text}
             </button>
           );
         })}
       </div>
-    </fieldset>
+    </div>
   );
 }
 
-function Form({ plan, row, type, input, disabled }) {
+function Form({ plan, row, type, input, disabled, sidebar }) {
   const { openUpgrade, setActiveGeneration } = useUiStore();
   const [picked, setPicked] = useState({ n: 1, quality: "medium" });
   const [photo, setPhoto] = useState(null);
@@ -105,12 +105,12 @@ function Form({ plan, row, type, input, disabled }) {
   const insufficient = estimate.data?.sufficient === false;
 
   return (
-    <div className="space-y-4">
+    <div className={sidebar ? "contents" : "space-y-4"}>
       {type === "image_edit" && (
         <div>
-          <label className="flex items-center gap-3 rounded-lg border border-dashed border-border px-3 py-3 text-xs text-text cursor-pointer hover:border-accent focus-within:border-accent">
+          <label className={`flex items-center gap-3 rounded-lg border border-dashed border-[var(--border-strong)] px-3 ${sidebar ? "flex-col py-6 text-center" : "py-3"} text-xs text-text cursor-pointer hover:border-accent focus-within:border-accent`}>
             <ImagePlus className="w-5 h-5 text-accent shrink-0" />
-            <span className="min-w-0 truncate">{photo ? photo.name : "Unggah foto produk (JPG/PNG/WebP, maks 10 MB)"}</span>
+            <span className={`min-w-0 max-w-full ${photo ? "truncate" : ""}`}>{photo ? photo.name : "Unggah foto produk (JPG/PNG/WebP, maks 10 MB)"}</span>
             <input type="file" accept={PHOTO_TYPES.join(",")} onChange={onPhoto} className="sr-only" />
           </label>
           {photoError && <p role="alert" className="mt-1.5 text-xs text-red-600 dark:text-red-400">{photoError}</p>}
@@ -118,7 +118,7 @@ function Form({ plan, row, type, input, disabled }) {
       )}
 
       {!isText && (
-        <div className="flex flex-wrap gap-x-6 gap-y-3">
+        <div className="space-y-2.5">
           <Choice label="Jumlah" value={n} options={[1, 2, 3, 4].map((x) => [x, String(x)])} allowed={[1, 2, 3, 4].filter((x) => x <= allowed.maxImages)} onChange={pick("n")} onLocked={(t) => onLocked(`${t} gambar`)} />
           <Choice label="Kualitas" value={quality} options={Object.entries(QUALITIES)} allowed={allowed.qualities} onChange={pick("quality")} onLocked={onLocked} />
           <Choice label="Ukuran" value={ratio} options={["1:1", "4:5", "9:16", "16:9"].map((x) => [x, x])} allowed={allowed.ratios} onChange={pick("ratio")} onLocked={onLocked} />
@@ -131,15 +131,15 @@ function Form({ plan, row, type, input, disabled }) {
         <ErrorText>{generate.error?.message}</ErrorText>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[11px] text-text-mut">
-          {estimate.data ? `Perkiraan: ${number(estimate.data.images)} gambar, ${number(estimate.data.tokens)} token` : "Menghitung perkiraan…"}
+      <div className={sidebar ? "order-1 sticky -bottom-px z-10 -mx-5 mt-auto space-y-2 border-t border-border bg-bg-panel px-5 py-3 text-center" : "flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"}>
+        <p className="text-xs text-text-mut">
+          {estimate.data ? `Perkiraan: ${number(estimate.data.images)} gambar · ${number(estimate.data.tokens)} token` : estimate.isError ? "Perkiraan kuota belum bisa dihitung." : "Menghitung perkiraan…"}
         </p>
         <button
           type="button"
           onClick={() => generate.mutate()}
           disabled={disabled || generate.isPending || insufficient || needsPhoto}
-          className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+          className={`btn-primary disabled:opacity-50 disabled:cursor-not-allowed ${sidebar ? "w-full" : ""}`}
         >
           {generate.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
           {isText ? "Generate Teks" : "Generate Gambar"}
@@ -149,18 +149,27 @@ function Form({ plan, row, type, input, disabled }) {
   );
 }
 
-export default function GeneratePanel({ service, input, disabled = false }) {
-  const { plan, services } = usePlanAccess();
+// sidebar: isinya melebur ke kolom flex milik StudioApp (contents), supaya tombolnya
+// bisa menempel di dasar kolom, di bawah Output Prompt. Hasilnya tampil di area besar.
+export default function GeneratePanel({ service, input, disabled = false, sidebar = false }) {
+  const { plan, services, missing } = usePlanAccess();
   const activeId = useUiStore((s) => s.activeGenerations[service]);
   const row = services?.find((s) => s.slug === service);
   const type = row && generationType(row, input);
-  if (!plan || !type) return null;
+  if (missing) return <div className={sidebar ? "contents" : ""}><QueryView query={missing} /></div>;
+  if (!type) return null;
 
   return (
-    <section aria-label="Generate dengan AI" className="bg-bg-panel rounded-xl border border-border shadow-sm p-4 space-y-4">
-      <h2 className="text-sm font-semibold text-text">Generate dengan AI</h2>
-      <Form key={`${service}-${type}`} plan={plan} row={row} type={type} input={input} disabled={disabled} />
-      {activeId && <GenerationResult id={activeId} service={service} />}
+    <section aria-label="Generate dengan AI" className={sidebar ? "contents" : "bg-bg-panel rounded-xl border border-border shadow-sm p-4 space-y-4"}>
+      {/* Di sidebar, tab "Generate AI" sudah jadi judulnya. */}
+      <div className={sidebar ? "hidden" : "flex items-center gap-2"}>
+        <div className="w-7 h-7 rounded-md bg-accent-sm flex items-center justify-center shrink-0">
+          <Sparkles className="w-3.5 h-3.5 text-accent" />
+        </div>
+        <h2 className="text-sm font-semibold text-text">Generate dengan AI</h2>
+      </div>
+      <Form key={`${service}-${type}`} plan={plan} row={row} type={type} input={input} disabled={disabled} sidebar={sidebar} />
+      {!sidebar && activeId && <GenerationResult id={activeId} service={service} />}
     </section>
   );
 }
