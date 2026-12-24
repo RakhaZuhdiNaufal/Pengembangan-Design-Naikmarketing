@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { Code2, Sparkles, Clock, Terminal, Upload, Layers } from 'lucide-react';
+import { Code2, Sparkles, Clock, Upload, Layers } from 'lucide-react';
 import CopyButton from '../../components/CopyButton.jsx';
 import HistoryPanel from './HistoryPanel.jsx';
+import { EmptyPrompt } from './PromptPanel.jsx';
 
 // Output carousel
 export default function CarouselOutput({
@@ -39,15 +40,15 @@ export default function CarouselOutput({
   return (
     <div className="surface overflow-hidden flex flex-col h-full">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-border bg-bg-elev/40 flex items-center justify-between gap-3 shrink-0">
+      <div className="px-4 py-3 border-b border-border bg-bg-elev/40 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-7 h-7 rounded-md bg-accent-sm flex items-center justify-center shrink-0">
             <Code2 className="w-3.5 h-3.5 text-accent" />
           </div>
           <div className="leading-tight min-w-0">
             <div className="text-sm font-semibold truncate">Output Prompt Carousel</div>
-            <div className="text-[10px] text-text-dim mono uppercase tracking-widest">
-              {total} slide · 1 prompt / slide
+            <div className="text-xs text-text-mut">
+              {total} slide, 1 prompt per slide
             </div>
           </div>
         </div>
@@ -63,7 +64,7 @@ export default function CarouselOutput({
             <HistoryPanel onRestore={onRestoreHistory} onClose={() => setShowHistory(false)} />
           </div>
         ) : !hasGenerated ? (
-          <EmptyTerminal total={total} />
+          <EmptyPrompt>{total} prompt, satu untuk tiap slide, akan muncul di sini.</EmptyPrompt>
         ) : (
           <div className="flex-1 overflow-y-auto p-3 space-y-3">
             {/* Instruksi upload */}
@@ -107,12 +108,12 @@ export default function CarouselOutput({
       {/* Footer actions */}
       {!showHistory && (
         <div className="px-3 py-3 border-t border-border bg-bg-elev/40 flex items-center justify-between gap-3 shrink-0">
-          <div className="text-[10px] mono text-text-dim uppercase tracking-widest">
-            {hasGenerated ? `${total} prompt siap` : 'idle — klik Generate'}
+          <div className="text-xs text-text-mut">
+            {hasGenerated && `${total} prompt siap`}
           </div>
           <div className="flex items-center gap-2">
             <button onClick={handleGenerate} className="btn-primary !py-2 !px-3 text-xs">
-              <Sparkles className="w-3.5 h-3.5" /> {hasGenerated ? 'Regenerate' : 'Generate'}
+              <Sparkles className="w-3.5 h-3.5" /> {hasGenerated ? 'Generate Ulang' : 'Generate Prompt'}
             </button>
             <CopyButton
               getText={() => allText}
@@ -124,29 +125,6 @@ export default function CarouselOutput({
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function EmptyTerminal({ total }) {
-  return (
-    <div className="codeblock flex-1 m-3 mb-2 !p-4 flex flex-col text-xs font-mono leading-relaxed">
-      <div className="text-accent flex items-center gap-2 mb-3">
-        <Terminal className="w-3.5 h-3.5" />
-        <span className="text-text-dim uppercase tracking-widest text-[10px]">carousel terminal · idle</span>
-      </div>
-      <div className="text-text-mut">$ naikmarketing build --mode=carousel</div>
-      <div className="text-text-dim mt-2">▸ template     : <span className="text-accent">connected</span></div>
-      <div className="text-text-dim">▸ total slides : <span className="text-accent">{total}</span></div>
-      <div className="text-text-dim">▸ story flow   : <span className="text-accent">ready</span></div>
-      <div className="text-text-dim">▸ output       : <span className="text-text-dim">awaiting trigger</span></div>
-      <div className="text-text-dim mt-4">
-        <span className="text-accent">›</span> klik tombol <span className="text-text">Generate</span> untuk build {total} prompt slide
-      </div>
-      <div className="flex-1" />
-      <div className="text-[10px] text-text-dim mt-2 opacity-60 mono uppercase tracking-widest">
-        — prompt per slide akan muncul di sini setelah Generate —
-      </div>
     </div>
   );
 }

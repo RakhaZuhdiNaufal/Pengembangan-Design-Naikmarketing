@@ -13,6 +13,10 @@ import {
   PanelLeftOpen,
   ChevronLeft,
   ChevronRight,
+  FileText,
+  Image,
+  Pencil,
+  Sparkles,
 } from "lucide-react";
 import { Link, Navigate, Outlet, useMatch, useNavigate } from "react-router-dom";
 import { CONFIG } from "../../config.js";
@@ -31,6 +35,7 @@ import ResellerModal from "../../components/ResellerModal.jsx";
 import UpgradeModal from "../../components/UpgradeModal.jsx";
 import { EmptyState, Loading } from "../../components/feedback.jsx";
 import GeneratePanel from "../generations/GeneratePanel.jsx";
+import GenerationResult from "../generations/GenerationResult.jsx";
 import { NotificationBell } from "../notifications/NotificationsPage.jsx";
 import Dashboard from "./Dashboard.jsx";
 import BannerMode from "./modes/BannerMode.jsx";
@@ -86,6 +91,12 @@ import { date } from "../../lib/format.js";
 import { useUiStore } from "../../stores/uiStore.js";
 import ThemeToggle from "../../components/ThemeToggle.jsx";
 
+// Dua halaman di sidebar studio: isi form dan pengaturan generate.
+const PANEL_TABS = [
+  { id: "form", label: "Isi form", icon: FileText, mark: Pencil, tone: "fill-indigo-400 text-indigo-700" },
+  { id: "generate", label: "Generate AI", icon: Image, mark: Sparkles, tone: "fill-amber-400 text-amber-600" },
+];
+
 function modeReducer(state, action) {
   switch (action.type) {
     case "SET_FIELD":
@@ -102,51 +113,51 @@ function modeReducer(state, action) {
 const TITLES = {
   banner: {
     name: "Design Feeds",
-    desc: "Isi detail produk untuk menghasilkan desain feed profesional siap pakai.",
+    desc: "Ceritakan produkmu, nanti kami susun jadi desain feed yang siap dipakai.",
   },
   carousel: {
     name: "Carousel Feeds",
-    desc: "Pilih tipe template carousel & jumlah slide — sistem menyusun story flow, objektif tiap slide, dan variasi layout jadi satu rangkaian konten.",
+    desc: "Pilih jenis carousel dan jumlah slide. Alur cerita tiap slide kami susunkan.",
   },
   gridfeed: {
     name: "9 Feed Konsisten",
-    desc: "Isi info produk → sistem susun konsep 9 feed konsisten satu campaign, tiap feed beda peran (hero, fitur, harga, testimoni, CTA, dll). Ikuti video tutorial untuk hasilkan visualnya.",
+    desc: "Isi info produk sekali, dapat konsep 9 feed yang serasi untuk satu campaign.",
   },
   thumbnail: {
     name: "Youtube Thumbnail",
-    desc: "Isi detail video untuk menghasilkan thumbnail YouTube profesional siap pakai.",
+    desc: "Isi detail videomu, nanti kami bantu buat thumbnail yang menarik.",
   },
   typography: {
     name: "Ads Typography",
-    desc: "Arahkan AI Creative Director untuk Typography Ads premium.",
+    desc: "Tentukan pesan utamanya, kami bantu susun iklan berbasis tipografi.",
   },
   copywriting: {
     name: "Copy Writing",
-    desc: "AI Creative Copy Engine untuk kebutuhan banner & iklan.",
+    desc: "Butuh teks untuk banner atau iklan? Isi detailnya di sini.",
   },
   facecard: {
     name: "Face Card Analysis",
-    desc: "Buat analisa wajah editorial: face features, spectacles, style, color, dan makeup. Ikuti video tutorial untuk memakai hasilnya.",
+    desc: "Buat analisis wajah bergaya editorial: fitur wajah, kacamata, gaya, warna, dan makeup.",
   },
   menufb: {
     name: "Menu F&B",
-    desc: "Buat menu poster F&B dinamis — patisserie, restaurant, healthy food, dessert. Wireframe live update sesuai input.",
+    desc: "Susun poster menu untuk restoran, kafe, atau toko kue. Mulai dari template juga bisa.",
   },
   logoaffiliate: {
     name: "Logo",
-    desc: "Buat identitas logo brand affiliate-ready: konsep brand + arahan visual lengkap. Ikuti video tutorial untuk hasilkan logonya.",
+    desc: "Ceritakan brand-mu, kami bantu susun konsep dan arahan visual logonya.",
   },
   tryonaffiliate: {
     name: "Try-On Produk Affiliate",
-    desc: "Buat konsep try-on / wear-test produk. Pakai foto produk + ikuti video tutorial untuk hasilkan visual konversi tinggi.",
+    desc: "Siapkan foto produk, lalu buat konsep foto saat produknya dipakai.",
   },
   reviewaffiliate: {
     name: "Review Produk Affiliate",
-    desc: "Buat konsep BANNER review produk high-converting. Pakai foto produk — produk dijaga sama persis.",
+    desc: "Buat banner review dari foto produkmu, tanpa mengubah bentuk produknya.",
   },
   storyboardaffiliate: {
     name: "Storyboard Affiliate",
-    desc: "Buat konsep storyboard video: scene-by-scene + caption + shot list otomatis. Pakai foto produk + ikuti video tutorial.",
+    desc: "Susun video per adegan, lengkap dengan caption dan daftar pengambilan gambar.",
   },
 };
 
@@ -202,6 +213,7 @@ function Studio({ mode, inStudio, navigate }) {
     }
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [panelTab, setPanelTab] = useState("form");
   useEffect(() => {
     try {
       localStorage.setItem("dnm_sidebar_v1", railOpen ? "open" : "closed");
@@ -223,6 +235,7 @@ function Studio({ mode, inStudio, navigate }) {
   const { add } = useHistory();
   const { subscription, plan, accessOf } = usePlanAccess();
   const openUpgrade = useUiStore((s) => s.openUpgrade);
+  const activeId = useUiStore((s) => s.activeGenerations[mode]);
 
   useEffect(() => {
     // Gagal impor tidak mengganggu studio: datanya tetap di browser dan
@@ -505,11 +518,13 @@ function Studio({ mode, inStudio, navigate }) {
     handleGenerate();
     setRestoredMode(mode);
     setRestoreSignal((s) => s + 1);
+    setPanelTab("generate");
   };
 
   const handleRestore = (entry) => {
     if (!entry || !entry.snapshot) return;
     if (!TITLES[entry.mode]) return;
+    setPanelTab("generate");
     const safe = (initial, snap) => ({ ...initial, ...(snap || {}) });
 
     if (entry.mode === "banner")
@@ -580,10 +595,23 @@ function Studio({ mode, inStudio, navigate }) {
 
   const t = TITLES[mode] || { name: CONFIG.brandName, desc: "" };
   const showMockup = HAS_MOCKUP[mode];
+  const outputProps = {
+    onGenerate: handleGenerate,
+    onRestoreHistory: handleRestore,
+    onCopied: () => setCopyModalOpen(true),
+    restoreSignal,
+    autoShow: restoredMode === mode,
+  };
+  const output =
+    mode === "carousel" ? (
+      <CarouselOutput slides={prompt} {...outputProps} />
+    ) : (
+      <PromptPanel mode={mode} promptText={prompt} {...outputProps} />
+    );
   const access = inStudio ? accessOf(mode) : "open";
 
   return (
-    <div className="h-[100dvh] flex flex-col overflow-hidden bg-bg transition-colors duration-300 font-sans">
+    <div className="app-ui h-[100dvh] flex flex-col overflow-hidden bg-bg transition-colors duration-300 font-sans">
       {/* 1. Header Global */}
       {/* Brand duduk di sini, baris paling atas, bukan di sidebar — supaya
           sejajar dengan aksi dan jadi satu-satunya tempat identitas muncul. */}
@@ -646,10 +674,11 @@ function Studio({ mode, inStudio, navigate }) {
           </button>
           <button
             onClick={() => setDemoOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-accent2-on bg-accent2 hover:bg-accent2-h rounded shadow-sm hover:shadow-md transition-all"
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-text-mut hover:text-text bg-bg-elev hover:bg-border border border-border rounded transition-all"
+            title="Isi form dengan contoh"
           >
-            <span className="hidden sm:inline">✨ Randomize</span>
-            <span className="sm:hidden">✨</span> Demo
+            <Sparkles className="w-4 h-4" />
+            <span className="hidden sm:inline">Isi contoh</span>
           </button>
         </div>
       </header>
@@ -737,28 +766,55 @@ function Studio({ mode, inStudio, navigate }) {
               </EmptyState>
             </main>
           ) : (
-          <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-            {/* Kolom form */}
-            <main className="flex-1 min-w-0 overflow-y-auto p-5 lg:p-8 xl:p-10 bg-bg transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
-              <div className="mb-6 border-b border-border pb-5 flex flex-wrap items-start justify-between gap-4">
+          <div className="flex-1 flex min-h-0 bg-bg">
+            {/* Di desktop: sidebar mengambang dengan dua tab. Di HP: satu halaman. */}
+            <main className="studio-panel flex-1 min-w-0 overflow-y-auto p-5 lg:pb-0 lg:flex-none lg:flex lg:flex-col lg:w-[360px] xl:w-[420px] lg:my-5 lg:ml-7 lg:rounded-xl lg:border lg:border-border lg:bg-bg-panel transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
+              <div className="hidden lg:grid grid-cols-2 gap-1 mb-4 shrink-0 rounded-xl bg-bg-deep p-1">
+                {PANEL_TABS.map(({ id, label, icon: Icon, mark: Mark, tone }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={panelTab === id}
+                    onClick={() => setPanelTab(id)}
+                    className={`flex items-center justify-center gap-3 rounded-lg py-2 text-[13px] font-semibold transition-colors ${
+                      panelTab === id ? "bg-bg-panel border border-border text-text" : "border border-transparent text-text-mut hover:text-text"
+                    }`}
+                  >
+                    <span className="relative">
+                      <Icon className="w-5 h-5" strokeWidth={1.75} />
+                      <Mark className={`absolute -bottom-1 -right-1.5 w-3.5 h-3.5 ${tone}`} strokeWidth={1.5} />
+                    </span>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {isDesktop && (
+                <div className={panelTab === "generate" ? "flex flex-1 flex-col gap-5" : "hidden"}>
+                  <GeneratePanel sidebar service={mode} input={activeState} />
+                  <div className="h-[400px] shrink-0">{output}</div>
+                </div>
+              )}
+
+              <div className={panelTab === "form" ? "lg:flex lg:flex-1 lg:flex-col" : "lg:hidden"}>
+              <div className="mb-6 lg:mb-4 border-b lg:border-0 border-border pb-5 lg:pb-0 flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <h1 className="text-3xl font-bold text-text tracking-tight font-headline">
+                  <h1 className="text-3xl lg:text-xl font-bold text-text tracking-tight font-headline">
                     {t.name}
                   </h1>
-                  <p className="text-sm text-text-mut mt-2 leading-relaxed max-w-prose">
+                  <p className="text-sm lg:text-[13px] text-text-mut mt-2 lg:mt-1 leading-relaxed max-w-prose">
                     {t.desc}
                   </p>
                 </div>
                 <button
                   onClick={handleBuild}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-accent text-accent-on hover:bg-accent-h shadow-sm hover:shadow-md transition-all text-sm font-semibold whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-accent text-accent-on hover:bg-accent-h shadow-sm hover:shadow-md transition-all text-sm font-semibold whitespace-nowrap shrink-0 lg:hidden"
                 >
                   <Zap className="w-4 h-4" />
                   Buat {t.name}
                 </button>
               </div>
 
-              <div className="space-y-6">
+              <div className="space-y-6 lg:mb-5">
                 {mode === "banner" && (
                   <BannerMode state={banner} dispatch={dispatchBanner} />
                 )}
@@ -818,6 +874,13 @@ function Studio({ mode, inStudio, navigate }) {
                 )}
               </div>
 
+              <div className="hidden lg:block sticky -bottom-px z-10 -mx-5 mt-auto border-t border-border bg-bg-panel px-5 py-3">
+                <button type="button" onClick={handleBuild} className="btn-primary w-full">
+                  <Zap className="w-4 h-4" /> Buat {t.name}
+                </button>
+              </div>
+              </div>
+
               {/* Tampilan mobile */}
               <div className="lg:hidden mt-8 space-y-6">
                 {showMockup && (
@@ -825,66 +888,27 @@ function Studio({ mode, inStudio, navigate }) {
                 )}
                 {!isDesktop && <GeneratePanel service={mode} input={activeState} />}
                 <div className="h-[75vh] min-h-[500px] bg-bg-deep rounded-xl border border-border overflow-hidden flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
-                  {mode === "carousel" ? (
-                    <CarouselOutput
-                      slides={prompt}
-                      onGenerate={handleGenerate}
-                      onRestoreHistory={handleRestore}
-                      onCopied={() => setCopyModalOpen(true)}
-                      restoreSignal={restoreSignal}
-                      autoShow={restoredMode === "carousel"}
-                    />
-                  ) : (
-                    <PromptPanel
-                      mode={mode}
-                      promptText={prompt}
-                      onGenerate={handleGenerate}
-                      onRestoreHistory={handleRestore}
-                      onCopied={() => setCopyModalOpen(true)}
-                      restoreSignal={restoreSignal}
-                      autoShow={restoredMode === mode}
-                    />
-                  )}
+                  {output}
                 </div>
               </div>
             </main>
 
             {/* Kolom preview */}
-            <aside className="hidden lg:flex flex-col w-[480px] xl:w-[560px] 2xl:w-[600px] border-l border-border bg-bg-deep overflow-y-auto transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
+            <aside className="hidden lg:flex flex-1 min-w-0 flex-col overflow-y-auto lg:ml-5 border-l border-border bg-bg-deep transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
+              {isDesktop && activeId && (
+                <div className="p-6 border-b border-border shrink-0 bg-bg-panel space-y-4">
+                  <h2 className="text-sm font-semibold text-text">Hasil generate</h2>
+                  <GenerationResult id={activeId} service={mode} large />
+                </div>
+              )}
               {showMockup && (
-                <div className="p-6 border-b border-border shrink-0 bg-bg-panel">
-                  <MockupPreview mode={mode} state={activeState} />
+                <div className="p-6 my-auto shrink-0">
+                  <MockupPreview mode={mode} state={activeState} large={!activeId} />
                 </div>
               )}
-              {isDesktop && (
-                <div className="px-6 pt-6 shrink-0">
-                  <GeneratePanel service={mode} input={activeState} />
-                </div>
+              {!showMockup && !activeId && (
+                <div className="p-6 my-auto"><EmptyState title="Belum ada hasil">Hasil generate akan tampil di sini.</EmptyState></div>
               )}
-              <div className="flex-1 min-h-[340px] p-6 flex flex-col">
-                <div className="flex-1 bg-bg-panel rounded-xl border border-border shadow-sm overflow-hidden flex flex-col">
-                  {mode === "carousel" ? (
-                    <CarouselOutput
-                      slides={prompt}
-                      onGenerate={handleGenerate}
-                      onRestoreHistory={handleRestore}
-                      onCopied={() => setCopyModalOpen(true)}
-                      restoreSignal={restoreSignal}
-                      autoShow={restoredMode === "carousel"}
-                    />
-                  ) : (
-                    <PromptPanel
-                      mode={mode}
-                      promptText={prompt}
-                      onGenerate={handleGenerate}
-                      onRestoreHistory={handleRestore}
-                      onCopied={() => setCopyModalOpen(true)}
-                      restoreSignal={restoreSignal}
-                      autoShow={restoredMode === mode}
-                    />
-                  )}
-                </div>
-              </div>
             </aside>
           </div>
           )}

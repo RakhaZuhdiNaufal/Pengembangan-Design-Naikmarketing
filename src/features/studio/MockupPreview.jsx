@@ -19,7 +19,7 @@ const COVER_LABELS = {
 };
 
 // Mockup SVG live
-export default function MockupPreview({ mode, state }) {
+export default function MockupPreview({ mode, state, large = false }) {
   const isReview = mode === 'reviewaffiliate';
   const isCarousel = mode === 'carousel'; // Cover carousel
   const [w, h] = parseRatio(state.ratio || state.image_ratio || state.aspectRatio);
@@ -49,17 +49,16 @@ export default function MockupPreview({ mode, state }) {
   }
 
   // Tinggi maksimal
-  const CONTAINER_MAX_H = 240;
+  const CONTAINER_MAX_H = large ? 'min(62vh, 600px)' : '240px';
   // Lebar maksimal
-  const wouldExceedHeight = (CONTAINER_MAX_H * w) / h;
-  const computedMaxWidth  = h >= w ? `${wouldExceedHeight}px` : '100%';
+  const computedMaxWidth  = large || h >= w ? `min(100%, calc(${CONTAINER_MAX_H} * ${w / h}))` : '100%';
 
   return (
     <div className="surface p-3 flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-text-mut">
           <LayoutGrid className="w-3.5 h-3.5 text-accent" />
-          <span className="text-[10px] uppercase tracking-widest mono">Mockup Wireframe</span>
+          <span className="text-[10px] uppercase tracking-widest mono">Pratinjau</span>
         </div>
         <span className="text-[10px] mono text-text-dim uppercase tracking-widest">{w}:{h}</span>
       </div>
@@ -116,7 +115,7 @@ export default function MockupPreview({ mode, state }) {
 function MetaRow({ items }) {
   const list = items.filter(Boolean).map(String);
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mono text-[11px] text-text-mut mt-0.5 capitalize">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-mut mt-0.5 capitalize">
       {list.map((v, i) => (
         <span key={i} className="flex items-center gap-2 min-w-0">
           {i > 0 && <span className="text-text-dim select-none">·</span>}

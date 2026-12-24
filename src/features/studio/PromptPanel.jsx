@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Code2, Sparkles, Clock, Terminal } from 'lucide-react';
+import { Code2, Sparkles, Clock } from 'lucide-react';
 import CopyButton from '../../components/CopyButton.jsx';
 import HistoryPanel from './HistoryPanel.jsx';
 
@@ -100,14 +100,14 @@ export default function PromptPanel({
   return (
     <div className="surface overflow-hidden flex flex-col h-full">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-border bg-bg-elev/40 flex items-center justify-between gap-3 shrink-0">
+      <div className="px-4 py-3 border-b border-border bg-bg-elev/40 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-7 h-7 rounded-md bg-accent-sm flex items-center justify-center shrink-0">
             <Code2 className="w-3.5 h-3.5 text-accent" />
           </div>
           <div className="leading-tight min-w-0">
             <div className="text-sm font-semibold truncate">Output Prompt</div>
-            <div className="text-[10px] text-text-dim mono uppercase tracking-widest">
+            <div className="text-xs text-text-mut">
               {mode === 'banner'
                 ? 'JSON Banner'
                 : mode === 'thumbnail'
@@ -165,7 +165,7 @@ export default function PromptPanel({
             <HistoryPanel onRestore={onRestoreHistory} onClose={() => setShowHistory(false)} />
           </div>
         ) : !hasGenerated ? (
-          <EmptyTerminal mode={mode} />
+          <EmptyPrompt>Isi form dulu, lalu klik Generate Prompt.</EmptyPrompt>
         ) : (
           <pre className="codeblock flex-1 overflow-auto m-3 mb-2 !p-3 text-[11px]">
             {renderText}
@@ -177,13 +177,11 @@ export default function PromptPanel({
       {/* Footer actions */}
       {!showHistory && (
         <div className="px-3 py-3 border-t border-border bg-bg-elev/40 flex items-center justify-between gap-3 shrink-0">
-          <div className="text-[10px] mono text-text-dim uppercase tracking-widest">
-            {hasGenerated
-              ? `${charCount.toLocaleString()} chars · ${lineCount} lines${streaming ? ' · streaming...' : ''}`
-              : 'idle — klik Generate'}
+          <div className="text-xs text-text-mut">
+            {hasGenerated && `${charCount.toLocaleString('id-ID')} karakter · ${lineCount} baris`}
           </div>
           <button onClick={handleGenerate} className="btn-primary !py-2 !px-3 text-xs" disabled={streaming}>
-            <Sparkles className="w-3.5 h-3.5" /> {streaming ? 'Generating...' : hasGenerated ? 'Regenerate' : 'Generate'}
+            <Sparkles className="w-3.5 h-3.5" /> {streaming ? 'Menyusun…' : hasGenerated ? 'Generate Ulang' : 'Generate Prompt'}
           </button>
         </div>
       )}
@@ -204,38 +202,14 @@ function SectionTab({ active, onClick, label }) {
   );
 }
 
-function EmptyTerminal({ mode }) {
-  const MODE_LINE = {
-    banner:      '$ naikmarketing build --mode=banner',
-    thumbnail:   '$ naikmarketing build --mode=youtube',
-    typography:  '$ naikmarketing build --mode=ads',
-    copywriting: '$ naikmarketing build --mode=copy',
-    facecard:    '$ naikmarketing build --mode=facecard',
-    menufb:      '$ naikmarketing build --mode=menufb',
-    gridfeed:    '$ naikmarketing build --mode=gridfeed',
-    logoaffiliate:       '$ naikmarketing build --mode=logo',
-    tryonaffiliate:      '$ naikmarketing build --mode=tryon',
-    reviewaffiliate:     '$ naikmarketing build --mode=review',
-    storyboardaffiliate: '$ naikmarketing build --mode=storyboard',
-  };
+export function EmptyPrompt({ children }) {
   return (
-    <div className="codeblock flex-1 m-3 mb-2 !p-4 flex flex-col text-xs font-mono leading-relaxed">
-      <div className="text-accent flex items-center gap-2 mb-3">
-        <Terminal className="w-3.5 h-3.5" />
-        <span className="text-text-dim uppercase tracking-widest text-[10px]">prompt terminal · idle</span>
+    <div className="flex-1 flex flex-col items-center justify-center gap-1.5 p-6 text-center">
+      <div className="mb-1.5 w-11 h-11 rounded-full bg-accent-sm flex items-center justify-center">
+        <Code2 className="w-5 h-5 text-accent" />
       </div>
-      {/* Konsep memakai terminal ringkas, jadi status per-baris yang dulu
-          (form input / template / output) diringkas jadi satu baris. */}
-      <div className="text-text-mut">{MODE_LINE[mode] || '$ naikmarketing build'}</div>
-      <div className="text-text-dim mt-2">
-        ▸ form <span className="text-accent">connected</span> · template{' '}
-        <span className="text-accent">ready</span>
-      </div>
-      <div className="text-text-dim mt-1 flex items-center gap-1">
-        <span className="text-accent">›</span> klik <span className="text-text">Generate</span> untuk build prompt
-        <span className="ml-1 inline-block w-2 h-3.5 bg-accent animate-pulse" />
-      </div>
-      <div className="flex-1" />
+      <p className="text-sm font-semibold text-text">Prompt belum dibuat</p>
+      <p className="text-xs text-text-mut">{children}</p>
     </div>
   );
 }

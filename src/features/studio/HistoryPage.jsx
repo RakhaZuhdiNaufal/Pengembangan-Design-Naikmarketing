@@ -11,7 +11,7 @@ import { LABEL_OF } from "./data/services.js";
 
 export default function HistoryPage() {
   const { onRestore } = useOutletContext();
-  const { remove, clear } = useHistory();
+  const { remove, clear, deleting } = useHistory();
   const [filter, setFilter] = useState({ page: 1, service: "", search: "" });
   const search = useDeferredValue(filter.search);
   const query = useQuery({
@@ -25,7 +25,7 @@ export default function HistoryPage() {
     <Page
       title="Riwayat prompt"
       desc="Tersimpan di akunmu, jadi bisa dibuka dari perangkat mana pun."
-      actions={<ConfirmButton onConfirm={clear} confirmLabel="Yakin hapus semua?">Hapus semua</ConfirmButton>}
+      actions={<ConfirmButton onConfirm={clear} disabled={deleting} confirmLabel="Yakin hapus semua?">Hapus semua</ConfirmButton>}
     >
       <div className="flex flex-wrap gap-3 mb-5">
         <input type="search" aria-label="Cari riwayat" placeholder="Cari judul" className="input !w-60" value={filter.search} onChange={(e) => setFilter({ ...filter, page: 1, search: e.target.value })} />
@@ -46,7 +46,7 @@ export default function HistoryPage() {
                   </div>
                   <button type="button" onClick={() => onRestore(e)} className="btn-primary !py-1.5 !px-3 text-xs">Pulihkan</button>
                   <CopyButton getText={() => e.prompt} label="Salin" />
-                  <ConfirmButton onConfirm={() => remove(e.id)} aria-label={`Hapus ${e.label}`}>Hapus</ConfirmButton>
+                  <ConfirmButton onConfirm={() => remove(e.id)} disabled={deleting} aria-label={`Hapus ${e.label}`}>Hapus</ConfirmButton>
                 </li>
               ))}
             </ul>

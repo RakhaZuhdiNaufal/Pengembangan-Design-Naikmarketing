@@ -1,8 +1,9 @@
 import { Trash2, Clock } from 'lucide-react';
+import { QueryView } from '../../components/feedback.jsx';
 import { useHistory } from '../../hooks/useHistory.js';
 
 export default function HistoryPanel({ onRestore, onClose }) {
-  const { entries, remove, clear } = useHistory();
+  const { query, entries, remove, clear, deleting } = useHistory();
 
   return (
     <div className="surface-elev p-4 max-h-[60vh] flex flex-col">
@@ -12,15 +13,18 @@ export default function HistoryPanel({ onRestore, onClose }) {
           <span className="chip">{entries.length}</span>
         </div>
         {entries.length > 0 && (
-          <button onClick={clear} className="text-[10px] text-text-mut hover:text-red-400 uppercase tracking-wider">
+          <button onClick={clear} disabled={deleting} className="disabled:opacity-50 text-[10px] text-text-mut hover:text-red-400 uppercase tracking-wider">
             Hapus Semua
           </button>
         )}
       </div>
 
-      {entries.length === 0 ? (
-        <div className="text-center text-xs text-text-dim py-10">Belum ada prompt yang di-generate.</div>
-      ) : (
+      <QueryView
+        query={query}
+        isEmpty={() => entries.length === 0}
+        empty={<div className="text-center text-xs text-text-dim py-10">Belum ada prompt yang di-generate.</div>}
+      >
+        {() => (
         <ul className="flex-1 overflow-y-auto divide-y divide-border">
           {entries.map((e) => (
             <li key={e.id} className="py-2.5 flex items-start justify-between gap-3 group">
@@ -41,6 +45,7 @@ export default function HistoryPanel({ onRestore, onClose }) {
               </button>
               <button
                 onClick={() => remove(e.id)}
+                disabled={deleting}
                 className="text-text-dim hover:text-red-400 opacity-0 group-hover:opacity-100 transition"
                 title="Hapus"
               >
@@ -49,7 +54,8 @@ export default function HistoryPanel({ onRestore, onClose }) {
             </li>
           ))}
         </ul>
-      )}
+        )}
+      </QueryView>
     </div>
   );
 }

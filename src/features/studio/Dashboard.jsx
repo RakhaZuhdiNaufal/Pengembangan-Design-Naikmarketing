@@ -11,6 +11,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { getGenerations } from "../../api/studio.js";
+import { QueryView } from "../../components/feedback.jsx";
 import { useHistory } from "../../hooks/useHistory.js";
 import { usePlanAccess } from "../../hooks/usePlanAccess.js";
 import { useQuota } from "../../hooks/useQuota.js";
@@ -93,30 +94,35 @@ function ModeGrid({ items, onPick, accessOf }) {
 }
 
 export default function Dashboard({ onPick, onRestore }) {
-  const { entries, total } = useHistory();
-  const { plan, accessOf } = usePlanAccess();
-  const { data: quota } = useQuota();
-  const { data: latest } = useQuery({
+  const { query: history, entries, total } = useHistory();
+  const { plan, accessOf, missing } = usePlanAccess();
+  const usage = useQuota();
+  const quota = usage.data;
+  const latestQuery = useQuery({
     queryKey: ["generations", "latest"],
     queryFn: () => getGenerations({ page: 1, limit: 4, sort: "-created_at", status: "succeeded" }),
   });
 
+  const latest = latestQuery.data;
+  const failed = [missing, usage, latestQuery].find((q) => q?.isError);
   const terbaru = entries.slice(0, 5);
 
   return (
-    <div className="max-w-5xl">
+    <div>
       {/* Sapaan dihapus atas permintaan: carousel langsung jadi pembuka. */}
 
       {/* Sorotan mode, langsung di bawah sapaan: pengguna baru melihat
           contoh konkret sebelum daftar angka dan grid yang lebih padat. */}
       <DashboardCarousel onPick={onPick} />
 
+      {failed && <div className="mb-5"><QueryView query={failed} /></div>}
+
       {/* Ringkasan angka */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
         <StatCard to="/app/billing" color="bg-[#d9f3a3]" label="Plan aktif" value={plan?.name ?? "—"} />
         <StatCard to="/app/gallery" color="bg-[#97d8cf]" label="Sisa gambar" value={quota ? number(quota.images_left) : "—"} unit="Gambar" />
         <StatCard to="/app/billing" color="bg-[#f2b3b8]" label="Sisa token" value={quota ? number(quota.tokens_left) : "—"} />
-        <StatCard to="/app/history" color="bg-[#cdc6f7]" label="Total prompt" value={number(total)} unit="Prompt" />
+        <StatCard to="/app/history" color="bg-[#cdc6f7]" label="Total prompt" value={total == null ? "—" : number(total)} unit="Prompt" />
       </div>
 
       {latest?.items.length > 0 && (
@@ -138,7 +144,7 @@ export default function Dashboard({ onPick, onRestore }) {
           </h2>
         </div>
 
-        {terbaru.length === 0 ? (
+        <QueryView query={history} isEmpty={() => terbaru.length === 0} empty={
           <div className="bg-bg-panel border border-border border-dashed rounded-lg p-6 text-center">
             <p className="text-sm text-text-mut">
               Belum ada prompt yang dibuat.
@@ -147,7 +153,8 @@ export default function Dashboard({ onPick, onRestore }) {
               Mulai dari salah satu mode di bawah.
             </p>
           </div>
-        ) : (
+        }>
+          {() => (
           <div className="bg-bg-panel border border-border rounded-lg divide-y divide-border overflow-hidden">
             {terbaru.map((e) => {
               const Icon = ICON_OF[e.mode] || FileText;
@@ -174,7 +181,8 @@ export default function Dashboard({ onPick, onRestore }) {
               );
             })}
           </div>
-        )}
+          )}
+        </QueryView>
       </div>
 
       {/* Pilih mode */}

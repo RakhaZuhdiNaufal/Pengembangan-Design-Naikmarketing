@@ -20,19 +20,11 @@ const MODE_LABEL = {
 
 export default function StatusBar({ mode }) {
   return (
-    <footer className="h-9 px-4 border-t border-border bg-bg-panel/70 backdrop-blur-md flex items-center justify-between text-[10px] mono uppercase tracking-widest text-text-dim">
+    <footer className="h-9 px-4 border-t border-border bg-bg-panel/70 backdrop-blur-md flex items-center justify-between text-xs text-text-dim">
       <div className="flex items-center gap-3">
-        <span className="flex items-center gap-1.5">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-success opacity-60 animate-ping" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-          </span>
-          Connected
-        </span>
-        <span className="text-text-dim">·</span>
         <span>{MODE_LABEL[mode]}</span>
         <span className="text-text-dim hidden sm:inline">·</span>
-        <span className="hidden sm:inline">{CATEGORIES.length} templates</span>
+        <span className="hidden sm:inline">{CATEGORIES.length} template</span>
       </div>
       <div className="flex items-center gap-3">
         <span className="hidden md:inline">{CONFIG.brandName}</span>

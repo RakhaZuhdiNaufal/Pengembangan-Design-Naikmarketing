@@ -130,7 +130,7 @@ export default function DashboardCarousel({ onPick }) {
               <div
                 /* w-full + induk flex: slide pendek ikut setinggi baris, supaya
                    latar kartu tidak menyembul sebagai pita putih di bawahnya. */
-                className="relative w-full px-6 py-8 sm:px-10 sm:py-10 min-h-[220px] flex flex-col justify-center"
+                className="relative w-full px-6 py-8 sm:px-10 sm:py-10 min-h-[220px] sm:aspect-[18/5] flex flex-col justify-center"
                 style={{
                   background: genap
                     ? "linear-gradient(120deg, var(--accent) 0%, var(--accent-deep, var(--accent-hover)) 100%)"
