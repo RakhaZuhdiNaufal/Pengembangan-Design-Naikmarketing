@@ -2,7 +2,7 @@
 // kontrak 8.3 dan 8.6; tidak ikut ter-bundle kalau VITE_API_MOCK bukan "true".
 import { AxiosError } from "axios";
 import { PLANS, SERVICES, SETTINGS, SAMPLE_IMAGES, seedUsers } from "./fixtures.js";
-import { promptsFor } from "./prompts.js";
+import { promptsFor } from "../../features/studio/prompts/promptsFor.js";
 
 const DB_KEY = "dnm_mock_db_v1";
 const COOKIE_KEY = "dnm_mock_refresh_cookie";
