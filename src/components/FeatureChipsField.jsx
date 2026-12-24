@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X, Plus } from 'lucide-react';
 
-export default function FeatureChipsField({ label, value = [], onChange, hint, placeholder = 'Ketik fitur lalu Enter atau koma' }) {
+export default function FeatureChipsField({ label, value = [], onChange, placeholder = 'Ketik fitur lalu Enter atau koma' }) {
   const [draft, setDraft] = useState('');
 
   const add = (raw) => {
@@ -56,7 +56,6 @@ export default function FeatureChipsField({ label, value = [], onChange, hint, p
           </button>
         )}
       </div>
-      {hint && <p className="text-[11px] text-text-dim">{hint}</p>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 
-export default function CheckboxGroupField({ label, values = [], onChange, options, hint, max, tag, columns = 2 }) {
+export default function CheckboxGroupField({ label, values = [], onChange, options, max, tag, columns = 2 }) {
   const set = new Set(values);
   const toggle = (v) => {
     const next = new Set(set);
@@ -68,7 +68,6 @@ export default function CheckboxGroupField({ label, values = [], onChange, optio
           );
         })}
       </div>
-      {hint && <p className="text-[11px] text-text-dim">{hint}</p>}
     </div>
   );
 }

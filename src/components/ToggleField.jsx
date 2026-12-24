@@ -1,4 +1,4 @@
-export default function ToggleField({ label, value, onChange, hint, tag }) {
+export default function ToggleField({ label, value, onChange, tag }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex-1 min-w-0">
@@ -8,7 +8,6 @@ export default function ToggleField({ label, value, onChange, hint, tag }) {
             {tag && <span className="text-[9px] uppercase tracking-widest px-1.5 py-0.5 rounded bg-accent-sm text-accent">{tag}</span>}
           </label>
         )}
-        {hint && <p className="text-[11px] text-text-dim mt-0.5">{hint}</p>}
       </div>
       <button
         type="button"

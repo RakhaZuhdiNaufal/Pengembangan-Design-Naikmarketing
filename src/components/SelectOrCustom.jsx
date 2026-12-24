@@ -3,7 +3,7 @@ import { Edit3, Eye } from 'lucide-react';
 
 // Select + custom
 export default function SelectOrCustom({
-  label, value, onChange, options, hint, required,
+  label, value, onChange, options, required,
   showReference = false, onShowReference,
 }) {
   const isInOptions = (v) =>
@@ -65,7 +65,6 @@ export default function SelectOrCustom({
           })}
         </select>
       )}
-      {hint && <p className="text-[11px] text-text-dim">{hint}</p>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-export default function TextField({ label, value, onChange, placeholder, required, counter, hint }) {
+export default function TextField({ label, value, onChange, placeholder, required, counter }) {
   const words = (value || '').trim().split(/\s+/).filter(Boolean).length;
   const chars = (value || '').length;
 
@@ -24,7 +24,6 @@ export default function TextField({ label, value, onChange, placeholder, require
         required={required}
         className="input"
       />
-      {hint && <p className="text-[11px] text-text-dim">{hint}</p>}
     </div>
   );
 }

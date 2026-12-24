@@ -7,7 +7,7 @@ const PICKER_W = 220;
 const PICKER_H = 290;
 const MARGIN = 8;
 
-export default function ColorField({ label, value, onChange, hint }) {
+export default function ColorField({ label, value, onChange }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const btnRef = useRef(null);
@@ -57,7 +57,6 @@ export default function ColorField({ label, value, onChange, hint }) {
         <span className="w-6 h-6 rounded border border-border shrink-0" style={{ background: color }} />
         <span className="text-xs mono text-text-mut">{color}</span>
       </button>
-      {hint && <p className="text-[11px] text-text-dim">{hint}</p>}
       {open && createPortal(
         <div
           ref={popRef}

@@ -1,6 +1,6 @@
 import { Eye } from 'lucide-react';
 
-export default function SelectField({ label, value, onChange, options, hint, showReference, onShowReference, tag }) {
+export default function SelectField({ label, value, onChange, options, showReference, onShowReference, tag }) {
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
@@ -27,7 +27,6 @@ export default function SelectField({ label, value, onChange, options, hint, sho
           return <option key={String(v)} value={v}>{l}</option>;
         })}
       </select>
-      {hint && <p className="text-[11px] text-text-dim">{hint}</p>}
     </div>
   );
 }

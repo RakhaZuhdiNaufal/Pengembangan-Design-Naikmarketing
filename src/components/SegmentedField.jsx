@@ -1,4 +1,4 @@
-export default function SegmentedField({ label, value, onChange, options, hint, tag }) {
+export default function SegmentedField({ label, value, onChange, options, tag }) {
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
@@ -29,7 +29,6 @@ export default function SegmentedField({ label, value, onChange, options, hint, 
           );
         })}
       </div>
-      {hint && <p className="text-[11px] text-text-dim">{hint}</p>}
     </div>
   );
 }
