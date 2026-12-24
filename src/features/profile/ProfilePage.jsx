@@ -6,7 +6,7 @@ import { getSessions, updateName, updatePassword, uploadAvatar } from "../../api
 import { logout } from "../../api/auth.js";
 import { queryClient } from "../../api/queryClient.js";
 import ConfirmButton from "../../components/ConfirmButton.jsx";
-import { Card, ErrorText, Loading, Page, QueryView } from "../../components/feedback.jsx";
+import { Card, ErrorText, Page, QueryView } from "../../components/feedback.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
 import { dateTime } from "../../lib/format.js";
 import { useUiStore } from "../../stores/uiStore.js";
@@ -123,18 +123,18 @@ function Sessions() {
 }
 
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { query } = useAuth();
   return (
     <Page title="Profil & keamanan">
-      {user ? (
+      <QueryView query={query}>
+        {(user) => (
         <div className="grid gap-5 md:grid-cols-2 items-start">
           <Identity user={user} />
           <Password />
           <Sessions />
         </div>
-      ) : (
-        <Loading />
-      )}
+        )}
+      </QueryView>
     </Page>
   );
 }
