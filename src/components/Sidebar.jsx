@@ -1,4 +1,4 @@
-﻿import { NavLink } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
   Wand2,
   ImagePlus,
@@ -115,9 +115,9 @@ export default function Sidebar({
 
       {divider}
 
-      <button type="button" onClick={onOpenDemo} className={getBtnClass(false)} title="Randomize Demo">
+      <button type="button" onClick={onOpenDemo} className={getBtnClass(false)} title="Isi contoh">
         <Wand2 className="w-[22px] h-[22px] shrink-0" />
-        {!collapsed && <span className="text-[14px] truncate">Randomize Demo</span>}
+        {!collapsed && <span className="text-[14px] truncate">Isi contoh</span>}
       </button>
 
       {CONFIG.showResellerTier && CONFIG.resellerPaymentUrl && (

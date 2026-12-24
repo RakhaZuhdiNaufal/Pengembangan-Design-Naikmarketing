@@ -4,7 +4,7 @@ import { CONFIG } from '../config.js';
 
 const QUICK_STEPS = [
   { icon: Sparkles, title: 'Pilih Mode',         desc: 'Klik salah satu dari 5 generator di sidebar kiri: Banner, Youtube, Ads, Copy Writing, atau Face Card.' },
-  { icon: PlayCircle, title: 'Isi Form / Pakai Demo', desc: 'Klik Randomize Demo untuk auto-isi dari 48 template industri, atau isi manual semua field.' },
+  { icon: PlayCircle, title: 'Isi form', desc: 'Klik Isi contoh untuk mengisi otomatis dari 48 template industri, atau isi sendiri semua kolomnya.' },
   { icon: Copy,      title: 'Generate & Copy',    desc: 'Klik tombol Generate di panel kanan untuk build prompt, lalu klik Copy.' },
   { icon: Send,      title: 'Paste ke ChatGPT',   desc: 'Buka ChatGPT, klik ikon + → Buat gambar → paste prompt, upload foto kalau perlu. Hasil keluar dalam hitungan detik.' },
 ];

@@ -41,14 +41,15 @@ export default function SectionTabs({ children }) {
   const posOfSection = sections.map((s) => all.indexOf(s));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="form-steps flex flex-col gap-4">
       <div
         role="tablist"
         aria-label="Bagian form"
-        className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-bg-elev border border-border w-fit max-w-full"
+        className="grid gap-1"
+        style={{ gridTemplateColumns: `repeat(${sections.length > 5 ? 4 : sections.length}, minmax(0, 1fr))` }}
       >
         {sections.map((s, i) => {
-          const { num, title, tabLabel, icon: Icon } = s.props;
+          const { title, tabLabel, icon: Icon } = s.props;
           const isActive = i === idx;
           return (
             <button
@@ -56,19 +57,15 @@ export default function SectionTabs({ children }) {
               type="button"
               role="tab"
               aria-selected={isActive}
-              tabIndex={isActive ? 0 : -1}
               onClick={() => setActive(i)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-colors ${
+              className={`flex flex-col items-center gap-1.5 px-1 py-2 rounded-lg text-[11px] leading-tight font-medium text-center transition-colors ${
                 isActive
-                  ? 'bg-accent text-accent-on'
-                  : 'text-text-mut hover:text-text'
+                  ? 'bg-accent-sm text-accent'
+                  : 'text-text-mut hover:text-text hover:bg-bg-elev'
               }`}
             >
-              {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
-              <span className="whitespace-nowrap">
-                {num ? `${num}. ` : ''}
-                {tabLabel || title}
-              </span>
+              {Icon && <Icon className="w-[18px] h-[18px] shrink-0" />}
+              {tabLabel || title}
             </button>
           );
         })}
