@@ -48,13 +48,13 @@ export default function MockupPreview({ mode, state, large = false }) {
     secondary = state.secondaryColor || '#ffffff';
   }
 
-  // Tinggi maksimal
-  const CONTAINER_MAX_H = large ? 'min(62vh, 600px)' : '240px';
+  // Tinggi maksimal. large: setinggi ruang yang tersisa (cqh = tinggi panggungnya).
+  const CONTAINER_MAX_H = large ? '100cqh' : '240px';
   // Lebar maksimal
   const computedMaxWidth  = large || h >= w ? `min(100%, calc(${CONTAINER_MAX_H} * ${w / h}))` : '100%';
 
   return (
-    <div className="surface p-3 flex flex-col gap-2">
+    <div className={large ? "flex-1 min-h-0 p-5 flex flex-col gap-3" : "surface p-3 flex flex-col gap-2"}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-text-mut">
           <LayoutGrid className="w-3.5 h-3.5 text-accent" />
@@ -63,6 +63,7 @@ export default function MockupPreview({ mode, state, large = false }) {
         <span className="text-[10px] mono text-text-dim uppercase tracking-widest">{w}:{h}</span>
       </div>
       {/* Rasio container */}
+      <div className={large ? "flex-1 min-h-0 flex items-center [container-type:size]" : ""}>
       <div
         className="rounded-lg flex items-center justify-center mx-auto w-full overflow-hidden border border-border"
         style={{
@@ -83,6 +84,7 @@ export default function MockupPreview({ mode, state, large = false }) {
           {isReview && renderReviewBanner(targetW, targetH, state)}
           {isCarousel && renderCarouselCover(targetW, targetH, state)}
         </svg>
+      </div>
       </div>
 
       {/* Baris meta mengalir ("Minimal Clean · 1 Gambar · Center"),

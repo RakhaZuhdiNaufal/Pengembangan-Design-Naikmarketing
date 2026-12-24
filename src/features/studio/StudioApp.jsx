@@ -4,6 +4,7 @@ import {
   useMemo,
   useDeferredValue,
   useEffect,
+  useRef,
   Suspense,
 } from "react";
 import {
@@ -96,6 +97,43 @@ const PANEL_TABS = [
   { id: "form", label: "Isi form", icon: FileText, mark: Pencil, tone: "fill-indigo-400 text-indigo-700" },
   { id: "generate", label: "Generate AI", icon: Image, mark: Sparkles, tone: "fill-amber-400 text-amber-600" },
 ];
+
+const PANEL_WIDTH_KEY = "dnm_panel_width_v1";
+
+// Pembatas panel dan pratinjau: digeser, tombol panah, atau klik dua kali untuk
+// kembali ke lebar bawaan. Panel yang diatur adalah elemen tepat sebelumnya.
+function PanelResizer({ width, onResize }) {
+  const grab = useRef(0);
+  const resize = (handle, px) =>
+    onResize(Math.round(Math.max(320, Math.min(px, handle.parentElement.clientWidth * 0.6))));
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Atur lebar panel"
+      aria-valuenow={width ?? 420}
+      tabIndex={0}
+      title="Geser untuk mengatur lebar. Klik dua kali untuk mengembalikan."
+      onPointerDown={(e) => {
+        grab.current = e.clientX - e.currentTarget.previousElementSibling.offsetWidth;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) resize(e.currentTarget, e.clientX - grab.current);
+      }}
+      onKeyDown={(e) => {
+        const step = { ArrowLeft: -20, ArrowRight: 20 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        resize(e.currentTarget, e.currentTarget.previousElementSibling.offsetWidth + step);
+      }}
+      onDoubleClick={() => onResize(null)}
+      className="group relative z-10 hidden lg:flex w-6 -mr-1 shrink-0 cursor-col-resize touch-none select-none items-center justify-center"
+    >
+      <span className="h-12 w-1.5 rounded-full bg-border group-hover:bg-text-dim group-active:bg-text-dim transition-colors" />
+    </div>
+  );
+}
 
 function modeReducer(state, action) {
   switch (action.type) {
@@ -214,6 +252,21 @@ function Studio({ mode, inStudio, navigate }) {
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [panelTab, setPanelTab] = useState("form");
+  // Lebar panel pilihan user; null berarti lebar bawaan.
+  const [panelWidth, setPanelWidth] = useState(() => {
+    try {
+      return Number(localStorage.getItem(PANEL_WIDTH_KEY)) || null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(PANEL_WIDTH_KEY, panelWidth ?? "");
+    } catch {
+      /* penyimpanan diblokir: lebarnya hanya tidak diingat */
+    }
+  }, [panelWidth]);
   useEffect(() => {
     try {
       localStorage.setItem("dnm_sidebar_v1", railOpen ? "open" : "closed");
@@ -768,7 +821,7 @@ function Studio({ mode, inStudio, navigate }) {
           ) : (
           <div className="flex-1 flex min-h-0 bg-bg">
             {/* Di desktop: sidebar mengambang dengan dua tab. Di HP: satu halaman. */}
-            <main className="studio-panel flex-1 min-w-0 overflow-y-auto p-5 lg:pb-0 lg:flex-none lg:flex lg:flex-col lg:w-[360px] xl:w-[420px] lg:my-5 lg:ml-7 lg:rounded-xl lg:border lg:border-border lg:bg-bg-panel transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
+            <main style={isDesktop && panelWidth ? { width: panelWidth } : undefined} className="studio-panel flex-1 min-w-0 lg:min-w-[320px] lg:max-w-[60%] overflow-y-auto p-5 lg:pb-0 lg:flex-none lg:flex lg:flex-col lg:w-[360px] xl:w-[420px] lg:my-5 lg:ml-7 lg:rounded-xl lg:border lg:border-border lg:bg-bg-panel transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
               <div className="hidden lg:grid grid-cols-2 gap-1 mb-4 shrink-0 rounded-xl bg-bg-deep p-1">
                 {PANEL_TABS.map(({ id, label, icon: Icon, mark: Mark, tone }) => (
                   <button
@@ -893,17 +946,20 @@ function Studio({ mode, inStudio, navigate }) {
               </div>
             </main>
 
+            <PanelResizer width={panelWidth} onResize={setPanelWidth} />
+
             {/* Kolom preview */}
-            <aside className="hidden lg:flex flex-1 min-w-0 flex-col overflow-y-auto lg:ml-5 border-l border-border bg-bg-deep transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
+            <aside className="hidden lg:flex flex-1 min-w-0 flex-col overflow-y-auto border-l border-border bg-bg-panel transition-colors duration-300 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']">
               {isDesktop && activeId && (
-                <div className="p-6 border-b border-border shrink-0 bg-bg-panel space-y-4">
+                <div className="p-6 border-b border-border shrink-0 space-y-4">
                   <h2 className="text-sm font-semibold text-text">Hasil generate</h2>
                   <GenerationResult id={activeId} service={mode} large />
                 </div>
               )}
-              {showMockup && (
-                <div className="p-6 my-auto shrink-0">
-                  <MockupPreview mode={mode} state={activeState} large={!activeId} />
+              {showMockup && !activeId && <MockupPreview large mode={mode} state={activeState} />}
+              {showMockup && activeId && (
+                <div className="p-6 shrink-0">
+                  <MockupPreview mode={mode} state={activeState} />
                 </div>
               )}
               {!showMockup && !activeId && (
