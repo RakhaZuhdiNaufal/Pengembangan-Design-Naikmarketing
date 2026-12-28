@@ -1,6 +1,7 @@
 // Plan dan kuota per user. Siklusnya: aktif → tenggang 3 hari → kembali ke Free (spesifikasi 4.4).
 import { prisma } from "../lib/prisma.js";
 import { HttpError } from "../lib/errors.js";
+import { notify } from "./notifications.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const GRACE_MS = 3 * DAY;
@@ -54,7 +55,10 @@ export async function currentSubscription(userId) {
     await lockUser(tx, userId);
     const fresh = await find(tx, userId);
     if (fresh && graceEnd(fresh) > new Date()) return fresh;
-    if (fresh && !isFree(fresh)) return dropToFree(tx, fresh, "Masa tenggang habis");
+    if (fresh && !isFree(fresh)) {
+      await notify(tx, userId, "subscription", "Plan berakhir", `Masa aktif Plan ${fresh.plan.name} sudah habis. Akunmu kembali ke Free.`);
+      return dropToFree(tx, fresh, "Masa tenggang habis");
+    }
     return grantPlan(tx, userId, await tx.plan.findUniqueOrThrow({ where: { slug: FREE } }));
   });
 }

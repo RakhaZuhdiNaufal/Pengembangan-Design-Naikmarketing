@@ -1,3 +1,5 @@
+import path from "node:path";
+
 // Semua konfigurasi dibaca dari environment (.env). Lihat .env.example.
 const env = process.env;
 const bool = (v, d = false) => (v === undefined || v === "" ? d : ["1", "true", "yes"].includes(String(v).toLowerCase()));
@@ -21,6 +23,7 @@ export const config = {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean),
+  uploadDir: path.resolve(env.UPLOAD_DIR || "uploads"),
   tokenTtlDays: num(env.TOKEN_TTL_DAYS, 30),
   trustProxy: trustProxy(env.TRUST_PROXY),
 

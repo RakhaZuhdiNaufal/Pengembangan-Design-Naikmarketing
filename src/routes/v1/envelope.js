@@ -23,11 +23,11 @@ export const paging = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
-// Daftar per halaman, terbaru dulu.
-export async function listPage(res, { page, limit }, model, args, serialize) {
+// Daftar per halaman, terbaru dulu. `extra` ditambahkan ke meta.
+export async function listPage(res, { page, limit }, model, args, serialize, extra = {}) {
   const [total, rows] = await Promise.all([
     model.count({ where: args.where }),
     model.findMany({ orderBy: [{ createdAt: "desc" }, { id: "desc" }], ...args, skip: (page - 1) * limit, take: limit }),
   ]);
-  res.json({ data: rows.map(serialize), meta: { page, limit, total, total_pages: Math.ceil(total / limit) } });
+  res.json({ data: rows.map(serialize), meta: { page, limit, total, total_pages: Math.ceil(total / limit), ...extra } });
 }

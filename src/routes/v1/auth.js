@@ -5,6 +5,7 @@ import { ah, badRequest, HttpError } from "../../lib/errors.js";
 import { parse, s } from "../../lib/validate.js";
 import { limiter } from "../../middleware/rateLimit.js";
 import { requireSession } from "../../middleware/auth.js";
+import { avatarUrl } from "../../services/avatars.js";
 import { sendOtp, verifyOtp } from "../../services/emailVerification.js";
 import { changePassword, checkLogin, hashPassword, requestPasswordReset, resetPassword } from "../../services/passwords.js";
 import { clearRefreshCookie, openSession, rotateSession } from "../../services/sessions.js";
@@ -22,14 +23,14 @@ const passwordSchema = z
 const resetSchema = z.object({ token: z.string().trim().regex(/^[a-f0-9]{64}$/, "Link reset tidak valid."), password: s.password });
 const emailSchema = z.object({ email: s.email });
 
-async function account(user) {
+export async function account(user) {
   const sub = await currentSubscription(user.id);
   return {
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
-    avatar_url: null, // upload avatar belum ada
+    avatar_url: avatarUrl(user),
     email_verified_at: user.emailVerifiedAt,
     plan: { slug: sub.plan.slug, current_period_end: sub.periodEnd },
     quota: await quotaOf(sub),

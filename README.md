@@ -150,12 +150,17 @@ API lama di atas tetap berjalan untuk panel admin.
 | `/public/settings`, `/public/plans` | publik |
 | `/auth/register`, `verify-email`, `resend-verification`, `login`, `refresh`, `forgot-password`, `reset-password` | publik |
 | `/auth/logout`, `/auth/logout-all`, `/auth/me`, `/me`, `/me/password`, `/me/sessions` | akun dan sesi |
+| POST `/me/avatar` | foto profil: multipart, field `file`, JPG/PNG/WebP maks 2 MB |
+| `/notifications`, PATCH `/notifications/:id/read`, `/notifications/read-all` | notifikasi; jumlah belum dibaca ada di `meta.unread` |
 | `/services`, `/prompt-histories`, `/prompt-histories/import` | layanan dan riwayat prompt |
 | `/usage/summary`, `/usage/history`, `/usage/estimate` | kuota |
 | `/billing/subscription`, `checkout`, `orders`, `orders/:code/cancel` | plan dan pembayaran |
 | `/billing/invoices`, `/:id`, `/:id/pdf` | invoice dan unduhan PDF |
 
-Belum tersedia: `POST /generations`, `/uploads`, dan `/me/avatar` membalas 501; `GET /generations` dan `/notifications` masih kosong.
+Notifikasi dibuat saat pembayaran plan lunas, dikembalikan, atau masa plan habis.
+Foto profil disimpan di `UPLOAD_DIR` (default `uploads/`) dan dibuka lewat `APP_URL/uploads/avatars/...`. Di production, `APP_URL` harus alamat publik API dan foldernya tidak boleh terhapus saat deploy.
+
+Belum tersedia: `POST /generations` dan `/uploads` membalas 501; `GET /generations` masih kosong.
 
 ## Struktur
 
@@ -177,6 +182,6 @@ test/v1.test.js        tes alur end-to-end /api/v1
 ## Belum dikerjakan
 
 - Pencairan saldo affiliate (payout).
-- `/api/v1`: generate gambar, upload foto/avatar, notifikasi.
+- `/api/v1`: generate gambar dan upload foto produk.
 - Panel admin untuk plan, order plan, dan kuota user; voucher dan komisi affiliate untuk pembelian plan.
 - Halaman frontend: daftar, input kode OTP, checkout, status pembayaran, akun, lupa/reset password (tim frontend).

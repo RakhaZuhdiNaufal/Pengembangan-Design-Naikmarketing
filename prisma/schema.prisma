@@ -51,20 +51,22 @@ model User {
   referredById      Int?       @map("referred_by_affiliate_id")
   lastLoginAt       DateTime?  @map("last_login_at")
   historyImportedAt DateTime?  @map("history_imported_at")
+  avatarFile        String?    @map("avatar_file") @db.VarChar(60)
   createdAt         DateTime   @default(now()) @map("created_at")
   updatedAt         DateTime   @updatedAt @map("updated_at")
 
-  referredBy   Affiliate?          @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
-  affiliate    Affiliate?          @relation("AffiliateOwner")
-  tokens       AccessToken[]
-  resetTokens  PasswordReset[]
-  emailCodes   EmailVerification[]
-  orders       Order[]
-  histories    PromptHistory[]
-  sessions     Session[]
-  subscription Subscription?
-  usage        UsageLedger[]
-  planOrders   PlanOrder[]
+  referredBy    Affiliate?          @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  affiliate     Affiliate?          @relation("AffiliateOwner")
+  tokens        AccessToken[]
+  resetTokens   PasswordReset[]
+  emailCodes    EmailVerification[]
+  orders        Order[]
+  histories     PromptHistory[]
+  sessions      Session[]
+  subscription  Subscription?
+  usage         UsageLedger[]
+  planOrders    PlanOrder[]
+  notifications Notification[]
 
   @@map("users")
 }
@@ -355,6 +357,21 @@ model UsageLedger {
 
   @@index([userId, createdAt])
   @@map("usage_ledger")
+}
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  type      String    @db.VarChar(30)
+  title     String    @db.VarChar(100)
+  body      String    @db.VarChar(255)
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
 }
 
 model PlanOrder {

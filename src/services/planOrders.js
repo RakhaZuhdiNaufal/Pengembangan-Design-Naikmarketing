@@ -3,6 +3,7 @@ import { HttpError, notFound } from "../lib/errors.js";
 import { cancelTransaction, createSnapTransaction, getTransactionStatus, mapStatus } from "../lib/midtrans.js";
 import { mails } from "../lib/mailer.js";
 import { config } from "../config.js";
+import { notify } from "./notifications.js";
 import { newOrderCode } from "./orders.js";
 import { dropToFree, grantPlan, lockUser } from "./subscriptions.js";
 
@@ -58,6 +59,7 @@ async function settle(order, extra) {
     await tx.invoice.create({
       data: { planOrderId: row.id, buyerName: row.user.name, buyerEmail: row.user.email, issuedAt: row.paidAt },
     });
+    await notify(tx, row.userId, "payment", "Pembayaran diterima", `Plan ${row.planName} sudah aktif.`);
     return row;
   });
   if (paid) mails.paid(paid.user, paid, { name: `Plan ${paid.planName}` });
@@ -70,6 +72,7 @@ async function refund(order) {
     if (!count) return;
     const sub = await tx.subscription.findUnique({ where: { userId: order.userId }, include: { plan: true } });
     if (sub?.planOrderId === order.id) await dropToFree(tx, sub, "Pembayaran dikembalikan");
+    await notify(tx, order.userId, "payment", "Pembayaran dikembalikan", `Pembayaran Plan ${order.planName} sudah dikembalikan.`);
   });
 }
 

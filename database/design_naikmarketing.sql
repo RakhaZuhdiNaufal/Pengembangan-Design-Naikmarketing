@@ -401,6 +401,26 @@ ALTER TABLE `plan_orders` ADD CONSTRAINT `plan_orders_plan_id_fkey` FOREIGN KEY 
 ALTER TABLE `invoices` ADD CONSTRAINT `invoices_plan_order_id_fkey` FOREIGN KEY (`plan_order_id`) REFERENCES `plan_orders`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 
+-- AlterTable
+ALTER TABLE `users` ADD COLUMN `avatar_file` VARCHAR(60) NULL;
+
+-- CreateTable
+CREATE TABLE `notifications` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `user_id` INTEGER NOT NULL,
+    `type` VARCHAR(30) NOT NULL,
+    `title` VARCHAR(100) NOT NULL,
+    `body` VARCHAR(255) NOT NULL,
+    `read_at` DATETIME(3) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    INDEX `notifications_user_id_created_at_idx`(`user_id`, `created_at`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- AddForeignKey
+ALTER TABLE `notifications` ADD CONSTRAINT `notifications_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
 -- Data awal plan. Angka dari spesifikasi 4.3 (sama dengan mode demo frontend).
 INSERT INTO `plans` (`slug`, `name`, `description`, `badge`, `price`, `billing_period`, `image_quota`, `token_quota`, `daily_image_limit`, `max_images_per_request`, `max_output_tokens`, `allowed_qualities`, `allowed_sizes`, `gallery_retention_days`, `services`) VALUES
   ('free', 'Free', 'Coba studio tanpa biaya.', NULL, 0, 'monthly', 5, 5000, 2, 1, 400, '["low"]', '["1024x1024"]', 7, '["generate","banner","carousel","thumbnail","typography"]'),

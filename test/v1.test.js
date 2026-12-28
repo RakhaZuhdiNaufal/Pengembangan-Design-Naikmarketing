@@ -3,6 +3,9 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || "mysql://root:@localhost:3306/design_naikmarketing_test";
 process.env.MIDTRANS_SERVER_KEY = "SB-Mid-server-TESTKEY";
@@ -10,6 +13,7 @@ process.env.MIDTRANS_CLIENT_KEY = "SB-Mid-client-TESTKEY";
 process.env.MIDTRANS_IS_PRODUCTION = "false";
 process.env.SMTP_HOST = "";
 process.env.NODE_ENV = "test";
+process.env.UPLOAD_DIR = mkdtempSync(path.join(tmpdir(), "dnm-test-"));
 execSync("npx prisma migrate deploy", { env: process.env, stdio: "ignore" });
 
 const { createApp } = await import("../src/app.js");
@@ -57,6 +61,12 @@ function client() {
     assert.equal(json.success, res.status < 400);
     return { status: res.status, ...json };
   };
+  c.upload = async (path, buf, { field = "file", type = "image/png", name = "foto.png" } = {}) => {
+    const form = new FormData();
+    form.append(field, new Blob([buf], { type }), name);
+    const res = await realFetch(`${base}/api/v1${path}`, { method: "POST", headers: c.token ? { Authorization: `Bearer ${c.token}` } : {}, body: form });
+    return { status: res.status, ...(await res.json()) };
+  };
   c.login = async (email, password = "Rahasia123") => {
     const r = await c.call("POST", "/auth/login", { email, password });
     if (r.success) c.token = r.data.access_token;
@@ -97,7 +107,7 @@ async function buy(c, slug, total) {
 
 before(async () => {
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=0");
-  for (const t of ["invoices", "subscriptions", "plan_orders", "usage_ledger", "access_tokens", "sessions", "prompt_histories", "email_verifications", "password_resets", "payment_notifications", "users"]) {
+  for (const t of ["notifications", "invoices", "subscriptions", "plan_orders", "usage_ledger", "access_tokens", "sessions", "prompt_histories", "email_verifications", "password_resets", "payment_notifications", "users"]) {
     await prisma.$executeRawUnsafe(`DELETE FROM \`${t}\``);
   }
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=1");
@@ -107,6 +117,7 @@ before(async () => {
 after(async () => {
   server.close();
   await prisma.$disconnect();
+  rmSync(process.env.UPLOAD_DIR, { recursive: true, force: true });
 });
 
 test("daftar → verifikasi → masuk → plan Free", async () => {
@@ -337,6 +348,70 @@ test("riwayat: simpan, cari, impor sekali, hapus, terpisah per user", async () =
   assert.equal((await c.call("DELETE", `/prompt-histories/${saved.id}`)).status, 200);
   assert.equal((await c.call("DELETE", "/prompt-histories")).status, 200);
   assert.equal((await c.call("GET", "/prompt-histories")).meta.total, 0);
+});
+
+test("notifikasi: dibuat saat lunas, dibaca, dan terpisah per user", async () => {
+  const [c, other] = [await newUser(), await newUser()];
+  assert.deepEqual((await c.call("GET", "/notifications")).meta, { page: 1, limit: 20, total: 0, total_pages: 0, unread: 0 });
+  const order = await buy(c, "starter", 99000);
+  await webhook(paidStatus(order, 99000)); // webhook berulang tidak menggandakan
+  const list = await c.call("GET", "/notifications?page=1&limit=20");
+  assert.deepEqual([list.meta.total, list.meta.unread], [1, 1]);
+  const [n] = list.data;
+  assert.deepEqual([n.type, n.title, n.body, n.read_at], ["payment", "Pembayaran diterima", "Plan Starter sudah aktif.", null]);
+
+  assert.equal((await other.call("GET", "/notifications")).meta.total, 0);
+  assert.equal((await other.call("PATCH", `/notifications/${n.id}/read`)).status, 404);
+  assert.equal((await other.call("PATCH", "/notifications/read-all")).status, 200);
+  assert.equal((await c.call("GET", "/notifications")).meta.unread, 1);
+  assert.equal((await c.call("PATCH", `/notifications/${n.id}/read`)).status, 200);
+  const read = await c.call("GET", "/notifications");
+  assert.equal(read.meta.unread, 0);
+  assert.ok(read.data[0].read_at);
+  assert.equal((await client().call("GET", "/notifications")).status, 401);
+
+  await webhook(paidStatus(order, 99000, "refund"));
+  await buy(c, "pro", 249000);
+  await prisma.subscription.update({ where: { userId: c.id }, data: { periodEnd: new Date(Date.now() - 4 * DAY) } });
+  await Promise.all([c.call("GET", "/auth/me"), c.call("GET", "/auth/me")]);
+  const all = await c.call("GET", "/notifications");
+  assert.deepEqual(all.data.map((x) => x.title), ["Plan berakhir", "Pembayaran diterima", "Pembayaran dikembalikan", "Pembayaran diterima"]);
+  assert.equal(all.meta.unread, 3);
+  assert.equal((await c.call("PATCH", "/notifications/read-all")).status, 200);
+  assert.equal((await c.call("GET", "/notifications")).meta.unread, 0);
+});
+
+test("foto profil: tersimpan, bisa dibuka, diganti, dan file palsu ditolak", async () => {
+  const c = await newUser();
+  const dir = path.join(process.env.UPLOAD_DIR, "avatars");
+  const png = Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(100)]);
+  const jpg = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(100)]);
+  assert.equal((await client().upload("/me/avatar", png)).status, 401);
+  assert.equal((await c.call("GET", "/auth/me")).data.avatar_url, null);
+
+  const first = await c.upload("/me/avatar", png, { name: "../../jahat.html" });
+  assert.equal(first.status, 200);
+  assert.match(first.data.avatar_url, /\/uploads\/avatars\/[a-f0-9]{32}\.png$/);
+  assert.equal((await c.call("GET", "/auth/me")).data.avatar_url, first.data.avatar_url);
+  const open = (url) => realFetch(base + new URL(url).pathname);
+  const file = await open(first.data.avatar_url);
+  assert.deepEqual([file.status, file.headers.get("content-type"), file.headers.get("cross-origin-resource-policy")], [200, "image/png", "cross-origin"]);
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()), png);
+
+  // Ditolak tanpa mengubah foto yang sekarang.
+  const html = await c.upload("/me/avatar", Buffer.from("<script>alert(1)</script>"));
+  assert.deepEqual([html.status, html.error.message], [400, "Foto harus JPG, PNG, atau WebP."]);
+  assert.equal((await c.upload("/me/avatar", Buffer.concat([png, Buffer.alloc(2 * 1024 * 1024)]))).error.code, "PAYLOAD_TOO_LARGE");
+  assert.equal((await c.upload("/me/avatar", png, { field: "lain" })).status, 400);
+  assert.equal((await c.call("POST", "/me/avatar", {})).status, 400);
+  assert.equal((await c.call("GET", "/auth/me")).data.avatar_url, first.data.avatar_url);
+
+  // Dua unggahan bersamaan: hanya foto terakhir yang tersisa di disk.
+  const both = await Promise.all([c.upload("/me/avatar", jpg), c.upload("/me/avatar", jpg)]);
+  assert.deepEqual(both.map((r) => r.status), [200, 200]);
+  const now = (await c.call("GET", "/auth/me")).data.avatar_url;
+  assert.deepEqual(readdirSync(dir), [path.basename(now)]);
+  assert.equal((await open(first.data.avatar_url)).status, 404);
 });
 
 test("format error seragam, CORS dengan cookie, dan fitur yang belum ada", async () => {

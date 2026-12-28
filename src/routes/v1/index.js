@@ -8,11 +8,12 @@ import { getSettings } from "../../services/settings.js";
 import { publicPlan } from "../../services/subscriptions.js";
 import authRoutes from "./auth.js";
 import billingRoutes from "./billing.js";
+import notificationRoutes from "./notifications.js";
 import studioRoutes from "./studio.js";
 
 // Belum dibuat. Dipasang sebelum pemeriksaan JSON karena sebagian berupa upload file.
 export const unavailable = Router();
-unavailable.post(["/generations", "/generations/:id/regenerate", "/uploads", "/me/avatar"], (_req, _res, next) =>
+unavailable.post(["/generations", "/generations/:id/regenerate", "/uploads"], (_req, _res, next) =>
   next(new HttpError(501, "Fitur ini belum tersedia di server.")),
 );
 
@@ -51,11 +52,12 @@ r.get(
 r.use(authRoutes);
 r.use(requireSession);
 
-// Belum ada generate dan notifikasi, jadi daftarnya memang kosong.
-r.get(["/generations", "/notifications"], (_req, res) =>
-  res.json({ data: [], meta: { page: 1, limit: 20, total: 0, total_pages: 0, unread: 0 } }),
+// Belum ada generate, jadi daftarnya memang kosong.
+r.get("/generations", (_req, res) =>
+  res.json({ data: [], meta: { page: 1, limit: 20, total: 0, total_pages: 0 } }),
 );
 r.use(studioRoutes);
 r.use(billingRoutes);
+r.use(notificationRoutes);
 
 export default r;
