@@ -40,13 +40,15 @@ Untuk production, tambahkan domain panel admin ke `CORS_ORIGINS` di `.env` backe
 | Halaman | Route | Endpoint backend |
 |---|---|---|
 | Login | `/login` | `POST /login`, `POST /logout`, `GET /user-profile` |
-| Dashboard | `/dashboard` | `GET /admin/stats`, `GET /admin/orders` |
+| Dashboard | `/dashboard` | `GET /admin/stats`, `GET /admin/users`, `GET /admin/orders`. Kartu langganan, kuota, biaya AI, dan generate menunggu endpoint backend |
 | User | `/users` | `GET /admin/users`, `PATCH /admin/users/:id` (aktifkan, blokir, jadikan/cabut admin) |
 | Transaksi | `/orders` | `GET /admin/orders`, `POST /admin/orders/:code/mark-paid` |
 | Paket | `/products` | `GET/POST /admin/products`, `PATCH /admin/products/:id` |
 | Voucher | `/vouchers` | `GET/POST /admin/vouchers`, `PATCH /admin/vouchers/:id` |
 | Komisi Affiliate | `/commissions` | `GET /admin/commissions`, `PATCH /admin/commissions/:id` |
-| Pengaturan | `/settings` | `GET/PUT /admin/settings` (berlaku langsung di `GET /config` frontend user) |
+| Pengaturan umum | `/settings/general` | `GET/PUT /admin/settings`. Maintenance, pendaftaran, dan kontak menunggu endpoint backend |
+| Pengaturan pembayaran | `/settings/payment` | `GET /v1/public/settings` (hanya lihat). Ubah konfigurasi menunggu endpoint backend |
+| Pengaturan AI, email | `/settings/ai`, `/settings/email` | Menunggu endpoint backend (kolom terkunci) |
 | Akun saya | `/account` | `POST /change-password` |
 
 Fitur pendukung:
@@ -64,7 +66,7 @@ Panel ini mengikuti endpoint yang tersedia di backend (branch `backend`).
 - Backend memakai satu token akses (berlaku `TOKEN_TTL_DAYS`) tanpa refresh token, jadi token disimpan di `sessionStorage` (hilang saat tab ditutup).
 - `GET /admin/products`, `/admin/vouchers`, dan `/admin/commissions` mengembalikan field camelCase (`isActive`, `strikePrice`), berbeda dari endpoint lain yang snake_case. Panel sudah menyesuaikan.
 - `GET /admin/commissions` tidak mengirim `meta.total`, jadi paginasinya memakai tombol sebelumnya/berikutnya.
-- Warna dan token tema disalin dari `src/index.css` branch `frontend-user` (aksen `#3557EB`, default tema terang).
+- Warna dan token tema disalin dari `src/index.css` branch `frontend-user` (aksen `#1F108E`, default tema terang).
 
 ## Struktur
 

@@ -28,5 +28,7 @@ export const adminApi = {
   updateCommission: (id, status) => data(api.patch(`/admin/commissions/${id}`, { status })),
 
   settings: () => data(api.get("/admin/settings")),
+  // Endpoint publik /api/v1 (dipakai frontend user), hasilnya dibungkus { success, data }
+  publicSettings: () => data(api.get("/v1/public/settings")).then((r) => r.data),
   updateSettings: (body) => data(api.put("/admin/settings", body)),
 };

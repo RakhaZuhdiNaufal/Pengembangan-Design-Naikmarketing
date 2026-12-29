@@ -8,7 +8,11 @@ import { OrdersPage } from "@/features/orders/OrdersPage";
 import { ProductsPage } from "@/features/products/ProductsPage";
 import { VouchersPage } from "@/features/vouchers/VouchersPage";
 import { CommissionsPage } from "@/features/commissions/CommissionsPage";
-import { SettingsPage } from "@/features/settings/SettingsPage";
+import { SettingsLayout } from "@/features/settings/SettingsLayout";
+import { GeneralSettingsPage } from "@/features/settings/GeneralSettingsPage";
+import { PaymentSettingsPage } from "@/features/settings/PaymentSettingsPage";
+import { AiSettingsPage } from "@/features/settings/AiSettingsPage";
+import { EmailSettingsPage } from "@/features/settings/EmailSettingsPage";
 import { AccountPage } from "@/features/auth/AccountPage";
 import { NotFoundPage } from "@/features/NotFoundPage";
 
@@ -25,7 +29,17 @@ export const router = createBrowserRouter([
       { path: "products", element: <ProductsPage /> },
       { path: "vouchers", element: <VouchersPage /> },
       { path: "commissions", element: <CommissionsPage /> },
-      { path: "settings", element: <SettingsPage /> },
+      {
+        path: "settings",
+        element: <SettingsLayout />,
+        children: [
+          { index: true, element: <Navigate to="general" replace /> },
+          { path: "general", element: <GeneralSettingsPage /> },
+          { path: "payment", element: <PaymentSettingsPage /> },
+          { path: "ai", element: <AiSettingsPage /> },
+          { path: "email", element: <EmailSettingsPage /> },
+        ],
+      },
       { path: "account", element: <AccountPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],

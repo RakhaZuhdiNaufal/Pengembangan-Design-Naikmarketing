@@ -1,4 +1,4 @@
-// Token warna disamakan dengan base-app agar tampilan konsisten
+// Token warna disamakan dengan frontend-user agar tampilan konsisten
 export default {
   darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,jsx}"],
@@ -23,6 +23,8 @@ export default {
         warn: "rgb(var(--warn) / <alpha-value>)",
         bad: "rgb(var(--bad) / <alpha-value>)",
       },
+      // Teks aksen dipisah dari latar aksen supaya tetap terbaca di tema gelap
+      textColor: { accent: "var(--accent-text)" },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono"', "Consolas", "monospace"],
