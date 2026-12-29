@@ -3,6 +3,7 @@ import { badRequest, HttpError, notFound } from "../lib/errors.js";
 import { cancelTransaction, createSnapTransaction, getTransactionStatus, mapStatus } from "../lib/midtrans.js";
 import { mails } from "../lib/mailer.js";
 import { config } from "../config.js";
+import { addPlanCommission, cancelPlanCommission } from "./affiliates.js";
 import { notify } from "./notifications.js";
 import { newOrderCode } from "./orders.js";
 import { dropToFree, grantPlan, lockUser } from "./subscriptions.js";
@@ -115,6 +116,7 @@ async function settle(order, extra) {
     const row = await tx.planOrder.findUnique({ where: { id: order.id }, include: { user: true, plan: true } });
     await grantPlan(tx, row.userId, row.plan, row.id);
     if (row.voucherId) await countVoucherUse(tx, row.voucherId);
+    await addPlanCommission(tx, row, row.user);
     await tx.invoice.create({
       data: { planOrderId: row.id, buyerName: row.user.name, buyerEmail: row.user.email, issuedAt: row.paidAt },
     });
@@ -142,6 +144,7 @@ async function refund(order) {
     await lockUser(tx, order.userId);
     const { count } = await tx.planOrder.updateMany({ where: { id: order.id, status: "paid" }, data: { status: "refunded" } });
     if (!count) return;
+    await cancelPlanCommission(tx, order.id);
     const sub = await tx.subscription.findUnique({ where: { userId: order.userId }, include: { plan: true } });
     if (sub?.planOrderId === order.id) await dropToFree(tx, sub, "Pembayaran dikembalikan");
     await notify(tx, order.userId, "payment", "Pembayaran dikembalikan", `Pembayaran Plan ${order.planName} sudah dikembalikan.`);

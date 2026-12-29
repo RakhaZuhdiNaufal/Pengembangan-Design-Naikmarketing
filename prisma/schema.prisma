@@ -220,13 +220,15 @@ model Affiliate {
 model AffiliateCommission {
   id          Int              @id @default(autoincrement())
   affiliateId Int              @map("affiliate_id")
-  orderId     Int              @unique @map("order_id")
+  orderId     Int?             @unique @map("order_id") // order lama
+  planOrderId Int?             @unique @map("plan_order_id")
   amount      Int
   status      CommissionStatus @default(pending)
   createdAt   DateTime         @default(now()) @map("created_at")
 
-  affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
-  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  affiliate Affiliate  @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  order     Order?     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  planOrder PlanOrder? @relation(fields: [planOrderId], references: [id], onDelete: Cascade)
 
   @@map("affiliate_commissions")
 }
@@ -461,11 +463,12 @@ model PlanOrder {
   createdAt       DateTime        @default(now()) @map("created_at")
   updatedAt       DateTime        @updatedAt @map("updated_at")
 
-  user          User           @relation(fields: [userId], references: [id])
-  plan          Plan           @relation(fields: [planId], references: [id])
-  voucher       Voucher?       @relation(fields: [voucherId], references: [id], onDelete: SetNull)
+  user          User                 @relation(fields: [userId], references: [id])
+  plan          Plan                 @relation(fields: [planId], references: [id])
+  voucher       Voucher?             @relation(fields: [voucherId], references: [id], onDelete: SetNull)
   invoice       Invoice?
   subscriptions Subscription[]
+  commission    AffiliateCommission?
 
   @@index([userId, createdAt])
   @@index([voucherId, status])

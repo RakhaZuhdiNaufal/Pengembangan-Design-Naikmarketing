@@ -65,7 +65,7 @@ window.snap.pay(order.snap_token, {
 ```
 Daftar (/register) → akun "inactive" + kode OTP 6 angka ke email → POST /email/verify-otp → POST /checkout → popup Snap → bayar
 → Midtrans POST /payments/midtrans/notification → cek signature + nominal + status ke API Midtrans
-→ order "paid", akun "active", komisi affiliate, email → studio terbuka
+→ order "paid", komisi affiliate, email → studio terbuka
 ```
 
 ### Verifikasi email (OTP)
@@ -129,7 +129,7 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 | GET | `/admin/orders` | admin | filter `status`, cari `q` |
 | POST | `/admin/orders/:code/mark-paid` | admin | lunas manual |
 | GET / POST / PATCH | `/admin/products`, `/admin/vouchers` | admin | kelola paket & voucher |
-| GET / PATCH | `/admin/commissions` | admin | status komisi affiliate |
+| GET / PATCH | `/admin/commissions` | admin | status komisi affiliate. Dari order plan: `planOrder: { orderCode, planName }`; dari order lama: `order: { orderCode }`. Yang tidak dipakai bernilai `null` |
 | GET / POST / PATCH | `/admin/plans`, `/admin/plans/:id` | admin | kelola plan (`slug` tidak bisa diubah; jumlah pelanggan di `subscribers`) |
 | GET | `/admin/plan-orders` | admin | order plan, filter `status`, cari `q` |
 | POST | `/admin/plan-orders/:code/mark-paid` | admin | lunas manual: plan aktif, invoice terbit, tagihan Midtrans ditutup |
@@ -182,6 +182,10 @@ API lama di atas tetap berjalan untuk panel admin.
 Voucher plan: satu voucher sekali per akun. Order yang masih menunggu (24 jam) ikut memakai kuota, dan `used` bertambah saat lunas.
 Voucher 100% langsung lunas tanpa Midtrans (`status: "paid"`, `snap_token: null`). Total selain Rp0 minimal Rp1.000.
 
+Komisi affiliate: `/auth/register` menerima `ref?` (kode referral; kode yang tidak ada ditolak). Komisi dibuat saat pembelian plan
+berbayar pertama user itu lunas, nominalnya tetap (`commission_amount` milik affiliate). Order Rp0 dan kode milik sendiri tidak dapat
+komisi. Refund membatalkan komisinya, dan pembelian berikutnya tidak menghasilkan komisi baru.
+
 Notifikasi dibuat saat pembayaran plan lunas, dikembalikan, masa plan habis, atau hasil generate siap.
 Foto profil disimpan di `UPLOAD_DIR` (default `uploads/`) dan dibuka lewat `APP_URL/uploads/avatars/...`. Di production, `APP_URL` harus alamat publik API dan foldernya tidak boleh terhapus saat deploy.
 
@@ -219,5 +223,4 @@ test/v1.test.js        tes alur end-to-end /api/v1
 - Pencairan saldo affiliate (payout).
 - Hapus otomatis galeri lama dan foto produk yang sudah tidak dipakai.
 - Halaman panel admin untuk plan, order plan, kuota user, dan pemakaian AI (endpoint-nya sudah ada).
-- Voucher dan komisi affiliate untuk pembelian plan; pencairan saldo affiliate.
 - Halaman frontend: daftar, input kode OTP, checkout, status pembayaran, akun, lupa/reset password (tim frontend).

@@ -90,10 +90,10 @@ function client() {
 
 const otpFor = (email) => mails.filter((m) => m.includes(`ke=${email} | Kode verifikasi`)).at(-1).match(/kamu: (\d{6})/)[1];
 let seq = 0;
-async function newUser() {
+async function newUser(extra = {}) {
   const email = `user${++seq}@v1.test`;
   const c = client();
-  await c.call("POST", "/auth/register", { name: "Budi Santoso", email, password: "Rahasia123" });
+  await c.call("POST", "/auth/register", { name: "Budi Santoso", email, password: "Rahasia123", ...extra });
   await c.call("POST", "/auth/verify-email", { email, otp: otpFor(email) });
   await c.login(email);
   c.email = email;
@@ -830,6 +830,88 @@ test("voucher plan: kuota tidak terlewati walau checkout bersamaan, dan kembali 
   assert.equal((await checkout(b, "starter", "SATU")).status, 400);
   await prisma.planOrder.update({ where: { orderCode: old }, data: { createdAt: new Date(Date.now() - DAY - 1000) } });
   assert.equal((await checkout(b, "starter", "SATU")).status, 201);
+});
+
+// Affiliate + user yang mendaftar lewat kodenya.
+let affSeq = 0;
+async function referral() {
+  const owner = await newUser();
+  const aff = await prisma.affiliate.create({ data: { userId: owner.id, code: `AFF${++affSeq}`, commissionAmount: 63000 } });
+  const c = await newUser({ ref: aff.code.toLowerCase() });
+  const commissions = () => prisma.affiliateCommission.findMany({ where: { affiliateId: aff.id }, include: { planOrder: true }, orderBy: { id: "asc" } });
+  return { owner, aff, c, commissions };
+}
+
+test("komisi plan: kode referral saat daftar, hanya pembelian pertama, sekali walau webhook berulang", async () => {
+  const { aff, c, commissions } = await referral();
+  assert.equal((await prisma.user.findUnique({ where: { id: c.id } })).referredById, aff.id);
+  const bad = await client().call("POST", "/auth/register", { name: "Salah", email: "salah@v1.test", password: "Rahasia123", ref: "NGAWUR" });
+  assert.deepEqual([bad.status, bad.error.message, bad.error.details[0].field], [400, "Kode referral tidak ditemukan.", "ref"]);
+  assert.equal(await prisma.user.findUnique({ where: { email: "salah@v1.test" } }), null);
+  const none = await newUser({ ref: "" });
+  assert.equal((await prisma.user.findUnique({ where: { id: none.id } })).referredById, null);
+
+  const order = (await checkout(c, "starter")).data.order_number;
+  assert.equal((await commissions()).length, 0); // belum lunas
+  await Promise.all([webhook(paidStatus(order, 99000)), webhook(paidStatus(order, 99000))]);
+  await webhook(paidStatus(order, 99000));
+  let rows = await commissions();
+  assert.deepEqual(rows.map((r) => [r.planOrder.orderCode, r.amount, r.status, r.orderId]), [[order, 63000, "pending", null]]);
+
+  await buy(c, "pro", 249000);
+  assert.equal((await commissions()).length, 1);
+  await buy(none, "starter", 99000);
+  assert.equal((await commissions()).length, 1);
+});
+
+test("komisi plan: batal saat refund, juga yang sudah disetujui, dan tidak muncul lagi", async () => {
+  const { c, commissions } = await referral();
+  const order = await buy(c, "starter", 99000);
+  await prisma.affiliateCommission.updateMany({ where: { planOrder: { orderCode: order } }, data: { status: "approved" } });
+  await webhook(paidStatus(order, 99000, "refund"));
+  assert.deepEqual((await commissions()).map((r) => r.status), ["cancelled"]);
+  await webhook(paidStatus(order, 99000)); // notifikasi lunas yang terlambat
+  await buy(c, "pro", 249000); // bukan pembelian pertama lagi
+  assert.deepEqual((await commissions()).map((r) => r.status), ["cancelled"]);
+
+  // Refund pembelian kedua tidak membatalkan komisi pembelian pertama.
+  const two = await referral();
+  await buy(two.c, "starter", 99000);
+  await webhook(paidStatus(await buy(two.c, "pro", 249000), 249000, "refund"));
+  assert.deepEqual((await two.commissions()).map((r) => r.status), ["pending"]);
+});
+
+test("komisi plan: tidak untuk kode sendiri, order Rp0, atau pembeli paket lama", async () => {
+  const { owner, aff, commissions } = await referral();
+  await prisma.user.update({ where: { id: owner.id }, data: { referredById: aff.id } });
+  await buy(owner, "starter", 99000);
+  assert.equal((await commissions()).length, 0);
+
+  // Order Rp0 tidak dapat komisi dan tidak menghabiskan jatah pembelian pertama.
+  const free = await referral();
+  await voucher({ code: "AFFGRATIS", value: 100 });
+  assert.equal((await checkout(free.c, "starter", "AFFGRATIS")).data.status, "paid");
+  assert.equal((await free.commissions()).length, 0);
+  await buy(free.c, "pro", 249000);
+  assert.equal((await free.commissions()).length, 1);
+
+  const old = await referral();
+  const product = await prisma.product.upsert({ where: { code: "tes" }, update: {}, create: { code: "tes", name: "Paket lama", price: 5000 } });
+  await prisma.order.create({ data: { orderCode: "DNM-20260101-AAAAAAAA", userId: old.c.id, productId: product.id, subtotal: 5000, total: 5000, status: "paid", paidAt: new Date() } });
+  await buy(old.c, "starter", 99000);
+  assert.equal((await old.commissions()).length, 0);
+});
+
+test("admin: komisi mengirim nomor order plan dan nama plan; lunas manual juga dapat komisi", async () => {
+  const api = await newAdmin();
+  const { aff, c } = await referral();
+  const order = (await checkout(c, "pro")).data.order_number;
+  assert.equal((await api("POST", `/plan-orders/${order}/mark-paid`)).status, 200);
+  const find = async () => (await api("GET", "/commissions?per_page=100")).data.find((r) => r.affiliate.code === aff.code);
+  const row = await find();
+  assert.deepEqual([row.planOrder, row.order, row.amount], [{ orderCode: order, planName: "Pro" }, null, 63000]);
+  await api("PATCH", `/commissions/${row.id}`, { status: "approved" });
+  assert.equal((await find()).status, "approved");
 });
 
 test("format error seragam dan CORS dengan cookie", async () => {

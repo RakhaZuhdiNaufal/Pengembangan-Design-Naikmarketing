@@ -5,6 +5,7 @@ import { ah, badRequest, HttpError } from "../../lib/errors.js";
 import { parse, s } from "../../lib/validate.js";
 import { limiter } from "../../middleware/rateLimit.js";
 import { requireSession } from "../../middleware/auth.js";
+import { findReferrer } from "../../services/affiliates.js";
 import { avatarUrl } from "../../services/avatars.js";
 import { sendOtp, verifyOtp } from "../../services/emailVerification.js";
 import { changePassword, checkLogin, hashPassword, requestPasswordReset, resetPassword } from "../../services/passwords.js";
@@ -15,7 +16,7 @@ const r = Router();
 const ok = { data: { ok: true } };
 
 const registerSchema = z
-  .object({ name: s.name, email: s.email, password: s.password })
+  .object({ name: s.name, email: s.email, password: s.password, ref: s.code.or(z.literal("")).optional() })
   .refine((b) => b.password.toLowerCase() !== b.email, { message: "Password tidak boleh sama dengan email.", path: ["password"] });
 const passwordSchema = z
   .object({ current_password: s.passwordInput, new_password: s.password })
@@ -42,9 +43,12 @@ r.post(
   "/auth/register",
   limiter(10, 15),
   ah(async (req, res) => {
-    const { name, email, password } = parse(registerSchema, req.body);
+    const { name, email, password, ref } = parse(registerSchema, req.body);
     if (await prisma.user.findUnique({ where: { email } })) throw new HttpError(409, "Email sudah terdaftar. Silakan masuk.");
-    const user = await prisma.user.create({ data: { name, email, password: await hashPassword(password) } });
+    const referrer = await findReferrer(ref);
+    const user = await prisma.user.create({
+      data: { name, email, password: await hashPassword(password), referredById: referrer?.id },
+    });
     // Akun tetap dibuat walau email gagal terkirim; kode bisa diminta lagi.
     await sendOtp(user);
     res.status(201).json({ data: { id: user.id, email } });

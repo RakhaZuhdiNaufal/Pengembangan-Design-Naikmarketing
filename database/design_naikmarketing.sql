@@ -19,6 +19,7 @@
 --              lalu:  npx prisma migrate resolve --applied 20261229090000_generations
 --              lalu:  npx prisma migrate resolve --applied 20261229100000_uploads_text
 --              lalu:  npx prisma migrate resolve --applied 20261229120000_account_status_plan_voucher
+--              lalu:  npx prisma migrate resolve --applied 20261230090000_plan_commissions
 --  Akun admin TIDAK ada di file ini (password rahasia); buat dengan: npm run db:seed
 -- =====================================================================
 
@@ -507,6 +508,17 @@ ALTER TABLE `plan_orders` ADD CONSTRAINT `plan_orders_voucher_id_fkey` FOREIGN K
 -- Sebelumnya active berarti sudah membayar, jadi akun lama disesuaikan. Akun yang diblokir tidak diubah.
 UPDATE `users` SET `email_verified_at` = COALESCE(`activated_at`, `created_at`) WHERE `status` = 'active' AND `email_verified_at` IS NULL;
 UPDATE `users` SET `status` = 'active', `activated_at` = COALESCE(`activated_at`, `email_verified_at`) WHERE `status` = 'inactive' AND `email_verified_at` IS NOT NULL;
+
+-- Komisi affiliate bisa berasal dari order lama atau order plan.
+-- AlterTable
+ALTER TABLE `affiliate_commissions` MODIFY `order_id` INTEGER NULL,
+    ADD COLUMN `plan_order_id` INTEGER NULL;
+
+-- CreateIndex
+CREATE UNIQUE INDEX `affiliate_commissions_plan_order_id_key` ON `affiliate_commissions`(`plan_order_id`);
+
+-- AddForeignKey
+ALTER TABLE `affiliate_commissions` ADD CONSTRAINT `affiliate_commissions_plan_order_id_fkey` FOREIGN KEY (`plan_order_id`) REFERENCES `plan_orders`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- Data awal plan. Angka dari spesifikasi 4.3 (sama dengan mode demo frontend).
 INSERT INTO `plans` (`slug`, `name`, `description`, `badge`, `price`, `billing_period`, `image_quota`, `token_quota`, `daily_image_limit`, `max_images_per_request`, `max_output_tokens`, `allowed_qualities`, `allowed_sizes`, `gallery_retention_days`, `services`) VALUES

@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { ah, badRequest, HttpError } from "../lib/errors.js";
+import { ah, HttpError } from "../lib/errors.js";
 import { parse, s } from "../lib/validate.js";
 import { issueToken } from "../lib/tokens.js";
 import { publicUser } from "../lib/serialize.js";
 import { mails } from "../lib/mailer.js";
 import { requireAuth } from "../middleware/auth.js";
 import { limiter } from "../middleware/rateLimit.js";
+import { findReferrer } from "../services/affiliates.js";
 import { sendOtp, verifyOtp, OTP_TTL_MINUTES, OTP_RESEND_SECONDS } from "../services/emailVerification.js";
 import { changePassword, checkLogin, hashPassword, requestPasswordReset, resetPassword } from "../services/passwords.js";
 
@@ -73,11 +74,7 @@ r.post(
     if (await prisma.user.findUnique({ where: { email: body.email } })) {
       throw new HttpError(409, "Email sudah terdaftar. Silakan login.");
     }
-    let affiliate = null;
-    if (body.ref) {
-      affiliate = await prisma.affiliate.findUnique({ where: { code: body.ref.toUpperCase() } });
-      if (!affiliate) throw badRequest("Kode referral tidak ditemukan.", { errors: [{ field: "ref", message: "Kode referral tidak ditemukan." }] });
-    }
+    const affiliate = await findReferrer(body.ref);
 
     const user = await prisma.user.create({
       data: {

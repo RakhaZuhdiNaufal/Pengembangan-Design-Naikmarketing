@@ -244,7 +244,11 @@ r.get(
     const total = await prisma.affiliateCommission.count({ where });
     const rows = await prisma.affiliateCommission.findMany({
       where,
-      include: { affiliate: { include: { user: { select: { name: true, email: true } } } }, order: { select: { orderCode: true } } },
+      include: {
+        affiliate: { include: { user: { select: { name: true, email: true } } } },
+        order: { select: { orderCode: true } }, // order lama
+        planOrder: { select: { orderCode: true, planName: true } },
+      },
       orderBy: { createdAt: "desc" },
       skip: (q.page - 1) * q.per_page,
       take: q.per_page,
