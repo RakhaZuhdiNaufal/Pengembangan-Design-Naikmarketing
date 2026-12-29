@@ -936,7 +936,7 @@ function Studio({ mode, inStudio, navigate }) {
 
               {/* Tampilan mobile */}
               <div className="lg:hidden mt-8 space-y-6">
-                {showMockup && (
+                {showMockup && !isDesktop && (
                   <MockupPreview mode={mode} state={activeState} />
                 )}
                 {!isDesktop && <GeneratePanel service={mode} input={activeState} />}
