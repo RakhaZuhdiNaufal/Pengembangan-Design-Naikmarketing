@@ -137,10 +137,13 @@ test("generate dari deskripsi: wajib diisi dan tersimpan di hasil", async () => 
 
 test("prompt gambar memuat isian form, satu per gambar", () => {
   const input = { brand: "Kopi Senja", brandName: "Kopi Senja", brand_name: "Kopi Senja", product_name: "Kopi Senja", title: "Kopi Senja", hook: "Kopi Senja", prompt: "Kopi Senja" };
-  for (const service of ["generate", "banner", "carousel", "gridfeed", "thumbnail", "typography", "logoaffiliate", "storyboardaffiliate"]) {
+  for (const service of ["generate", "banner", "carousel", "gridfeed", "thumbnail", "typography", "menufb", "logoaffiliate", "storyboardaffiliate"]) {
     const prompts = promptsFor(service, input, 2);
     expect(prompts, service).toHaveLength(2);
-    for (const prompt of prompts) expect(prompt, service).toContain("Kopi Senja");
+    for (const prompt of prompts) {
+      expect(prompt.toLowerCase(), service).toContain("kopi senja");
+      expect(prompt, service).not.toMatch(/^\s*\{|undefined|\[object/);
+    }
   }
   const [first, second] = promptsFor("carousel", input, 2);
   expect(first).not.toBe(second);

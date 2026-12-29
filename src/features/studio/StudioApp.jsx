@@ -531,15 +531,6 @@ function Studio({ mode, inStudio, navigate }) {
   };
 
   const handleGenerate = () => {
-    const TEXT_MODES = [
-      "gridfeed",
-      "thumbnail",
-      "copywriting",
-      "logoaffiliate",
-      "tryonaffiliate",
-      "reviewaffiliate",
-      "storyboardaffiliate",
-    ];
     const text =
       mode === "carousel"
         ? (Array.isArray(prompt) ? prompt : [])
@@ -548,11 +539,9 @@ function Studio({ mode, inStudio, navigate }) {
                 `=== ${s.slideTitle} | Layout: ${s.layout} ===\n${s.prompt}`,
             )
             .join("\n\n\n")
-        : TEXT_MODES.includes(mode)
-          ? prompt
-          : mode === "typography" && prompt?.json
-            ? JSON.stringify(prompt.json, null, 2)
-            : JSON.stringify(prompt, null, 2);
+        : mode === "typography"
+          ? prompt.text
+          : prompt;
     add({
       mode,
       label: promptLabel,

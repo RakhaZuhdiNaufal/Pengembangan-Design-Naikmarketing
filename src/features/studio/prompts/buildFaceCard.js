@@ -1,171 +1,128 @@
-import { SUB_TYPES, SUBTYPE_DESC, AESTHETIC_DEFAULT_BY_SUBTYPE } from '../data/faceCardOptions.js';
+import { SUB_TYPES, AESTHETIC_DEFAULT_BY_SUBTYPE } from '../data/faceCardOptions.js';
+import { field, joinSections, section } from './promptText.js';
 
 // Prompt Face Card
 export function buildFaceCard(s = {}) {
   const sub = SUB_TYPES.find((t) => t.value === s.subType) || SUB_TYPES[0];
 
-  const out = {
-    task_type:    'face_card_analysis',
-    sub_type:     sub.value,
-    title_text:   sub.title,
-    system_directive:
-      `You are an elite editorial designer creating a high-end "${sub.title}" infographic poster. ` +
-      `Use the user's uploaded portrait as the main subject. ` +
-      `CRITICAL: 100% preserve uploaded subject identity. Do NOT modify facial features, skin tone, eye shape, or face structure. Same person, same identity. ` +
-      `Style must be premium magazine quality: clean typography, rounded info cards, thin connection lines, subtle shadows, editorial sophistication.`,
+  return joinSections([
+    `Create one finished "${sub.title}" infographic poster in premium magazine style, using the attached portrait photo as the main subject. Aspect ratio ${s.aspectRatio || '4:5 Portrait'}.`,
 
-    model_parameters: {
-      aspect_ratio:    s.aspectRatio || '4:5 Portrait',
-      quality:         'ultra-high editorial photorealistic',
-      style_preset:    s.aesthetic   || 'Editorial Magazine',
-    },
+    section('IDENTITY (most important)', [
+      '- The person must stay the same person as in the attached photo.',
+      '- Do not change facial features, face shape, eye shape or skin tone. Light retouching only, with natural skin texture.',
+      '- Keep the same identity in every panel where the person appears.',
+    ]),
 
-    uploaded_subject_directive: {
-      identity_lock: '100% preserve uploaded portrait identity',
-      face_treatment:'enhance natural beauty subtly — smooth skin, soft glow, realistic texture — but DO NOT change the face',
-      note:          'User will provide their own portrait photo via upload',
-    },
+    section('CONTENT', [`- Title, spelled exactly: "${sub.title}"`, ...contentLines(sub.value, s)]),
 
-    style_direction: {
-      aesthetic:          s.aesthetic       || 'Editorial Magazine',
-      background_tone:    s.background      || 'Beige Ivory',
-      typography_system:  s.typography      || 'Serif + Sans Hybrid',
-      color_mood:         s.colorMood       || 'Warm Tones',
-      lighting:           s.lighting        || 'Soft Diffused',
-      layout_density:     s.layoutDensity   || 'Balanced Grid',
-      decorative_accent:  s.decorativeAccent|| 'Rounded Cards',
-    },
+    section('STYLE', [
+      field('Aesthetic', s.aesthetic || 'Editorial Magazine'),
+      field('Background', s.background || 'Beige Ivory'),
+      field('Typography', s.typography || 'Serif + Sans Hybrid'),
+      field('Color mood', s.colorMood || 'Warm Tones'),
+      field('Lighting', s.lighting || 'Soft Diffused'),
+      field('Layout density', s.layoutDensity || 'Balanced Grid'),
+      field('Decorative accent', s.decorativeAccent || 'Rounded Cards'),
+    ]),
 
-    subtype_config: buildSubtypeConfig(s),
+    section('SUBJECT HINTS (the photo is always the source of truth)', [
+      hint('Gender', s.genderHint),
+      hint('Age range', s.ageRange),
+      hint('Cultural context', s.ethnicityHint),
+      hint('Hijab style', s.hijabStyle),
+      hint('Expression', s.expression),
+      hint('Vibe', s.vibeKeywords),
+    ]),
 
-    optional_subject_hints: collectOptionalHints(s),
+    section('LAYOUT', [
+      '- Clean grid with consistent spacing and the same lighting in every panel.',
+      '- Labels are short, correctly spelled and readable. No paragraphs.',
+    ]),
 
-    design_rules: [
-      'Keep text short and clean, no paragraphs',
-      'Use small rounded info cards with simple icons',
-      'Thin connection lines and arrows pointing to features',
-      'Subtle drop shadows for depth',
-      'High-end editorial magazine aesthetic',
-      'Minimal, aesthetic, and visual-first',
-      'Consistent lighting across all panels',
-      'Premium grid-based layout',
-    ],
-
-    negative_prompt:
-      'ugly, deformed face, blurry, distorted, identity change, different person, paragraphs of text, cluttered layout, low quality, generic AI poster, watermark, fake logos, bad anatomy, warped face, low resolution',
-  };
-
-  return out;
+    section('AVOID', [
+      '- A different or distorted face, misspelled text, clutter, blur, watermark, invented logos.',
+    ]),
+  ]);
 }
 
-// Config per subtype
-function buildSubtypeConfig(s) {
-  switch (s.subType) {
+const hint = (label, value) => value !== 'None' && field(label, value);
+
+// Baris panel yang bisa dimatikan di form
+const panel = (shown, text) => shown !== false && `- ${text}`;
+
+// Isi per subtype
+function contentLines(subType, s) {
+  switch (subType) {
     case 'face-feature':
-      return {
-        type: 'Face Features Analysis',
-        description: SUBTYPE_DESC['face-feature'],
-        features_to_label: s.featuresToLabel || ['Face Shape', 'Eyes', 'Eyebrows', 'Nose', 'Cheeks', 'Lips'],
-        show_arrows:       s.showArrows !== false,
-        icon_style:        s.iconStyle  || 'Line Drawing',
-        bullet_per_feature:s.bulletCount|| 3,
-        card_style:        s.cardStyle  || 'Rounded',
-        layout_pattern:    'Portrait in center, info cards distributed around with thin connection arrows to each feature.',
-        label_instruction: 'For each labeled feature, include a short title (e.g. "Soft Oval", "Almond Eyes") and 2-3 short bullet points describing actual observed features.',
-      };
+      return [
+        '- Portrait in the center, info cards around it.',
+        field('Features to label, one card each', s.featuresToLabel || ['Face Shape', 'Eyes', 'Eyebrows', 'Nose', 'Cheeks', 'Lips']),
+        `- Each card has a short title and exactly ${s.bulletCount || 3} short bullet points about what is visible in the photo.`,
+        s.showArrows !== false
+          ? '- A thin line or arrow connects each card to its feature.'
+          : '- No arrows or connecting lines.',
+        field('Icon style', s.iconStyle || 'Line Drawing'),
+        field('Card style', s.cardStyle || 'Rounded'),
+      ];
 
     case 'spectacles':
-      return {
-        type: 'Spectacles Guide',
-        description: SUBTYPE_DESC['spectacles'],
-        face_analysis_panel: true,
-        key_features_panel:  s.showKeyFeatures !== false,
-        frame_styles_to_show:s.frameStyles    || ['Round', 'Oval', 'Square', 'Cat-Eye', 'Aviator', 'Rectangle'],
-        recommended_count:   s.recommendCount || 5,
-        avoid_count:         s.avoidCount     || 2,
-        show_color_swatches: s.showColorSwatches !== false,
-        show_quick_tips:     s.showQuickTips     !== false,
-        try_on_instruction:  'Show side-by-side virtual try-on of recommended frames on the same face. Mark unsuitable frames with subtle X badge.',
-      };
+      return [
+        '- A face shape analysis panel.',
+        panel(s.showKeyFeatures, 'A key facial features panel.'),
+        field('Frame styles to choose from', s.frameStyles || ['Round', 'Oval', 'Square', 'Cat-Eye', 'Aviator', 'Rectangle']),
+        `- Exactly ${s.recommendCount || 5} recommended frames, each shown on the same face with its name.`,
+        `- Exactly ${s.avoidCount || 2} frames to avoid, each marked with a small X.`,
+        panel(s.showColorSwatches, 'Color swatches for suitable frame colors.'),
+        panel(s.showQuickTips, 'A short quick tips panel.'),
+      ];
 
     case 'style':
-      return {
-        type: 'Style Analysis Board',
-        description: SUBTYPE_DESC['style'],
-        style_categories_to_feature: s.styleCategories || ['Old Money', 'Quiet Luxury', 'Classic Elegant', 'Minimalist', 'Feminine Chic', 'Business Chic'],
-        best_styles_highlight_count: s.highlightCount   || 4,
-        your_vibe_keywords:          s.vibeKeywords     || 'Confident · Elegant · Feminine',
-        include_color_palette:       s.includeColorPalette  !== false,
-        include_silhouettes_guide:   s.includeSilhouettes   !== false,
-        include_you_in_styles_grid:  s.includeYouInStyles   !== false,
-        include_accessories_panel:   s.includeAccessories   !== false,
-        include_capsule_wardrobe:    s.includeCapsule       !== false,
-        overall_identity_statement:  s.overallIdentity      || 'Soft Glam + Elegant + Confident Feminine Energy',
-        layout_instruction:          'Editorial fashion magazine style (Dior / Ralph Lauren). Beige/ivory background, warm tones, soft diffused lighting, grid-based layout with multiple full-body looks.',
-      };
+      return [
+        field('Style categories', s.styleCategories || ['Old Money', 'Quiet Luxury', 'Classic Elegant', 'Minimalist', 'Feminine Chic', 'Business Chic']),
+        `- Highlight exactly ${s.highlightCount || 4} best styles as full-body looks.`,
+        field('Vibe keywords', s.vibeKeywordsStyle || 'Confident · Elegant · Feminine'),
+        field('Overall identity', s.overallIdentity || 'Soft Glam + Elegant + Confident Feminine Energy'),
+        panel(s.includeColorPalette, 'A color palette panel.'),
+        panel(s.includeSilhouettes, 'A silhouettes guide.'),
+        panel(s.includeYouInStyles, 'A grid of the same person wearing the styles.'),
+        panel(s.includeAccessories, 'An accessories panel.'),
+        panel(s.includeCapsule, 'A capsule wardrobe panel.'),
+      ];
 
     case 'color':
-      return {
-        type: 'Color Analysis Board',
-        description: SUBTYPE_DESC['color'],
-        undertone_result:        s.undertoneResult || 'Warm Neutral',
-        season_type:             s.seasonType      || 'Autumn Soft',
-        best_colors_count:       s.bestColorsCount || 24,
-        avoid_colors_count:      s.avoidColorsCount|| 6,
-        include_neutrals:        s.includeNeutrals     !== false,
-        include_prints_flatter:  s.includePrints       !== false,
-        include_makeup_guide:    s.includeMakeupGuide  !== false,
-        include_hair_colors:     s.includeHairColors   !== false,
-        jewelry_recommendations: s.jewelryRecs    || ['Gold', 'Rose Gold', 'Pearl'],
-        include_you_in_colors:   s.includeYouInColors  !== false,
-        include_capsule_wardrobe:s.includeCapsule      !== false,
-        layout_instruction:      'Luxury fashion magazine style (Dior / Ralph Lauren). Beige/ivory background with fabric swatch panels, undertone marker, prints, makeup palette, hair colors, jewelry, and outfit grid.',
-      };
+      return [
+        field('Undertone result', s.undertoneResult || 'Warm Neutral'),
+        field('Season type', s.seasonType || 'Autumn Soft'),
+        `- Exactly ${s.bestColorsCount || 24} best color swatches and exactly ${s.avoidColorsCount || 6} colors to avoid.`,
+        field('Jewelry', s.jewelryRecs || ['Gold', 'Rose Gold', 'Pearl']),
+        panel(s.includeNeutrals, 'A neutral colors panel.'),
+        panel(s.includePrints, 'A panel of flattering prints.'),
+        panel(s.includeMakeupGuide, 'A makeup palette guide.'),
+        panel(s.includeHairColors, 'A hair colors panel.'),
+        panel(s.includeYouInColors, 'A grid of the same person wearing the best colors.'),
+        panel(s.includeCapsule, 'A capsule wardrobe panel.'),
+      ];
 
     case 'makeup':
-      return {
-        type: 'Makeup Analysis Board',
-        description: SUBTYPE_DESC['makeup'],
-        skin_tone:               s.skinTone        || 'Medium',
-        undertone:               s.makeupUndertone || 'Warm Neutral',
-        contrast_level:          s.contrastLevel   || 'Medium',
-        eyeshadow_looks_count:   s.eyeshadowCount  || 5,
-        eyeliner_styles:         s.eyelinerStyles  || ['Tightline', 'Soft Wing', 'Smoky', 'Glam Wing', 'Smudged'],
-        mascara_styles:          s.mascaraStyles   || ['Lengthening', 'Volumizing', 'Curl & Lift', 'Doll-Eye'],
-        lip_colors_count:        s.lipColorsCount  || 6,
-        include_cheek_contour:   s.includeCheekContour !== false,
-        include_final_looks:     s.includeFinalLooks   !== false,
-        include_recommended_products: s.includeProducts !== false,
-        include_tools:           s.includeTools        !== false,
-        include_tips:            s.includeTips         !== false,
-        layout_instruction:      'Luxury beauty magazine style (Dior / Charlotte Tilbury). Beige/ivory background, soft diffused lighting, panels for skin analysis, eyeshadow looks, eyeliner styles, mascara, cheek+contour guide, lip shades, final looks (Natural Glow / Soft Glam / Evening Glam), products, and tools.',
-      };
+      return [
+        field('Skin tone', s.skinTone || 'Medium'),
+        field('Undertone', s.makeupUndertone || 'Warm Neutral'),
+        field('Contrast level', s.contrastLevel || 'Medium'),
+        `- Exactly ${s.eyeshadowCount || 5} eyeshadow looks.`,
+        field('Eyeliner styles', s.eyelinerStyles || ['Tightline', 'Soft Wing', 'Smoky', 'Glam Wing', 'Smudged']),
+        field('Mascara styles', s.mascaraStyles || ['Lengthening', 'Volumizing', 'Curl & Lift', 'Doll-Eye']),
+        `- Exactly ${s.lipColorsCount || 6} lip colors.`,
+        panel(s.includeCheekContour, 'A cheek and contour guide.'),
+        panel(s.includeFinalLooks, 'Three final looks: Natural Glow, Soft Glam, Evening Glam.'),
+        panel(s.includeProducts, 'A recommended product types panel, without brand names.'),
+        panel(s.includeTools, 'A makeup tools panel.'),
+        panel(s.includeTips, 'A short tips panel.'),
+      ];
 
     default:
-      return { type: 'Unknown' };
+      return [];
   }
-}
-
-// Hint opsional
-function collectOptionalHints(s) {
-  const hints = {};
-  if (s.genderHint    && s.genderHint    !== 'None') hints.gender         = s.genderHint;
-  if (s.ageRange      && s.ageRange      !== 'None') hints.age_range      = s.ageRange;
-  if (s.ethnicityHint && s.ethnicityHint !== 'None') hints.cultural_context = s.ethnicityHint;
-  if (s.hijabStyle    && s.hijabStyle    !== 'None') hints.hijab_style    = s.hijabStyle;
-  if (s.expression    && s.expression    !== 'None') hints.expression     = s.expression;
-  if (s.vibeKeywords  && s.vibeKeywords.trim())       hints.style_vibe    = s.vibeKeywords.trim();
-
-  if (Object.keys(hints).length === 0) {
-    return {
-      note: 'No optional hints provided — AI will infer fully from the uploaded portrait.',
-    };
-  }
-
-  return {
-    note: 'Optional hints provided by user. Use as gentle direction only; the uploaded portrait remains source of truth.',
-    ...hints,
-  };
 }
 
 // INITIAL STATE

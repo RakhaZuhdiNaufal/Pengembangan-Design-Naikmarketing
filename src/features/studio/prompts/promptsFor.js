@@ -13,7 +13,7 @@ const BUILDERS = {
   banner: buildBanner,
   gridfeed: buildGridFeed,
   thumbnail: buildThumbnail,
-  typography: (s) => buildTypography(s).json,
+  typography: (s) => buildTypography(s).text,
   menufb: buildMenuFB,
   logoaffiliate: buildLogoAffiliate,
   storyboardaffiliate: buildStoryboardAffiliate,
@@ -25,6 +25,5 @@ export function promptsFor(service, input, n) {
     const slides = generateCarouselPrompts(input);
     return Array.from({ length: n }, (_, i) => slides[i % slides.length].prompt);
   }
-  const prompt = BUILDERS[service](input);
-  return Array(n).fill(typeof prompt === "string" ? prompt : JSON.stringify(prompt));
+  return Array(n).fill(BUILDERS[service](input));
 }

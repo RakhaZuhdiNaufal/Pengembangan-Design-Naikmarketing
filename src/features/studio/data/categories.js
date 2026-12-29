@@ -476,7 +476,7 @@ export const CATEGORIES = [
     'PromptLab', 'AI Prompt Studio untuk Designer', 'Banner · Thumbnail · Typography',
     'Tool AI untuk auto-generate prompt desain grafis siap copy-paste ke ChatGPT.',
     'Try Free',
-    ['4 Mode Generator', '48 Templates', 'Export JSON'],
+    ['4 Mode Generator', '48 Templates', 'Siap Salin'],
     'PROMPT YOUR PIXEL', 'AI Prompt Studio',
     '#2dd4bf', '#0a0e14',
     { banner: { style: 'Futuristic Tech', lighting: 'Neon Glow' }, typography: { dna: 'Glassmorphism Premium', energy: 'Futuristic' } }),

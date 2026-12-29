@@ -65,16 +65,3 @@ export const AESTHETIC_BY_STYLE = {
   'Bright & Fresh':        'Bright pastel palette, soft daylight, friendly approachable vibe, modern lifestyle feel',
   'Warm & Cozy':           'Warm earthy tones, soft natural lighting, intimate cozy atmosphere',
 };
-
-export const STRICT_RULES = (count) => count >= 2 ? [
-  `Use ALL ${count} uploaded product images in the final composition.`,
-  'Create a cohesive multi-product arrangement.',
-  'Every uploaded image must appear clearly in the design.',
-  'Do NOT merge them into one product.',
-  'Do NOT generate a single hero product only.',
-  'CRITICAL INSTRUCTION: You will receive multiple product images. You MUST incorporate every single one of them into this single banner layout without leaving any out.',
-  'POSITION LOCK: The composition MUST strictly follow the requested visual positioning. Do not place the product in the center unless explicitly requested.',
-] : [
-  'Use the uploaded product image as the single hero subject.',
-  'POSITION LOCK: The composition MUST strictly follow the requested visual positioning.',
-];

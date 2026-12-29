@@ -53,10 +53,8 @@ export default function PromptPanel({
   let fullText = '';
   let sections = null;
   if (mode === 'typography' && promptText && typeof promptText === 'object' && promptText.sections) {
-    fullText = JSON.stringify(promptText.json, null, 2);
+    fullText = promptText.text;
     sections = promptText.sections;
-  } else if (typeof promptText === 'object' && promptText !== null) {
-    fullText = JSON.stringify(promptText, null, 2);
   } else {
     fullText = String(promptText || '');
   }
@@ -109,13 +107,13 @@ export default function PromptPanel({
             <div className="text-sm font-semibold truncate">Output Prompt</div>
             <div className="text-xs text-text-mut">
               {mode === 'banner'
-                ? 'JSON Banner'
+                ? 'Brief Banner'
                 : mode === 'thumbnail'
                 ? 'Text Brief'
                 : mode === 'typography'
-                ? 'JSON + 8 Sections'
+                ? 'Brief Ads per bagian'
                 : mode === 'menufb'
-                ? 'JSON Menu F&B'
+                ? 'Brief Menu F&B'
                 : mode === 'facecard'
                 ? 'Face Card Brief'
                 : mode === 'gridfeed'
@@ -145,7 +143,7 @@ export default function PromptPanel({
       {sections && !showHistory && (
         <div className="px-3 py-2 border-b border-border overflow-x-auto hide-scrollbar shrink-0">
           <div className="flex gap-1 min-w-max">
-            <SectionTab active={activeTab === 'all'} onClick={() => setActiveTab('all')} label="ALL JSON" />
+            <SectionTab active={activeTab === 'all'} onClick={() => setActiveTab('all')} label="Semua" />
             {sections.map((s) => (
               <SectionTab
                 key={s.key}
@@ -167,7 +165,7 @@ export default function PromptPanel({
         ) : !hasGenerated ? (
           <EmptyPrompt>Isi form dulu, lalu klik Generate Prompt.</EmptyPrompt>
         ) : (
-          <pre className="codeblock flex-1 overflow-auto m-3 mb-2 !p-3 text-[11px]">
+          <pre className="codeblock !whitespace-pre-wrap break-words flex-1 overflow-auto m-3 mb-2 !p-3 text-[11px]">
             {renderText}
             {streaming && <span className="text-accent animate-pulse">█</span>}
           </pre>

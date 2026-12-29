@@ -1,79 +1,45 @@
-import { ratioToWH, DEFAULT_RATIO, DEFAULT_LAYOUT } from '../data/menuFBOptions.js';
-import { buildThemePrompt, getThemeSource } from './menuFBThemeTemplates.js';
+import { ratioToWH, DEFAULT_RATIO, DEFAULT_LAYOUT, LAYOUT_DESC, MOOD_DESC } from '../data/menuFBOptions.js';
+import { buildThemePrompt } from './menuFBThemeTemplates.js';
+import { field, joinSections, section } from './promptText.js';
 
-// Prompt Menu F&B
+// Prompt Menu F&B: prompt tema, lalu pilihan form yang mengalahkan tema
 export function buildMenuFB(s = {}) {
-  const ratio = s.ratio || DEFAULT_RATIO;
-  const [w, h] = ratioToWH(ratio);
+  const [w, h] = ratioToWH(s.ratio || DEFAULT_RATIO);
   const layout = s.layoutStyle || DEFAULT_LAYOUT;
   const pageCount = Math.max(1, Math.min(6, +s.pageCount || 1));
   const designTheme = s.designTheme || 'Parisian Luxury — feminine elegant';
+  const itemCount = (s.categories || [])
+    .filter((c) => c?.name)
+    .reduce((n, c) => n + (c.items || []).filter((it) => it?.name).length, 0);
 
-  // Bersihkan kategori
-  const categories = (s.categories || [])
-    .filter((c) => c && c.name && Array.isArray(c.items) && c.items.length > 0)
-    .map((c) => ({
-      category_name: c.name,
-      items: c.items
-        .filter((it) => it && it.name)
-        .map((it) => ({
-          name: it.name,
-          description: it.desc || '',
-          price: it.price || '',
-        })),
-    }));
+  const themePrompt = buildThemePrompt(designTheme, s) ||
+    `Create a premium menu poster for ${s.brand || 'YourBrand'} in ${w}:${h} format.`;
 
-  const totalItems = categories.reduce((acc, c) => acc + c.items.length, 0);
+  return joinSections([
+    themePrompt,
 
-  // Prompt per tema
-  const prosePrompt = buildThemePrompt(designTheme, s) ||
-    `Create a premium menu poster for ${s.brand || 'YourBrand'} in ${w}:${h} format. (No theme template — using fallback.)`;
+    section('FINAL SETTINGS (these override anything above that conflicts)', [
+      field('Aspect ratio', `${w}:${h}`),
+      field('Pages', pageCount > 1
+        ? `${pageCount} separate images with the same visual identity, menu items split evenly across them`
+        : '1'),
+      field('Business type', s.businessType),
+      field('Layout', LAYOUT_DESC[layout] || layout),
+      field('Main color', s.primaryColor || '#7c1d2e'),
+      field('Second color', s.secondaryColor || '#fdf2e9'),
+      field('Typography', s.typography),
+      field('Mood', MOOD_DESC[s.mood] || s.mood),
+      s.showPhotos ? field('Photo style', s.photoStyle) : '- No food photos. Use typography and simple ornaments only.',
+    ]),
 
-  const themeSource = getThemeSource(designTheme);
-
-  return {
-    task_type: 'fnb_menu_poster_generation',
-
-    // Prompt utama
-    instructional_prompt: prosePrompt,
-
-    // Metadata
-    metadata: {
-      theme: designTheme,
-      theme_source: themeSource,
-      aspect_ratio: `${w}:${h}`,
-      page_count: pageCount,
-      multi_page_note: pageCount > 1
-        ? `Generate ${pageCount}-slide carousel with IDENTICAL visual identity across all pages.`
-        : 'Single-page poster.',
-      brand: s.brand || '',
-      tagline: s.tagline || '',
-      business_type: s.businessType || '',
-      layout_style: layout,
-      total_categories: categories.length,
-      total_items: totalItems,
-      show_prices: s.showPrices !== false,
-      show_item_photos: !!s.showPhotos,
-      structured_categories: categories,
-      color_palette: {
-        primary: s.primaryColor || '#7c1d2e',
-        secondary: s.secondaryColor || '#fdf2e9',
-        palette_preset: s.palettePreset || '',
-      },
-      typography: s.typography || '',
-      mood: s.mood || '',
-      photo_style: s.photoStyle || '',
-      call_to_action: s.cta || '',
-      contact_info: s.contactInfo || '',
-    },
-
-    // MODEL PARAMETERS
-    model_parameters: {
-      aspect_ratio: `${w}:${h}`,
-      quality: 'high',
-      photorealism: 'ultra-realistic, 8k resolution, magazine-grade food photography',
-    },
-  };
+    section('MENU ACCURACY', [
+      itemCount > 0 && `- The menu has exactly ${itemCount} item${itemCount > 1 ? 's' : ''}. Show each one once, spelled exactly as written.`,
+      s.showPrices === false
+        ? '- Do not show any price.'
+        : '- Copy every price exactly and keep it on the same row as its item.',
+      '- Do not invent menu items, prices or contact details.',
+    ]),
+  ]);
 }
 
 export const INITIAL_MENU_FB = {

@@ -1,65 +1,57 @@
 import {
   COMPOSITION_BY_COUNT, PLACEMENT_BY_POSITION,
-  LIGHTING_DESC, AESTHETIC_BY_STYLE, STRICT_RULES,
+  LIGHTING_DESC, AESTHETIC_BY_STYLE,
 } from '../data/bannerOptions.js';
+import { exact, exactTextSection, field, joinSections, ratioOf, section } from './promptText.js';
 
 // Builder prompt banner
 export function buildBanner(s = {}) {
-  return {
-    task_type: 'commercial_banner_generation',
-    system_directive:
-      'You are an elite Commercial Art Director and Graphic Designer. Create a premium product promotional banner based on the exact specifications below. Ensure the provided product image(s) are seamlessly integrated.',
-    model_parameters: {
-      aspect_ratio: s.ratio || '16:9',
-      style_preset: s.style || 'Minimal Clean',
-      quality: 'high',
-      photorealism: 'ultra-realistic, 8k resolution',
-    },
-    prompt_structure: {
-      subject: `A professional promotional banner for ${s.brand || 'YourBrand'}`,
-      branding_elements: {
-        brand_name:    s.brand || '',
-        headline:      s.headline || '',
-        subheadline:   s.tagline || '',
-        description:   s.description || '',
-        call_to_action:s.cta || '',
-      },
-      product_visual_layout: {
-        expected_images_count: s.imageCount || 1,
-        composition_style:     COMPOSITION_BY_COUNT[s.imageCount] || COMPOSITION_BY_COUNT[1],
-        placement_rule:        PLACEMENT_BY_POSITION[s.position] || PLACEMENT_BY_POSITION.center,
-        integration_and_blending:
-          'Blend the product(s) seamlessly into the environment with accurate shadows and reflections matching the lighting style.',
-        strict_multi_image_rules: STRICT_RULES(s.imageCount || 1),
-      },
-      information_layout: {
-        features_to_highlight: Array.isArray(s.features) ? s.features.filter(Boolean) : [],
-        ui_elements:
-          `Incorporate minimalist floating UI cards, feature icons, or glassmorphism panels to display the features around the product.\n` +
-          (s.cta
-            ? `IMPORTANT: Add a premium modern CTA (Call-to-Action) button displaying: '${s.cta}'. Make it prominent to encourage user interaction.`
-            : `Keep the layout free of CTA buttons unless explicitly required.`),
-      },
-      visual_style_details: {
-        color_palette: {
-          primary_accent:        s.primaryColor || '#2dd4bf',
-          secondary_background:  s.secondaryColor || '#ffffff',
-          harmony: 'Create a cohesive color grading using these specific hex colors as the dominant palette.',
-        },
-        lighting_setup:   LIGHTING_DESC[s.lighting] || s.lighting || 'Diffused softbox lighting, gentle shadows, even illumination',
-        aesthetic_keywords: AESTHETIC_BY_STYLE[s.style] || 'Modern, clean, premium product presentation',
-      },
-      typography_instructions:
-        'Leave clear negative space for typography. The generated image should either include sleek modern typography for the headline/features, or provide clean areas where text can be overlaid perfectly later.',
-      composition_rules: [
-        'Rule of thirds for balanced layout',
-        'Clear visual hierarchy focusing on the product(s) first, then headline',
-        'Ensure background does not overpower the product(s)',
-      ],
-      negative_prompt:
-        'ugly, deformed, noisy, blurry, distorted, out of focus, bad anatomy, bad typography, warped products, misspelled words, cluttered background, watermarks, signatures, text artifacts, low resolution',
-    },
-  };
+  const count = Number(s.imageCount) || 1;
+  const style = s.style || 'Minimal Clean';
+  const lighting = s.lighting || 'Soft Lighting';
+  const features = Array.isArray(s.features) ? s.features.filter(Boolean) : [];
+
+  return joinSections([
+    `Create one finished, photorealistic promotional banner${s.brand ? ` for the brand "${s.brand}"` : ''}. Aspect ratio ${ratioOf(s.ratio, '16:9')}.`,
+
+    exactTextSection([
+      exact('Brand name, small', s.brand),
+      exact('Headline, the largest text', s.headline),
+      exact('Subheadline, below the headline', s.tagline),
+      ...features.map((f) => exact('Feature, short label with a simple icon', f)),
+      exact('Button', s.cta),
+    ]),
+
+    section('PRODUCT', [
+      field('What it is (context only, do not print)', s.description),
+      !s.description && s.headline && '- The product must be the kind of product the headline describes.',
+      field('Composition', COMPOSITION_BY_COUNT[count] || COMPOSITION_BY_COUNT[1]),
+      field('Placement', PLACEMENT_BY_POSITION[s.position] || PLACEMENT_BY_POSITION.center),
+      count > 1
+        ? `- Show exactly ${count} separate products. If product photos are attached, use every one of them and do not merge them.`
+        : '- Show exactly one product. If a product photo is attached, use it as the product.',
+      '- Keep the shape, color and label of any attached product unchanged.',
+      '- Shadows and reflections on the product must match the scene lighting.',
+    ]),
+
+    section('STYLE', [
+      field('Look', `${style}. ${AESTHETIC_BY_STYLE[style] || 'Modern, clean, premium product presentation'}`),
+      field('Lighting', LIGHTING_DESC[lighting] || lighting),
+      field('Main color', s.primaryColor || '#2dd4bf'),
+      field('Background color', s.secondaryColor || '#ffffff'),
+    ]),
+
+    section('LAYOUT', [
+      '- Reading order: product, headline, then the remaining text.',
+      '- Text sits on a clean area with strong contrast, inside safe margins, never over the product.',
+      '- The background stays simple and does not compete with the product.',
+      !s.cta && '- No button.',
+    ]),
+
+    section('AVOID', [
+      '- Misspelled or warped text, distorted product, blur, cluttered background, watermark.',
+    ]),
+  ]);
 }
 
 export const INITIAL_BANNER = {

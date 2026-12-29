@@ -835,9 +835,3 @@ export function buildThemePrompt(designTheme, state) {
   if (!tpl) return null;
   return tpl.build(state);
 }
-
-// Sumber tema
-export function getThemeSource(designTheme) {
-  const tpl = MENU_FB_THEME_TEMPLATES[designTheme];
-  return tpl ? tpl.source : null;
-}
