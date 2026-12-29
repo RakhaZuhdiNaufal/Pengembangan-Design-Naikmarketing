@@ -12,10 +12,11 @@ enum Role {
   admin
 }
 
+// Status akun, tidak terkait pembayaran.
 enum UserStatus {
-  inactive
-  active
-  suspended
+  inactive // email belum diverifikasi
+  active // email sudah diverifikasi
+  suspended // diblokir admin
 }
 
 enum OrderStatus {
@@ -194,7 +195,8 @@ model Voucher {
   isActive  Boolean     @default(true) @map("is_active")
   createdAt DateTime    @default(now()) @map("created_at")
 
-  orders Order[]
+  orders     Order[]
+  planOrders PlanOrder[]
 
   @@map("vouchers")
 }
@@ -445,6 +447,10 @@ model PlanOrder {
   userId          Int             @map("user_id")
   planId          Int             @map("plan_id")
   planName        String          @map("plan_name") @db.VarChar(60)
+  voucherId       Int?            @map("voucher_id")
+  voucherCode     String?         @map("voucher_code") @db.VarChar(30) // disalin supaya invoice lama tidak ikut berubah
+  subtotal        Int
+  discount        Int             @default(0)
   total           Int
   status          PlanOrderStatus @default(pending)
   snapToken       String?         @map("snap_token") @db.VarChar(100)
@@ -457,10 +463,12 @@ model PlanOrder {
 
   user          User           @relation(fields: [userId], references: [id])
   plan          Plan           @relation(fields: [planId], references: [id])
+  voucher       Voucher?       @relation(fields: [voucherId], references: [id], onDelete: SetNull)
   invoice       Invoice?
   subscriptions Subscription[]
 
   @@index([userId, createdAt])
+  @@index([voucherId, status])
   @@map("plan_orders")
 }
 

@@ -110,7 +110,7 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 | POST | `/email/resend-otp` | login | kirim kode baru (jeda 60 detik, maks 5 kode/jam; 429 berisi `retry_after` detik) |
 | POST | `/login` | publik | → `{ access_token, token_type, expires_at, user }` (maks 5x/menit) |
 | POST | `/logout` | login | cabut token |
-| GET / PATCH | `/user-profile` | login | `user.status`: `inactive` / `active` / `suspended`, `user.is_active` |
+| GET / PATCH | `/user-profile` | login | `user.status` (lihat "Status akun"), `user.is_active` |
 | POST | `/change-password` | login | `current_password, new_password, new_password_confirmation` |
 | POST | `/forgot-password` | publik | kirim link reset ke email |
 | POST | `/reset-password` | publik | `token, password, password_confirmation` |
@@ -121,11 +121,11 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 | POST | `/checkout` | login + email terverifikasi | `product_code, voucher_code?` → `order_code, snap_token, redirect_url, client_key` |
 | POST | `/payments/midtrans/notification` | Midtrans | webhook (signature SHA-512) |
 | GET | `/orders`, `/orders/:code` | login | riwayat & status order |
-| GET / POST / DELETE | `/histories`, `/histories/:id` | akun aktif | riwayat prompt (format sama dengan localStorage frontend) |
-| POST | `/histories/import` | akun aktif | impor file JSON hasil export lama |
+| GET / POST / DELETE | `/histories`, `/histories/:id` | sudah bayar | riwayat prompt (format sama dengan localStorage frontend) |
+| POST | `/histories/import` | sudah bayar | impor file JSON hasil export lama |
 | POST / GET | `/affiliate/join`, `/affiliate/me` | login | kode & link referral, jumlah komisi |
 | GET | `/admin/stats` | admin | jumlah user, order, pendapatan; angka order plan di `plan_paid_orders`, `plan_pending_orders`, `plan_revenue` |
-| GET / PATCH | `/admin/users`, `/admin/users/:id` | admin | cari user, aktifkan/blokir, ubah role |
+| GET / PATCH | `/admin/users`, `/admin/users/:id` | admin | cari user, ubah status dan role. `active` pada akun yang belum verifikasi = emailnya dianggap terverifikasi |
 | GET | `/admin/orders` | admin | filter `status`, cari `q` |
 | POST | `/admin/orders/:code/mark-paid` | admin | lunas manual |
 | GET / POST / PATCH | `/admin/products`, `/admin/vouchers` | admin | kelola paket & voucher |
@@ -140,7 +140,17 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 | GET | `/admin/generations` | admin | pemakaian AI, filter `status`, `service`, `user_id`, cari `q`; tanpa prompt dan hasil |
 | GET / PUT | `/admin/settings` | admin | brand, link, sosial |
 
-Fitur studio yang butuh akun aktif membalas **402** `{ code: "PAYMENT_REQUIRED" }` kalau user belum bayar.
+Riwayat dan affiliate di API lama membalas **402** `{ code: "PAYMENT_REQUIRED" }` kalau user belum punya order lunas atau plan berbayar.
+
+### Status akun
+
+Status akun tidak terkait pembayaran. Sudah bayar atau belum dilihat dari order dan langganannya.
+
+| `status` | Arti |
+|---|---|
+| `inactive` | email belum diverifikasi, belum bisa masuk ke `/api/v1` |
+| `active` | email sudah diverifikasi (kode OTP, reset password, atau diaktifkan admin) |
+| `suspended` | diblokir admin: semua sesi ditutup dan tidak bisa login |
 
 ## Endpoint `/api/v1` (frontend-user)
 
@@ -164,8 +174,13 @@ API lama di atas tetap berjalan untuk panel admin.
 | `/usage/summary`, `/usage/history`, `/usage/estimate` | kuota |
 | `/generations`, `/:id`, `/:id/cancel`, `/:id/regenerate`, `/:id/assets/:assetId/download` | generate gambar, edit foto, dan teks; galeri |
 | `/uploads` | foto produk untuk edit foto (JPG/PNG/WebP, maks 10 MB) → `{ upload_id }` |
-| `/billing/subscription`, `checkout`, `orders`, `orders/:code/cancel` | plan dan pembayaran |
+| `/billing/subscription`, `orders`, `orders/:code/cancel` | plan dan order |
+| POST `/billing/vouchers/check` | `plan_slug, voucher_code` → `subtotal, discount, total` |
+| POST `/billing/checkout` | `plan_slug, voucher_code?` → `order_number, status, snap_token, redirect_url` |
 | `/billing/invoices`, `/:id`, `/:id/pdf` | invoice dan unduhan PDF |
+
+Voucher plan: satu voucher sekali per akun. Order yang masih menunggu (24 jam) ikut memakai kuota, dan `used` bertambah saat lunas.
+Voucher 100% langsung lunas tanpa Midtrans (`status: "paid"`, `snap_token: null`). Total selain Rp0 minimal Rp1.000.
 
 Notifikasi dibuat saat pembayaran plan lunas, dikembalikan, masa plan habis, atau hasil generate siap.
 Foto profil disimpan di `UPLOAD_DIR` (default `uploads/`) dan dibuka lewat `APP_URL/uploads/avatars/...`. Di production, `APP_URL` harus alamat publik API dan foldernya tidak boleh terhapus saat deploy.

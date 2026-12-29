@@ -15,6 +15,10 @@
 --  jalankan sekali:  npx prisma migrate resolve --applied 20261210052628_init
 --              lalu:  npx prisma migrate resolve --applied 20261222030000_email_verifications
 --              lalu:  npx prisma migrate resolve --applied 20261222090000_api_v1
+--              lalu:  npx prisma migrate resolve --applied 20261228090000_notifications_avatar
+--              lalu:  npx prisma migrate resolve --applied 20261229090000_generations
+--              lalu:  npx prisma migrate resolve --applied 20261229100000_uploads_text
+--              lalu:  npx prisma migrate resolve --applied 20261229120000_account_status_plan_voucher
 --  Akun admin TIDAK ada di file ini (password rahasia); buat dengan: npm run db:seed
 -- =====================================================================
 
@@ -482,6 +486,27 @@ CREATE TABLE `uploads` (
 
 -- AddForeignKey
 ALTER TABLE `uploads` ADD CONSTRAINT `uploads_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AlterTable
+ALTER TABLE `plan_orders` ADD COLUMN `voucher_id` INTEGER NULL,
+    ADD COLUMN `voucher_code` VARCHAR(30) NULL,
+    ADD COLUMN `subtotal` INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN `discount` INTEGER NOT NULL DEFAULT 0;
+
+-- Order lama dibuat tanpa voucher, jadi harga awalnya sama dengan total.
+UPDATE `plan_orders` SET `subtotal` = `total`;
+ALTER TABLE `plan_orders` MODIFY `subtotal` INTEGER NOT NULL;
+
+-- CreateIndex
+CREATE INDEX `plan_orders_voucher_id_status_idx` ON `plan_orders`(`voucher_id`, `status`);
+
+-- AddForeignKey
+ALTER TABLE `plan_orders` ADD CONSTRAINT `plan_orders_voucher_id_fkey` FOREIGN KEY (`voucher_id`) REFERENCES `vouchers`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- Arti status akun: inactive = email belum diverifikasi, active = sudah, suspended = diblokir.
+-- Sebelumnya active berarti sudah membayar, jadi akun lama disesuaikan. Akun yang diblokir tidak diubah.
+UPDATE `users` SET `email_verified_at` = COALESCE(`activated_at`, `created_at`) WHERE `status` = 'active' AND `email_verified_at` IS NULL;
+UPDATE `users` SET `status` = 'active', `activated_at` = COALESCE(`activated_at`, `email_verified_at`) WHERE `status` = 'inactive' AND `email_verified_at` IS NOT NULL;
 
 -- Data awal plan. Angka dari spesifikasi 4.3 (sama dengan mode demo frontend).
 INSERT INTO `plans` (`slug`, `name`, `description`, `badge`, `price`, `billing_period`, `image_quota`, `token_quota`, `daily_image_limit`, `max_images_per_request`, `max_output_tokens`, `allowed_qualities`, `allowed_sizes`, `gallery_retention_days`, `services`) VALUES

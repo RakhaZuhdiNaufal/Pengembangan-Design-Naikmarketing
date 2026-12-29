@@ -150,6 +150,9 @@ test("OTP: checkout ditolak sebelum verifikasi, kode salah ditolak, kode benar d
   const ok = await api("POST", "/email/verify-otp", { token: state.token, body: { otp } });
   assert.equal(ok.status, 200);
   assert.ok(ok.data.user.email_verified_at);
+  assert.deepEqual([ok.data.user.status, ok.data.user.is_active], ["active", true]);
+  // Akun aktif saja belum cukup: studio di API lama tetap menunggu pembayaran.
+  assert.equal((await api("GET", "/histories", { token: state.token })).data.code, "PAYMENT_REQUIRED");
   assert.equal(await prisma.emailVerification.count({ where: { userId: ok.data.user.id } }), 0);
   assert.equal((await api("POST", "/email/resend-otp", { token: state.token })).status, 409);
 });
@@ -229,7 +232,7 @@ test("webhook: nominal tidak cocok tidak mengaktifkan akun", async () => {
   assert.equal(o.status, "pending");
 });
 
-test("webhook settlement → order paid, akun aktif, idempoten", async () => {
+test("webhook settlement → order paid, idempoten", async () => {
   const p = notify(state.order, "settlement");
   midtransStatus.set(state.order, p);
   for (let i = 0; i < 2; i++) {

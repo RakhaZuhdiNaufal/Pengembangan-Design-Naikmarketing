@@ -72,10 +72,14 @@ r.patch(
     const current = await prisma.user.findUnique({ where: { id } });
     if (!current) throw notFound("User tidak ditemukan.");
 
-    const user = await prisma.user.update({
-      where: { id },
-      data: { ...b, ...(b.status === "active" && !current.activatedAt ? { activatedAt: new Date() } : {}) },
-    });
+    if (b.status === "inactive" && current.emailVerifiedAt) {
+      throw badRequest("Email user ini sudah diverifikasi. Gunakan blokir untuk menutup aksesnya.");
+    }
+
+    // Diaktifkan admin = emailnya dianggap terverifikasi.
+    const now = new Date();
+    const activation = { activatedAt: current.activatedAt ?? now, emailVerifiedAt: current.emailVerifiedAt ?? now };
+    const user = await prisma.user.update({ where: { id }, data: { ...b, ...(b.status === "active" ? activation : {}) } });
     if (b.status === "suspended") {
       await prisma.accessToken.deleteMany({ where: { userId: id } });
       await prisma.session.deleteMany({ where: { userId: id } });
@@ -120,7 +124,7 @@ r.post(
     if (order.status === "paid") throw new HttpError(409, "Order sudah lunas.");
     if (order.status === "refunded") throw new HttpError(409, "Order sudah di-refund, tidak bisa ditandai lunas.");
     await fulfillOrder(order.id, { paymentType: "manual" });
-    res.json({ message: "Order ditandai lunas, akun diaktifkan." });
+    res.json({ message: "Order ditandai lunas." });
   }),
 );
 

@@ -6,14 +6,14 @@ import { parse, s } from "../lib/validate.js";
 import { limiter } from "../middleware/rateLimit.js";
 import { requireAuth, requireVerified } from "../middleware/auth.js";
 import { createSnapTransaction, getTransactionStatus, verifySignature } from "../lib/midtrans.js";
-import { newOrderCode, priceFor, fulfillOrder, applyMidtransStatus, findOwnOrder } from "../services/orders.js";
+import { newOrderCode, priceFor, fulfillOrder, applyMidtransStatus, findOwnOrder, hasPaidOrder } from "../services/orders.js";
+import { assertPayable } from "../services/vouchers.js";
 import { applyPlanOrderStatus } from "../services/planOrders.js";
 import { publicOrder } from "../lib/serialize.js";
 import { config } from "../config.js";
 
 const r = Router();
 
-const MIN_PAYMENT = 1000; // nominal minimum transaksi yang kita izinkan
 const checkoutSchema = z.object({
   product_code: s.code,
   voucher_code: s.code.optional(),
@@ -70,14 +70,12 @@ r.post(
     const product = await prisma.product.findFirst({ where: { code: body.product_code, isActive: true } });
     if (!product) throw notFound("Paket tidak ditemukan.");
 
-    if (user.status === "active" && product.code === "regular") {
-      throw new HttpError(409, "Akun kamu sudah aktif, tidak perlu bayar lagi.", { code: "ALREADY_ACTIVE" });
+    if (product.code === "regular" && (await hasPaidOrder(user.id))) {
+      throw new HttpError(409, "Kamu sudah membeli paket ini, tidak perlu bayar lagi.", { code: "ALREADY_ACTIVE" });
     }
 
     const price = await priceFor(product, body.voucher_code);
-    if (price.total > 0 && price.total < MIN_PAYMENT) {
-      throw new HttpError(400, `Total pembayaran minimal Rp${MIN_PAYMENT.toLocaleString("id-ID")}.`);
-    }
+    assertPayable(price.total);
 
     // Pakai ulang order pending yang sama (mis. user menutup popup lalu klik bayar lagi).
     const existing = await prisma.order.findFirst({

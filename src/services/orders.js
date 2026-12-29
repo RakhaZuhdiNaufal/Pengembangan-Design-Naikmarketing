@@ -1,8 +1,9 @@
 import { prisma } from "../lib/prisma.js";
 import { randomBytes } from "node:crypto";
-import { badRequest, notFound } from "../lib/errors.js";
+import { notFound } from "../lib/errors.js";
 import { mapStatus } from "../lib/midtrans.js";
 import { mails } from "../lib/mailer.js";
+import { assertUsable, countVoucherUse, discountOf, normalizeCode } from "./vouchers.js";
 
 export function newOrderCode() {
   const d = new Date();
@@ -15,24 +16,16 @@ export async function priceFor(product, voucherCode) {
   let voucher = null;
   let discount = 0;
   if (voucherCode) {
-    voucher = await prisma.voucher.findUnique({ where: { code: voucherCode.trim().toUpperCase() } });
-    const now = new Date();
-    if (
-      !voucher ||
-      !voucher.isActive ||
-      (voucher.startsAt && voucher.startsAt > now) ||
-      (voucher.endsAt && voucher.endsAt < now) ||
-      (voucher.quota !== null && voucher.used >= voucher.quota)
-    ) {
-      throw badRequest("Kode voucher tidak valid atau sudah habis.");
-    }
-    discount = voucher.type === "percent" ? Math.floor((product.price * voucher.value) / 100) : voucher.value;
-    discount = Math.min(discount, product.price);
+    voucher = await prisma.voucher.findUnique({ where: { code: normalizeCode(voucherCode) } });
+    assertUsable(voucher);
+    discount = discountOf(voucher, product.price);
   }
   return { voucher, subtotal: product.price, discount, total: product.price - discount };
 }
 
-// Tandai order lunas + aktifkan akun + catat komisi. Aman dipanggil berkali-kali (idempoten).
+export const hasPaidOrder = async (userId) => (await prisma.order.count({ where: { userId, status: "paid" } })) > 0;
+
+// Tandai order lunas + catat komisi. Status akun tidak berubah. Aman dipanggil berkali-kali (idempoten).
 export async function fulfillOrder(orderId, extra = {}) {
   const result = await prisma.$transaction(async (tx) => {
     const changed = await tx.order.updateMany({
@@ -42,15 +35,7 @@ export async function fulfillOrder(orderId, extra = {}) {
     if (changed.count === 0) return null; // sudah paid sebelumnya
 
     const order = await tx.order.findUnique({ where: { id: orderId }, include: { user: true, product: true, affiliate: true } });
-    await tx.user.update({
-      where: { id: order.userId },
-      data: { status: "active", activatedAt: order.user.activatedAt ?? new Date() },
-    });
-    if (order.voucherId) {
-      // Increment kuota secara atomik di level DB: `used` tidak akan pernah melewati `quota`
-      // walau banyak pembayaran masuk bersamaan (cegah over-redemption voucher saat balapan).
-      await tx.$executeRaw`UPDATE vouchers SET used = used + 1 WHERE id = ${order.voucherId} AND (quota IS NULL OR used < quota)`;
-    }
+    if (order.voucherId) await countVoucherUse(tx, order.voucherId);
     if (order.affiliate && order.affiliate.userId !== order.userId) {
       await tx.affiliateCommission.upsert({
         where: { orderId: order.id },
@@ -92,8 +77,6 @@ export async function applyMidtransStatus(order, data) {
     await prisma.$transaction(async (tx) => {
       await tx.order.update({ where: { id: order.id }, data: { status: "refunded" } });
       await tx.affiliateCommission.updateMany({ where: { orderId: order.id }, data: { status: "cancelled" } });
-      const otherPaid = await tx.order.count({ where: { userId: order.userId, status: "paid" } });
-      if (otherPaid === 0) await tx.user.update({ where: { id: order.userId }, data: { status: "inactive" } });
     });
     return "refunded";
   }

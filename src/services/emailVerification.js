@@ -41,7 +41,17 @@ export async function sendOtp(user) {
   return sent;
 }
 
-// Mencocokkan kode. Berhasil = email ditandai terverifikasi dan semua kode dihapus.
+// Email terbukti milik user: akun inactive menjadi active. Akun yang diblokir tetap diblokir.
+export function confirmEmail(userId) {
+  const now = new Date();
+  return [
+    prisma.user.updateMany({ where: { id: userId, emailVerifiedAt: null }, data: { emailVerifiedAt: now } }),
+    prisma.user.updateMany({ where: { id: userId, status: "inactive" }, data: { status: "active", activatedAt: now } }),
+    prisma.emailVerification.deleteMany({ where: { userId } }),
+  ];
+}
+
+// Mencocokkan kode. Berhasil = akun aktif dan semua kode dihapus.
 export async function verifyOtp(user, code) {
   const latest = await prisma.emailVerification.findFirst({ where: { userId: user.id }, orderBy: { id: "desc" } });
   if (!latest || latest.expiresAt < new Date()) {
@@ -57,9 +67,6 @@ export async function verifyOtp(user, code) {
     throw badRequest("Kode verifikasi salah.", { code: "OTP_INVALID", errors: [{ field: "otp", message: "Kode verifikasi salah." }] });
   }
 
-  const [updated] = await prisma.$transaction([
-    prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } }),
-    prisma.emailVerification.deleteMany({ where: { userId: user.id } }),
-  ]);
-  return updated;
+  await prisma.$transaction(confirmEmail(user.id));
+  return prisma.user.findUnique({ where: { id: user.id } });
 }

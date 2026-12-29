@@ -36,7 +36,10 @@ globalThis.fetch = async (url, init) => {
   if (u.includes("api.cloudflare.com")) return makeImage(init.body);
   if (!u.includes("midtrans.com")) return realFetch(url, init);
   if (u.includes("/snap/v1/transactions")) {
-    const id = JSON.parse(init.body).transaction_details.order_id;
+    const body = JSON.parse(init.body);
+    const id = body.transaction_details.order_id;
+    // Aturan asli Midtrans: jumlah item harus sama dengan gross_amount.
+    assert.equal(body.item_details.reduce((sum, i) => sum + i.price * i.quantity, 0), body.transaction_details.gross_amount);
     return Response.json({ token: `snap-${id}`, redirect_url: "https://app.sandbox.midtrans.com/x" }, { status: 201 });
   }
   const [, id, action] = u.match(/\/v2\/([^/]+)\/(status|cancel)/);
@@ -117,7 +120,7 @@ async function buy(c, slug, total) {
 
 before(async () => {
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=0");
-  for (const t of ["affiliate_commissions", "affiliates", "orders", "uploads", "generation_assets", "generations", "notifications", "invoices", "subscriptions", "plan_orders", "usage_ledger", "access_tokens", "sessions", "prompt_histories", "email_verifications", "password_resets", "payment_notifications", "users"]) {
+  for (const t of ["vouchers", "affiliate_commissions", "affiliates", "orders", "uploads", "generation_assets", "generations", "notifications", "invoices", "subscriptions", "plan_orders", "usage_ledger", "access_tokens", "sessions", "prompt_histories", "email_verifications", "password_resets", "payment_notifications", "users"]) {
     await prisma.$executeRawUnsafe(`DELETE FROM \`${t}\``);
   }
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=1");
@@ -677,6 +680,156 @@ test("admin: plan, order plan, langganan, kuota, dan pemakaian", async () => {
   assert.deepEqual([gens.meta.total, gens.data[0].status, gens.data[0].results], [1, "succeeded", 1]);
   assert.ok(!JSON.stringify(gens).includes("poster kopi"));
   assert.equal((await api("GET", "/commissions")).meta.total, await prisma.affiliateCommission.count());
+});
+
+const adminApi = (admin) => async (method, url, body) => {
+  const res = await realFetch(`${base}/api/admin${url}`, {
+    method, headers: { Authorization: `Bearer ${admin.token}`, "Content-Type": "application/json" }, body: body && JSON.stringify(body),
+  });
+  return { status: res.status, ...(await res.json()) };
+};
+async function newAdmin() {
+  const admin = await newUser();
+  await prisma.user.update({ where: { id: admin.id }, data: { role: "admin" } });
+  return adminApi(admin);
+}
+const statusOf = async (id) => (await prisma.user.findUnique({ where: { id } })).status;
+
+test("status akun: mengikuti verifikasi email dan blokir, bukan pembayaran", async () => {
+  const api = await newAdmin();
+  const register = async (email) => {
+    await client().call("POST", "/auth/register", { name: "Status", email, password: "Rahasia123" });
+    return (await prisma.user.findUnique({ where: { email } })).id;
+  };
+
+  const c = client();
+  const id = await register("status@v1.test");
+  assert.equal(await statusOf(id), "inactive");
+  assert.equal((await c.login("status@v1.test")).error.code, "EMAIL_NOT_VERIFIED");
+  await c.call("POST", "/auth/verify-email", { email: "status@v1.test", otp: otpFor("status@v1.test") });
+  assert.equal(await statusOf(id), "active");
+  assert.equal((await c.login("status@v1.test")).data.user.status, "active");
+
+  // Bayar dan refund tidak mengubah status akun.
+  const order = await buy(c, "starter", 99000);
+  assert.equal(await statusOf(id), "active");
+  await webhook(paidStatus(order, 99000, "refund"));
+  assert.equal(await statusOf(id), "active");
+
+  // Blokir: keluar dari semua perangkat, dan pembayaran tidak membukanya.
+  const pending = (await c.call("POST", "/billing/checkout", { plan_slug: "starter" })).data.order_number;
+  assert.equal((await api("PATCH", `/users/${id}`, { status: "suspended" })).user.status, "suspended");
+  assert.equal((await c.call("GET", "/auth/me")).status, 401);
+  assert.equal((await c.login("status@v1.test")).status, 403);
+  await webhook(paidStatus(pending, 99000));
+  assert.equal(await statusOf(id), "suspended");
+  assert.equal((await api("PATCH", `/users/${id}`, { status: "active" })).user.status, "active");
+  assert.equal((await c.login("status@v1.test")).status, 200);
+  assert.equal((await api("PATCH", `/users/${id}`, { status: "inactive" })).status, 400);
+
+  // Diblokir sebelum verifikasi: kode OTP tidak membuka blokirnya.
+  const blocked = await register("blokir@v1.test");
+  await api("PATCH", `/users/${blocked}`, { status: "suspended" });
+  await client().call("POST", "/auth/verify-email", { email: "blokir@v1.test", otp: otpFor("blokir@v1.test") });
+  assert.equal(await statusOf(blocked), "suspended");
+
+  // Diaktifkan admin = email dianggap terverifikasi. Buka blokir akun yang belum verifikasi = kembali inactive.
+  const manual = await register("manual@v1.test");
+  await api("PATCH", `/users/${manual}`, { status: "suspended" });
+  assert.equal((await api("PATCH", `/users/${manual}`, { status: "inactive" })).user.status, "inactive");
+  assert.equal((await client().login("manual@v1.test")).error.code, "EMAIL_NOT_VERIFIED");
+  assert.ok((await api("PATCH", `/users/${manual}`, { status: "active" })).user.email_verified_at);
+  assert.equal((await client().login("manual@v1.test")).status, 200);
+
+  // Reset password lewat email juga membuktikan emailnya.
+  const reset = await register("reset@v1.test");
+  await client().call("POST", "/auth/forgot-password", { email: "reset@v1.test" });
+  await new Promise((r) => setTimeout(r, 50));
+  const token = mails.filter((m) => m.includes("ke=reset@v1.test | Reset")).at(-1).match(/token=([a-f0-9]{64})/)[1];
+  await client().call("POST", "/auth/reset-password", { token, password: "Reset12345" });
+  assert.equal(await statusOf(reset), "active");
+});
+
+const voucher = (data) => prisma.voucher.create({ data: { type: "percent", value: 10, ...data } });
+const usedOf = async (code) => (await prisma.voucher.findUnique({ where: { code } })).used;
+const checkout = (c, plan_slug, voucher_code) => c.call("POST", "/billing/checkout", { plan_slug, voucher_code });
+
+test("voucher plan: harga terpotong, order dilanjutkan, sekali per akun", async () => {
+  const c = await newUser();
+  const api = await newAdmin();
+  await voucher({ code: "HEMAT10" });
+  const check = (plan_slug, voucher_code) => c.call("POST", "/billing/vouchers/check", { plan_slug, voucher_code });
+  assert.deepEqual((await check("starter", "hemat10")).data, { voucher_code: "HEMAT10", subtotal: 99000, discount: 9900, total: 89100 });
+  assert.equal((await check("starter", "NGAWUR")).error.message, "Kode voucher tidak valid atau sudah habis.");
+  assert.equal((await check("free", "HEMAT10")).status, 404);
+  assert.equal((await client().call("POST", "/billing/vouchers/check", { plan_slug: "starter", voucher_code: "HEMAT10" })).status, 401);
+  assert.equal(await prisma.planOrder.count({ where: { userId: c.id } }), 0);
+
+  const first = (await checkout(c, "starter", "hemat10")).data;
+  assert.equal(first.status, "pending");
+  assert.equal((await checkout(c, "starter", "HEMAT10")).data.order_number, first.order_number);
+  assert.notEqual((await checkout(c, "starter")).data.order_number, first.order_number); // tanpa voucher = harga lain
+  assert.match((await checkout(c, "pro", "HEMAT10")).error.message, new RegExp(first.order_number));
+  assert.equal(await usedOf("HEMAT10"), 0);
+
+  // Harga penuh ditolak; yang benar harga setelah voucher.
+  await webhook(paidStatus(first.order_number, 99000));
+  assert.equal((await c.call("GET", "/billing/subscription")).data.plan.slug, "free");
+  const paid = paidStatus(first.order_number, 89100);
+  await Promise.all([webhook(paid), webhook(paid)]);
+  assert.equal(await usedOf("HEMAT10"), 1);
+  const order = (await c.call("GET", `/billing/orders/${first.order_number}`)).data;
+  assert.deepEqual([order.status, order.subtotal, order.discount, order.total, order.voucher_code], ["paid", 99000, 9900, 89100, "HEMAT10"]);
+  const inv = (await c.call("GET", "/billing/invoices")).data[0];
+  assert.deepEqual([inv.items[0].price, inv.subtotal, inv.discount, inv.total, inv.voucher_code], [99000, 99000, 9900, 89100, "HEMAT10"]);
+  assert.equal((await c.call("GET", `/billing/invoices/${inv.id}/pdf`)).raw.toString("latin1").match(/\/Type \/Page\b/g).length, 1);
+  assert.equal((await checkout(c, "starter", "HEMAT10")).error.message, "Voucher ini sudah pernah kamu pakai.");
+  const seen = (await api("GET", `/plan-orders?q=${first.order_number}`)).data[0];
+  assert.deepEqual([seen.subtotal, seen.discount, seen.total, seen.voucher_code], [99000, 9900, 89100, "HEMAT10"]);
+});
+
+test("voucher plan: 100%, minimal bayar, belum mulai, berakhir, dan nonaktif", async () => {
+  const c = await newUser();
+  await voucher({ code: "GRATIS", value: 100 });
+  await voucher({ code: "SISA500", type: "fixed", value: 98500 });
+  await voucher({ code: "BESAR", type: "fixed", value: 999999 });
+  const free = (await checkout(c, "starter", "GRATIS")).data;
+  assert.deepEqual([free.status, free.snap_token, free.redirect_url], ["paid", null, null]);
+  assert.equal((await c.call("GET", "/billing/subscription")).data.plan.slug, "starter");
+  assert.equal((await c.call("GET", `/billing/orders/${free.order_number}`)).data.payment_type, "voucher");
+  assert.equal((await c.call("GET", "/billing/invoices")).data[0].total, 0);
+  assert.equal(await usedOf("GRATIS"), 1);
+  assert.equal((await checkout(c, "starter", "GRATIS")).status, 400);
+  assert.match((await checkout(c, "starter", "SISA500")).error.message, /minimal Rp1\.000/);
+  assert.equal((await c.call("POST", "/billing/vouchers/check", { plan_slug: "pro", voucher_code: "BESAR" })).data.total, 0);
+
+  await voucher({ code: "NANTI", startsAt: new Date(Date.now() + DAY) });
+  await voucher({ code: "LEWAT", endsAt: new Date(Date.now() - DAY) });
+  await voucher({ code: "MATI", isActive: false });
+  for (const code of ["NANTI", "LEWAT", "MATI"]) assert.equal((await checkout(c, "pro", code)).status, 400, code);
+});
+
+test("voucher plan: kuota tidak terlewati walau checkout bersamaan, dan kembali saat dibatalkan", async () => {
+  const users = await Promise.all(Array.from({ length: 5 }, newUser));
+  await voucher({ code: "DUA", quota: 2 });
+  const all = await Promise.all(users.map((c) => checkout(c, "starter", "DUA")));
+  assert.deepEqual(all.map((r) => r.status).sort(), [201, 201, 400, 400, 400]);
+  const [a, b] = users.filter((_, i) => all[i].status === 201);
+  const late = users.find((_, i) => all[i].status === 400);
+  const { order_number } = (await checkout(a, "starter", "DUA")).data; // order sendiri tetap bisa dilanjutkan
+  await a.call("POST", `/billing/orders/${order_number}/cancel`);
+  const next = (await checkout(late, "starter", "DUA")).data.order_number;
+  await webhook(paidStatus(next, 89100));
+  await webhook(paidStatus((await checkout(b, "starter", "DUA")).data.order_number, 89100));
+  assert.equal(await usedOf("DUA"), 2);
+  assert.equal((await checkout(a, "starter", "DUA")).status, 400);
+
+  // Order yang tagihannya sudah lewat 24 jam tidak menahan kuota.
+  await voucher({ code: "SATU", quota: 1 });
+  const old = (await checkout(a, "starter", "SATU")).data.order_number;
+  assert.equal((await checkout(b, "starter", "SATU")).status, 400);
+  await prisma.planOrder.update({ where: { orderCode: old }, data: { createdAt: new Date(Date.now() - DAY - 1000) } });
+  assert.equal((await checkout(b, "starter", "SATU")).status, 201);
 });
 
 test("format error seragam dan CORS dengan cookie", async () => {

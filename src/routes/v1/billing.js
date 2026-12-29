@@ -5,7 +5,7 @@ import { ah, notFound } from "../../lib/errors.js";
 import { parse, s } from "../../lib/validate.js";
 import { limiter } from "../../middleware/rateLimit.js";
 import { currentSubscription, publicSubscription } from "../../services/subscriptions.js";
-import { cancelPlanOrder, checkoutPlan, publicInvoice, publicPlanOrder, syncPlanOrder } from "../../services/planOrders.js";
+import { cancelPlanOrder, checkoutPlan, publicInvoice, publicPlanOrder, quotePlan, syncPlanOrder } from "../../services/planOrders.js";
 import { invoicePdf } from "../../services/invoicePdf.js";
 import { getSettings } from "../../services/settings.js";
 import { listPage, paging } from "./envelope.js";
@@ -17,9 +17,18 @@ r.get("/billing/subscription", ah(async (req, res) => {
   res.json({ data: publicSubscription(await currentSubscription(req.user.id)) });
 }));
 
+// Harga setelah voucher, sebelum order dibuat. Dibatasi supaya kode tidak bisa ditebak-tebak.
+r.post("/billing/vouchers/check", limiter(20, 15), ah(async (req, res) => {
+  const b = parse(z.object({ plan_slug: s.code, voucher_code: s.code }), req.body);
+  const q = await quotePlan(req.user.id, b.plan_slug, b.voucher_code);
+  res.json({ data: { voucher_code: q.voucher.code, subtotal: q.subtotal, discount: q.discount, total: q.total } });
+}));
+
 r.post("/billing/checkout", limiter(10), ah(async (req, res) => {
-  const order = await checkoutPlan(req.user, parse(z.object({ plan_slug: s.code }), req.body).plan_slug);
-  res.status(201).json({ data: { order_number: order.orderCode, snap_token: order.snapToken, redirect_url: order.snapRedirectUrl } });
+  const b = parse(z.object({ plan_slug: s.code, voucher_code: s.code.nullish() }), req.body);
+  const order = await checkoutPlan(req.user, b.plan_slug, b.voucher_code);
+  // Voucher 100% langsung lunas: snap_token kosong dan status "paid".
+  res.status(201).json({ data: { order_number: order.orderCode, status: order.status, snap_token: order.snapToken, redirect_url: order.snapRedirectUrl } });
 }));
 
 r.get("/billing/orders", ah(async (req, res) => {

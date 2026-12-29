@@ -1,5 +1,7 @@
 import { prisma } from "../lib/prisma.js";
 import { sha256 } from "../lib/crypto.js";
+import { hasPaidOrder } from "../services/orders.js";
+import { currentSubscription } from "../services/subscriptions.js";
 import { unauthorized, forbidden, HttpError, ah } from "../lib/errors.js";
 
 // Header: Authorization: Bearer <token 64 karakter hex>
@@ -32,16 +34,20 @@ export const requireAuth = ah(async (req, _res, next) => {
 export const requireSession = (req, res, next) =>
   requireAuth(req, res, (err) => next(err ?? (req.sessionId ? undefined : unauthorized())));
 
-// Studio hanya untuk akun yang sudah bayar (status active) atau admin.
-export function requireActive(req, _res, next) {
-  if (req.user.role === "admin" || req.user.status === "active") return next();
-  next(new HttpError(402, "Akun belum aktif. Selesaikan pembayaran dulu.", { code: "PAYMENT_REQUIRED" }));
-}
+// Studio di API lama: hanya untuk yang punya order lunas atau plan berbayar, dan admin.
+export const requirePaid = ah(async (req, _res, next) => {
+  const paid =
+    req.user.role === "admin" ||
+    (await hasPaidOrder(req.user.id)) ||
+    (await currentSubscription(req.user.id)).plan.price > 0;
+  if (!paid) throw new HttpError(402, "Selesaikan pembayaran dulu untuk memakai fitur ini.", { code: "PAYMENT_REQUIRED" });
+  next();
+});
 
-// Checkout hanya untuk email yang sudah diverifikasi. Akun yang sudah aktif (termasuk akun lama) tidak dihalangi.
+// Checkout hanya untuk akun aktif, yaitu yang emailnya sudah diverifikasi.
 export function requireVerified(req, _res, next) {
   const u = req.user;
-  if (u.emailVerifiedAt || u.role === "admin" || u.status === "active") return next();
+  if (u.role === "admin" || u.status === "active") return next();
   next(new HttpError(403, "Email belum diverifikasi. Masukkan kode yang dikirim ke email kamu.", { code: "EMAIL_NOT_VERIFIED" }));
 }
 

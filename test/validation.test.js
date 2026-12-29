@@ -60,7 +60,14 @@ before(async () => {
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=1");
   await prisma.product.create({ data: { code: "regular", name: "Akses Selamanya", price: 99000, strikePrice: 700000 } });
   await prisma.user.create({ data: { name: "Admin", email: "admin@test.local", password: await bcrypt.hash("adminpass123", 4), role: "admin", status: "active" } });
-  await prisma.user.create({ data: { name: "Aktif", email: "aktif@test.local", password: await bcrypt.hash("aktifpass123", 4), status: "active" } });
+  // Sudah membeli paket, jadi boleh memakai riwayat di API lama.
+  const { id: productId } = await prisma.product.findUniqueOrThrow({ where: { code: "regular" } });
+  await prisma.user.create({
+    data: {
+      name: "Aktif", email: "aktif@test.local", password: await bcrypt.hash("aktifpass123", 4), status: "active",
+      orders: { create: { orderCode: "DNM-20260101-0000AAAA", productId, subtotal: 99000, total: 99000, status: "paid" } },
+    },
+  });
 
   server = createApp().listen(0);
   base = `http://127.0.0.1:${server.address().port}/api`;
@@ -115,7 +122,7 @@ test("register: setiap field divalidasi", async () => {
   await rejects(api("POST", "/checkout", { token: tok.budi, body: { product_code: "regular" } }), 403, /Email belum diverifikasi/);
   for (const otp of [undefined, 123456, "12345", "abcdef", "1234567"]) await rejects(api("POST", "/email/verify-otp", { token: tok.budi, body: { otp } }), 400, /Kode verifikasi/);
   await rejects(api("POST", "/email/verify-otp", { body: { otp: "123456" } }), 401);
-  await prisma.user.update({ where: { email: "budi@mail.com" }, data: { emailVerifiedAt: new Date() } });
+  await prisma.user.update({ where: { email: "budi@mail.com" }, data: { emailVerifiedAt: new Date(), status: "active" } });
   await rejects(api("POST", "/register", { body: ok }), 409, /sudah terdaftar/);
 });
 
@@ -162,7 +169,7 @@ test("checkout & voucher divalidasi", async () => {
   await rejects(api("POST", "/checkout", { token: tok.budi, body: { product_code: "premium" } }), 404, /Paket tidak ditemukan/);
   await rejects(api("POST", "/checkout", { token: tok.budi, body: { product_code: "regular", voucher_code: "SALAH" } }), 400, /voucher tidak valid/);
   await rejects(api("POST", "/vouchers/check", { token: tok.budi, body: { product_code: "regular" } }), 400, /Kode voucher wajib/);
-  await rejects(api("POST", "/checkout", { token: tok.active, body: { product_code: "regular" } }), 409, /sudah aktif/);
+  await rejects(api("POST", "/checkout", { token: tok.active, body: { product_code: "regular" } }), 409, /sudah membeli/);
 
   // voucher yang membuat total di bawah minimum ditolak
   await prisma.voucher.create({ data: { code: "HAMPIRGRATIS", type: "fixed", value: 98500 } });

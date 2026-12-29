@@ -4,6 +4,7 @@ import { badRequest, HttpError } from "../lib/errors.js";
 import { randomToken, sha256 } from "../lib/crypto.js";
 import { mails } from "../lib/mailer.js";
 import { config } from "../config.js";
+import { confirmEmail } from "./emailVerification.js";
 
 // Hash palsu supaya waktu respons login sama walau email tidak terdaftar (email tidak bisa ditebak).
 const DUMMY_HASH = bcrypt.hashSync("dummy-password-123", 10);
@@ -37,7 +38,7 @@ export async function resetPassword({ token, password }) {
   if (!reset || reset.usedAt || reset.expiresAt < new Date()) throw badRequest("Link reset tidak valid atau sudah kedaluwarsa.");
   await prisma.$transaction([
     // Link reset dikirim ke email, jadi sekaligus membuktikan kepemilikan email.
-    prisma.user.updateMany({ where: { id: reset.userId, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } }),
+    ...confirmEmail(reset.userId),
     prisma.user.update({ where: { id: reset.userId }, data: { password: await hashPassword(password) } }),
     prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } }),
     prisma.accessToken.deleteMany({ where: { userId: reset.userId } }),

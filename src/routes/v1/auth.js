@@ -30,6 +30,7 @@ export async function account(user) {
     name: user.name,
     email: user.email,
     role: user.role,
+    status: user.status,
     avatar_url: avatarUrl(user),
     email_verified_at: user.emailVerifiedAt,
     plan: { slug: sub.plan.slug, current_period_end: sub.periodEnd },
@@ -82,8 +83,7 @@ r.post(
   limiter(5),
   ah(async (req, res) => {
     const user = await checkLogin(parse(z.object({ email: s.email, password: s.passwordInput }), req.body));
-    // Admin dan akun yang aktif sebelum ada OTP tidak punya tanggal verifikasi.
-    if (!user.emailVerifiedAt && user.status !== "active") {
+    if (user.status === "inactive") {
       throw new HttpError(403, "Email belum diverifikasi. Masukkan kode yang dikirim ke emailmu.", { code: "EMAIL_NOT_VERIFIED" });
     }
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });

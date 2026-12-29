@@ -3,11 +3,11 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { ah, notFound, badRequest } from "../lib/errors.js";
 import { parse, s, jsonSize } from "../lib/validate.js";
-import { requireAuth, requireActive } from "../middleware/auth.js";
+import { requireAuth, requirePaid } from "../middleware/auth.js";
 
 // Riwayat prompt per user (pengganti localStorage `dnm_history_v1`).
 const r = Router();
-r.use("/histories", requireAuth, requireActive);
+r.use("/histories", requireAuth, requirePaid);
 
 const MAX_PER_USER = 500;
 const MODES = [

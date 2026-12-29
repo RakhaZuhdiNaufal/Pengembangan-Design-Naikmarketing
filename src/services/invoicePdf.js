@@ -7,7 +7,7 @@ const STATUS = { paid: ["LUNAS", "#15803d"], refunded: ["DIKEMBALIKAN", "#b45309
 const LEFT = 50;
 const RIGHT = 545;
 
-const rupiah = (n) => "Rp" + n.toLocaleString("id-ID");
+const rupiah = (n) => (n < 0 ? "-Rp" : "Rp") + Math.abs(n).toLocaleString("id-ID");
 const tanggal = (d) => d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
 // `inv` = hasil publicInvoice, `brand` = pengaturan brand. Mengembalikan Buffer PDF A4 satu halaman.
@@ -34,6 +34,7 @@ export async function invoicePdf(inv, brand) {
     ["Tanggal terbit", tanggal(inv.issued_at)],
     ["Tanggal bayar", tanggal(inv.paid_at)],
     ["Nomor order", inv.order_number],
+    ...(inv.voucher_code ? [["Voucher", inv.voucher_code]] : []),
     ["Metode bayar", (inv.payment_type ?? "-").replaceAll("_", " ").toUpperCase()],
   ];
   facts.forEach(([key, value], i) => {
@@ -57,6 +58,7 @@ export async function invoicePdf(inv, brand) {
   y += 14;
   for (const [key, value, style] of [
     ["Subtotal", inv.subtotal, {}],
+    ...(inv.discount ? [["Diskon", -inv.discount, {}]] : []),
     ["Pajak", inv.tax, {}],
     ["Total", inv.total, { ...bold, size: 13 }],
   ]) {

@@ -1,35 +1,93 @@
 import { prisma } from "../lib/prisma.js";
-import { HttpError, notFound } from "../lib/errors.js";
+import { badRequest, HttpError, notFound } from "../lib/errors.js";
 import { cancelTransaction, createSnapTransaction, getTransactionStatus, mapStatus } from "../lib/midtrans.js";
 import { mails } from "../lib/mailer.js";
 import { config } from "../config.js";
 import { notify } from "./notifications.js";
 import { newOrderCode } from "./orders.js";
 import { dropToFree, grantPlan, lockUser } from "./subscriptions.js";
+import { assertPayable, assertUsable, countVoucherUse, discountOf, normalizeCode } from "./vouchers.js";
 
 const HOUR = 60 * 60 * 1000;
 
-export async function checkoutPlan(user, slug) {
-  const plan = await prisma.plan.findFirst({ where: { slug, isActive: true, price: { gt: 0 } } });
-  if (!plan) throw notFound("Plan tidak ditemukan.");
+const ORDER_TTL = 24 * HOUR; // sama dengan masa berlaku tagihan Midtrans
+const alive = () => ({ status: "pending", createdAt: { gt: new Date(Date.now() - ORDER_TTL) } });
 
-  // Klik ulang memakai order yang masih menunggu, bukan membuat tagihan baru.
-  const existing = await prisma.planOrder.findFirst({
+// Satu voucher hanya sekali per akun. Order yang masih menunggu ikut memakai kuota,
+// supaya diskon tidak diberikan ke lebih banyak orang daripada kuotanya.
+async function checkVoucher(db, userId, voucher) {
+  assertUsable(voucher);
+  const own = await db.planOrder.findFirst({
+    where: { userId, voucherId: voucher.id, OR: [{ status: { in: ["paid", "refunded"] } }, alive()] },
+    orderBy: { status: "desc" },
+  });
+  if (own?.status === "pending") {
+    throw badRequest(`Voucher ini masih dipakai di order ${own.orderCode}. Bayar atau batalkan order itu dulu.`);
+  }
+  if (own) throw badRequest("Voucher ini sudah pernah kamu pakai.");
+  if (voucher.quota === null) return;
+  const waiting = await db.planOrder.count({ where: { voucherId: voucher.id, ...alive() } });
+  if (voucher.used + waiting >= voucher.quota) throw badRequest("Kode voucher tidak valid atau sudah habis.");
+}
+
+// Harga plan setelah voucher. `pending` = order lama yang masih bisa dilanjutkan dengan harga yang sama.
+export async function quotePlan(userId, slug, voucherCode, db = prisma) {
+  const plan = await db.plan.findFirst({ where: { slug, isActive: true, price: { gt: 0 } } });
+  if (!plan) throw notFound("Plan tidak ditemukan.");
+  const voucher = voucherCode ? await db.voucher.findUnique({ where: { code: normalizeCode(voucherCode) } }) : null;
+  if (voucherCode && !voucher) assertUsable(voucher);
+  const subtotal = plan.price;
+  const discount = voucher ? discountOf(voucher, subtotal) : 0;
+  const total = subtotal - discount;
+
+  const pending = await db.planOrder.findFirst({
     where: {
-      userId: user.id, planId: plan.id, total: plan.price, status: "pending",
+      userId, planId: plan.id, voucherId: voucher?.id ?? null, subtotal, total, status: "pending",
       snapToken: { not: null }, createdAt: { gt: new Date(Date.now() - 20 * HOUR) },
     },
     orderBy: { id: "desc" },
   });
-  if (existing) return existing;
+  if (!pending) {
+    if (voucher) await checkVoucher(db, userId, voucher);
+    assertPayable(total);
+  }
+  return { plan, voucher, subtotal, discount, total, pending };
+}
 
-  const order = await prisma.planOrder.create({
-    data: { orderCode: newOrderCode(), userId: user.id, planId: plan.id, planName: plan.name, total: plan.price },
-  });
+export async function checkoutPlan(user, slug, voucherCode) {
+  const { order, plan } = await prisma.$transaction(
+    async (tx) => {
+      await lockUser(tx, user.id);
+      // Pemakai voucher yang sama bergantian, supaya kuotanya tidak terlewati.
+      if (voucherCode) await tx.$queryRaw`SELECT id FROM vouchers WHERE code = ${normalizeCode(voucherCode)} FOR UPDATE`;
+      const { plan, voucher, subtotal, discount, total, pending } = await quotePlan(user.id, slug, voucherCode, tx);
+      // Klik ulang memakai order yang masih menunggu, bukan membuat tagihan baru.
+      if (pending) return { order: pending, plan };
+      const order = await tx.planOrder.create({
+        data: {
+          orderCode: newOrderCode(), userId: user.id, planId: plan.id, planName: plan.name,
+          voucherId: voucher?.id, voucherCode: voucher?.code, subtotal, discount, total,
+        },
+      });
+      return { order, plan };
+    },
+    { isolationLevel: "ReadCommitted" }, // order yang baru dibuat orang lain harus ikut terhitung
+  );
+  if (order.snapToken) return order;
+
+  // Voucher 100%: tidak perlu ke Midtrans.
+  if (order.total === 0) {
+    await settle(order, { paymentType: "voucher" });
+    return prisma.planOrder.findUnique({ where: { id: order.id } });
+  }
+
   try {
     const snap = await createSnapTransaction({
       transaction_details: { order_id: order.orderCode, gross_amount: order.total },
-      item_details: [{ id: plan.slug, price: order.total, quantity: 1, name: `Plan ${plan.name}` }],
+      item_details: [
+        { id: plan.slug, price: order.subtotal, quantity: 1, name: `Plan ${plan.name}`.slice(0, 50) },
+        ...(order.discount ? [{ id: "DISKON", price: -order.discount, quantity: 1, name: `Voucher ${order.voucherCode}` }] : []),
+      ],
       customer_details: { first_name: user.name, email: user.email, phone: user.phone || undefined },
       callbacks: { finish: `${config.frontendUrl}/payment/finish` }, // Midtrans menambahkan ?order_id=
       expiry: { unit: "hours", duration: 24 },
@@ -56,6 +114,7 @@ async function settle(order, extra) {
     if (!count) return null;
     const row = await tx.planOrder.findUnique({ where: { id: order.id }, include: { user: true, plan: true } });
     await grantPlan(tx, row.userId, row.plan, row.id);
+    if (row.voucherId) await countVoucherUse(tx, row.voucherId);
     await tx.invoice.create({
       data: { planOrderId: row.id, buyerName: row.user.name, buyerEmail: row.user.email, issuedAt: row.paidAt },
     });
@@ -143,6 +202,9 @@ export const publicPlanOrder = (o) => ({
   id: o.id,
   order_number: o.orderCode,
   plan: { slug: o.plan.slug, name: o.planName },
+  subtotal: o.subtotal,
+  discount: o.discount,
+  voucher_code: o.voucherCode,
   amount: o.total,
   tax: 0,
   total: o.total,
@@ -150,7 +212,7 @@ export const publicPlanOrder = (o) => ({
   payment_type: o.paymentType,
   created_at: o.createdAt,
   paid_at: o.paidAt,
-  expired_at: new Date(o.createdAt.getTime() + 24 * HOUR),
+  expired_at: new Date(o.createdAt.getTime() + ORDER_TTL),
 });
 
 // INV/2026/12/00012, dari tanggal terbit (WIB) dan nomor urut invoice.
@@ -162,8 +224,10 @@ export function publicInvoice(inv) {
     invoice_number: `INV/${year}/${month}/${String(inv.id).padStart(5, "0")}`,
     order_number: o.orderCode,
     buyer: { name: inv.buyerName, email: inv.buyerEmail },
-    items: [{ name: `Plan ${o.planName}`, quantity: 1, price: o.total }],
-    subtotal: o.total,
+    items: [{ name: `Plan ${o.planName}`, quantity: 1, price: o.subtotal }],
+    subtotal: o.subtotal,
+    discount: o.discount,
+    voucher_code: o.voucherCode,
     tax: 0,
     total: o.total,
     status: o.status,

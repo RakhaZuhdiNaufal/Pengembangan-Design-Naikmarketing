@@ -2,7 +2,7 @@ import { Router } from "express";
 import { randomBytes } from "node:crypto";
 import { prisma } from "../lib/prisma.js";
 import { ah, notFound } from "../lib/errors.js";
-import { requireAuth, requireActive } from "../middleware/auth.js";
+import { requireAuth, requirePaid } from "../middleware/auth.js";
 import { getSettings } from "../services/settings.js";
 import { config } from "../config.js";
 
@@ -33,10 +33,10 @@ r.get(
   }),
 );
 
-// Gabung affiliate (hanya akun yang sudah aktif/bayar)
+// Gabung affiliate (hanya akun yang sudah bayar)
 r.post(
   "/affiliate/join",
-  requireActive,
+  requirePaid,
   ah(async (req, res) => {
     let aff = await prisma.affiliate.findUnique({ where: { userId: req.user.id } });
     if (!aff) {

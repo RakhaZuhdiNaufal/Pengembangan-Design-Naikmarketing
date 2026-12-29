@@ -20,7 +20,7 @@ async function main() {
   } else {
     await prisma.user.upsert({
       where: { email },
-      create: { name: "Admin", email, password: await bcrypt.hash(password, 10), role: "admin", status: "active", activatedAt: new Date() },
+      create: { name: "Admin", email, password: await bcrypt.hash(password, 10), role: "admin", status: "active", activatedAt: new Date(), emailVerifiedAt: new Date() },
       update: {},
     });
     console.log(`Admin siap: ${email}`);
