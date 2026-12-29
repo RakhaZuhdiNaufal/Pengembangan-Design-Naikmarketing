@@ -18,7 +18,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ROLE, USER_STATUS } from "@/lib/labels";
 import { dateTime } from "@/lib/format";
 
-const STATUS_OPTIONS = [["", "Semua"], ["active", "Aktif"], ["inactive", "Belum bayar"], ["suspended", "Diblokir"]];
+const STATUS_OPTIONS = [["", "Semua"], ["active", "Aktif"], ["inactive", "Belum verifikasi"], ["suspended", "Diblokir"]];
 
 // Aksi yang tersedia per user + teks konfirmasinya
 const ACTIONS = {
@@ -27,7 +27,18 @@ const ACTIONS = {
     icon: UserCheck,
     body: { status: "active" },
     tone: "primary",
-    message: (u) => `Aktifkan akun ${u.email}? User bisa memakai studio tanpa pembayaran baru.`,
+    message: (u) => `Aktifkan akun ${u.email}? Emailnya dianggap sudah diverifikasi dan user bisa langsung masuk.`,
+  },
+  unblock: {
+    label: "Buka blokir",
+    icon: UserCheck,
+    // Kembali ke status sebelum diblokir
+    body: (u) => ({ status: u.email_verified_at ? "active" : "inactive" }),
+    tone: "primary",
+    message: (u) =>
+      u.email_verified_at
+        ? `Buka blokir ${u.email}? User bisa masuk lagi.`
+        : `Buka blokir ${u.email}? User tetap harus verifikasi email sebelum bisa masuk.`,
   },
   suspend: {
     label: "Blokir",
@@ -66,7 +77,10 @@ export function UsersPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: ({ user, action }) => adminApi.updateUser(user.id, ACTIONS[action].body),
+    mutationFn: ({ user, action }) => {
+      const { body } = ACTIONS[action];
+      return adminApi.updateUser(user.id, typeof body === "function" ? body(user) : body);
+    },
     onSuccess: (res) => {
       toast.success(res.message || "User diperbarui.");
       qc.invalidateQueries({ queryKey: ["admin", "users"] });
@@ -99,8 +113,8 @@ export function UsersPage() {
         cell: ({ row: { original: u } }) => {
           if (u.id === me?.id) return <span className="text-xs text-text-dim">Akun kamu</span>;
           const actions = [
-            u.status !== "active" && "activate",
-            u.status !== "suspended" && "suspend",
+            u.status === "inactive" && "activate",
+            u.status === "suspended" ? "unblock" : "suspend",
             u.role === "user" ? "makeAdmin" : "makeUser",
           ].filter(Boolean);
           return (

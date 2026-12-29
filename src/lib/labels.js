@@ -1,8 +1,9 @@
 // Label status (bahasa Indonesia) + warna badge, sesuai enum di prisma/schema.prisma backend
 const map = (entries) => Object.fromEntries(entries.map(([k, label, tone]) => [k, { label, tone }]));
 
+// Status akun, tidak terkait pembayaran: inactive = email belum diverifikasi
 export const USER_STATUS = map([
-  ["inactive", "Belum bayar", "warn"],
+  ["inactive", "Belum verifikasi", "warn"],
   ["active", "Aktif", "ok"],
   ["suspended", "Diblokir", "bad"],
 ]);
@@ -40,6 +41,7 @@ export const VOUCHER_TYPE = { percent: "Persen", fixed: "Potongan tetap" };
 
 export const PAYMENT_TYPE = {
   manual: "Manual (admin)",
+  voucher: "Voucher 100%",
   qris: "QRIS",
   gopay: "GoPay",
   shopeepay: "ShopeePay",

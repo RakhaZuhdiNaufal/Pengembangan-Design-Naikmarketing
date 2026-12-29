@@ -208,7 +208,7 @@ export function VouchersPage() {
     <>
       <PageHeader
         title="Voucher"
-        description="Kode diskon untuk checkout."
+        description="Kode diskon untuk pembelian plan. Satu akun hanya bisa memakai tiap voucher sekali."
         actions={
           <Button icon={Plus} onClick={() => setEditing(null)}>
             Tambah voucher

@@ -47,6 +47,12 @@ function PlanOrderDetail({ order, onClose, onMarkPaid }) {
           ["Status", <StatusBadge key="s" map={ORDER_STATUS} value={order.status} />],
           ["User", <Link key="u" to={`/users/${order.user.id}`} className="text-accent hover:underline">{`${order.user.name} (${order.user.email})`}</Link>],
           ["Plan", order.plan.name],
+          ...(order.discount > 0
+            ? [
+                ["Harga", rupiah(order.subtotal)],
+                ["Voucher", `${order.voucher_code} (-${rupiah(order.discount)})`],
+              ]
+            : []),
           ["Total", <strong key="t">{rupiah(order.total)}</strong>],
           ["Metode bayar", paymentLabel(order.payment_type)],
           ["No. invoice", order.invoice_number ?? "-"],
@@ -96,7 +102,12 @@ export function PlanOrdersPage() {
         ),
       },
       { header: "Plan", cell: ({ row }) => <span className="text-text-mut">{row.original.plan.name}</span> },
-      { header: "Total", accessorKey: "total", meta: { align: "right" }, cell: (c) => <span className="tabular-nums">{rupiah(c.getValue())}</span> },
+      { header: "Total", accessorKey: "total", meta: { align: "right" }, cell: ({ row: { original: o } }) => (
+          <div className="tabular-nums">
+            {rupiah(o.total)}
+            {o.discount > 0 && <p className="whitespace-nowrap text-xs text-text-dim">Voucher {o.voucher_code}</p>}
+          </div>
+        ) },
       { header: "Status", accessorKey: "status", cell: (c) => <StatusBadge map={ORDER_STATUS} value={c.getValue()} /> },
       { header: "Metode", accessorKey: "payment_type", cell: (c) => <span className="text-text-mut">{paymentLabel(c.getValue())}</span> },
       { header: "Dibuat", accessorKey: "created_at", cell: (c) => <span className="whitespace-nowrap text-text-dim">{dateTime(c.getValue())}</span> },
