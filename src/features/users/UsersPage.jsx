@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { Ban, ShieldCheck, ShieldOff, UserCheck } from "lucide-react";
 import { adminApi } from "@/api/admin";
@@ -80,10 +81,10 @@ export function UsersPage() {
       {
         header: "User",
         cell: ({ row: { original: u } }) => (
-          <div className="min-w-[180px]">
-            <p className="font-medium text-text">{u.name}</p>
+          <Link to={`/users/${u.id}`} className="group block min-w-[180px]" title="Lihat detail dan kuota">
+            <p className="font-medium text-text group-hover:text-accent group-hover:underline">{u.name}</p>
             <p className="text-xs text-text-dim">{u.email}</p>
-          </div>
+          </Link>
         ),
       },
       { header: "No. HP", accessorKey: "phone", cell: (c) => <span className="text-text-mut">{c.getValue() || "-"}</span> },
@@ -127,7 +128,7 @@ export function UsersPage() {
   const act = pending && ACTIONS[pending.action];
   return (
     <>
-      <PageHeader title="User" description="Cari user, aktifkan akun, blokir, atau atur hak admin." />
+      <PageHeader title="User" description="Klik nama user untuk melihat plan dan kuotanya." />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
           <SearchInput value={list.search} onChange={list.setSearch} placeholder="Cari nama atau email..." />

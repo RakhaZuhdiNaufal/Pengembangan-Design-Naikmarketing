@@ -40,9 +40,13 @@ Untuk production, tambahkan domain panel admin ke `CORS_ORIGINS` di `.env` backe
 | Halaman | Route | Endpoint backend |
 |---|---|---|
 | Login | `/login` | `POST /login`, `POST /logout`, `GET /user-profile` |
-| Dashboard | `/dashboard` | `GET /admin/stats`, `GET /admin/users`, `GET /admin/orders`. Kartu langganan, kuota, biaya AI, dan generate menunggu endpoint backend |
+| Dashboard | `/dashboard` | `GET /admin/stats`, `/admin/users`, `/admin/orders`, `/admin/plan-orders`, `/admin/plans`, `/admin/generations`. Estimasi biaya AI menunggu harga token dari backend |
 | User | `/users` | `GET /admin/users`, `PATCH /admin/users/:id` (aktifkan, blokir, jadikan/cabut admin) |
-| Transaksi | `/orders` | `GET /admin/orders`, `POST /admin/orders/:code/mark-paid` |
+| Detail user | `/users/:id` | `GET /admin/users/:id`, `GET /admin/users/:id/usage`, `POST /admin/users/:id/plan`, `POST /admin/users/:id/quota` |
+| Transaksi plan | `/orders` | `GET /admin/plan-orders`, `POST /admin/plan-orders/:code/mark-paid` |
+| Transaksi paket | `/orders/products` | `GET /admin/orders`, `POST /admin/orders/:code/mark-paid` |
+| Plan & Kuota | `/plans` | `GET/POST /admin/plans`, `PATCH /admin/plans/:id` |
+| Pemakaian AI | `/generations` | `GET /admin/generations` |
 | Paket | `/products` | `GET/POST /admin/products`, `PATCH /admin/products/:id` |
 | Voucher | `/vouchers` | `GET/POST /admin/vouchers`, `PATCH /admin/vouchers/:id` |
 | Komisi Affiliate | `/commissions` | `GET /admin/commissions`, `PATCH /admin/commissions/:id` |
@@ -75,7 +79,7 @@ src/
   api/          axios client (token, error), endpoint auth & admin
   app/          App (QueryClient), router, guard login admin
   components/   layout (sidebar, header) dan ui (tabel, modal, form, badge, toast)
-  features/     halaman per modul: auth, dashboard, users, orders, products, vouchers, commissions, settings
+  features/     halaman per modul: auth, dashboard, users, orders, plans, generations, products, vouchers, commissions, settings
   hooks/        useListParams (filter di URL), useDebounce, useIdleLogout
   lib/          format Rupiah/tanggal, label status, helper form
   stores/       Zustand: sesi admin, tema, toast

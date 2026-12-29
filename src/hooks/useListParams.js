@@ -43,5 +43,8 @@ export function useListParams(defaults = {}) {
     setPage: (page) => update({ page: page > 1 ? page : "" }, { resetPage: false }),
     setPerPage: (n) => update({ per_page: n === 20 ? "" : n }),
     setStatus: (s) => update({ status: s }),
+    // Filter tambahan khusus satu halaman
+    param: get,
+    setParam: (k, v) => update({ [k]: v }),
   };
 }

@@ -4,6 +4,11 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { UsersPage } from "@/features/users/UsersPage";
+import { UserDetailPage } from "@/features/users/UserDetailPage";
+import { PlansPage } from "@/features/plans/PlansPage";
+import { GenerationsPage } from "@/features/generations/GenerationsPage";
+import { OrdersLayout } from "@/features/orders/OrdersLayout";
+import { PlanOrdersPage } from "@/features/orders/PlanOrdersPage";
 import { OrdersPage } from "@/features/orders/OrdersPage";
 import { ProductsPage } from "@/features/products/ProductsPage";
 import { VouchersPage } from "@/features/vouchers/VouchersPage";
@@ -25,7 +30,17 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: "dashboard", element: <DashboardPage /> },
       { path: "users", element: <UsersPage /> },
-      { path: "orders", element: <OrdersPage /> },
+      { path: "users/:id", element: <UserDetailPage /> },
+      {
+        path: "orders",
+        element: <OrdersLayout />,
+        children: [
+          { index: true, element: <PlanOrdersPage /> },
+          { path: "products", element: <OrdersPage /> },
+        ],
+      },
+      { path: "plans", element: <PlansPage /> },
+      { path: "generations", element: <GenerationsPage /> },
       { path: "products", element: <ProductsPage /> },
       { path: "vouchers", element: <VouchersPage /> },
       { path: "commissions", element: <CommissionsPage /> },

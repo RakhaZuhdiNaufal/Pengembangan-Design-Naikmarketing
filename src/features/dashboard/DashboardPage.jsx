@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, CircleDollarSign, Images, ImagePlus, PlugZap, TriangleAlert, UserPlus, Users, Wallet } from "lucide-react";
+import { BadgeCheck, CircleDollarSign, Images, ImagePlus, TriangleAlert, UserPlus, Users, Wallet } from "lucide-react";
 import { adminApi } from "@/api/admin";
 import { errorMessage } from "@/api/client";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -10,17 +10,32 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { DataTable } from "@/components/ui/DataTable";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { StatusBadge } from "@/components/ui/Badge";
-import { ORDER_STATUS } from "@/lib/labels";
+import { ORDER_STATUS, SERVICE } from "@/lib/labels";
 import { num, rupiah, dateTime } from "@/lib/format";
-import { CHART_DAYS, fetchNewUsers, fetchRevenue } from "./summary";
+import { CHART_DAYS, fetchGenerations, fetchLatestOrders, fetchNewUsers, fetchRevenue } from "./summary";
 
 const RevenueChart = lazy(() => import("./RevenueChart"));
 
 const orderColumns = [
-  { header: "Order", accessorKey: "order_code", cell: (c) => <span className="font-mono text-xs">{c.getValue()}</span> },
+  {
+    header: "Order",
+    cell: ({ row: { original: o } }) => (
+      <div className="whitespace-nowrap">
+        <p className="text-text">{o.item}</p>
+        <p className="font-mono text-xs text-text-dim">{o.code}</p>
+      </div>
+    ),
+  },
   { header: "User", cell: ({ row }) => <span className="text-text-mut">{row.original.user?.email}</span> },
   { header: "Total", accessorKey: "total", meta: { align: "right" }, cell: (c) => <span className="tabular-nums">{rupiah(c.getValue())}</span> },
   { header: "Status", accessorKey: "status", cell: (c) => <StatusBadge map={ORDER_STATUS} value={c.getValue()} /> },
+  { header: "Waktu", accessorKey: "created_at", cell: (c) => <span className="whitespace-nowrap text-text-dim">{dateTime(c.getValue())}</span> },
+];
+
+const failedColumns = [
+  { header: "Layanan", accessorKey: "service", cell: (c) => <span className="whitespace-nowrap">{SERVICE[c.getValue()] ?? c.getValue()}</span> },
+  { header: "User", cell: ({ row }) => <span className="text-text-mut">{row.original.user.email}</span> },
+  { header: "Error", accessorKey: "error", cell: (c) => <span className="text-text-mut">{c.getValue() || "-"}</span> },
   { header: "Waktu", accessorKey: "created_at", cell: (c) => <span className="whitespace-nowrap text-text-dim">{dateTime(c.getValue())}</span> },
 ];
 
@@ -31,31 +46,51 @@ function QueryStat({ query, value, hint, ...props }) {
   return <StatCard {...props} value={value(query.data)} hint={hint?.(query.data)} />;
 }
 
-// Bagian dari spesifikasi yang endpoint adminnya belum ada di backend
-const PendingStat = (props) => <StatCard {...props} value="-" hint="Menunggu data dari backend" />;
-
-function PendingCard({ title, description, needs }) {
+// Batang horizontal per kategori. rows: [label, jumlah]
+function BarListCard({ title, description, query, rows, unit, emptyTitle }) {
+  const max = Math.max(1, ...rows.map(([, n]) => n));
   return (
     <Card>
       <CardHeader title={title} description={description} />
-      <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-        <PlugZap className="mb-3 h-7 w-7 text-text-dim" />
-        <p className="text-sm font-medium text-text">Menunggu data dari backend</p>
-        <p className="mt-1 max-w-xs text-xs text-text-dim">{needs}</p>
-      </div>
+      {query.isLoading ? (
+        <LoadingState />
+      ) : query.isError ? (
+        <ErrorState message={errorMessage(query.error)} onRetry={() => query.refetch()} />
+      ) : rows.some(([, n]) => n > 0) ? (
+        <ul className="space-y-3 px-5 py-4">
+          {rows.map(([label, n]) => (
+            <li key={label}>
+              <div className="mb-1 flex justify-between gap-3 text-sm">
+                <span className="text-text">{label}</span>
+                <span className="tabular-nums text-text-mut">
+                  {num(n)} {unit}
+                </span>
+              </div>
+              <div className="h-2 rounded bg-bg-elev">
+                <div className="h-2 rounded bg-accent" style={{ width: `${(n / max) * 100}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState title={emptyTitle} />
+      )}
     </Card>
   );
 }
 
-const partial = (d) => (d.complete ? undefined : "Dihitung dari 2.000 order terbaru");
+const partial = (d) => (d.complete ? undefined : "Dihitung dari sebagian order");
 
 export function DashboardPage() {
   const stats = useQuery({ queryKey: ["admin", "stats"], queryFn: adminApi.stats });
   const newUsers = useQuery({ queryKey: ["admin", "users", "new"], queryFn: fetchNewUsers });
   const revenue = useQuery({ queryKey: ["admin", "orders", "revenue"], queryFn: fetchRevenue });
-  const latest = useQuery({
-    queryKey: ["admin", "orders", { per_page: 5 }],
-    queryFn: () => adminApi.orders({ page: 1, per_page: 5 }),
+  const latest = useQuery({ queryKey: ["admin", "orders", "latest"], queryFn: () => fetchLatestOrders() });
+  const plans = useQuery({ queryKey: ["admin", "plans"], queryFn: adminApi.plans });
+  const usage = useQuery({ queryKey: ["admin", "generations", "summary"], queryFn: fetchGenerations });
+  const failed = useQuery({
+    queryKey: ["admin", "generations", "failed"],
+    queryFn: () => adminApi.generations({ page: 1, per_page: 5, status: "failed" }),
   });
 
   return (
@@ -71,12 +106,30 @@ export function DashboardPage() {
           value={(d) => num(d.last30) + (d.complete ? "" : "+")}
           hint={(d) => `${num(d.last7)} dalam 7 hari terakhir`}
         />
-        <PendingStat label="Langganan aktif" icon={BadgeCheck} />
+        <QueryStat
+          label="Langganan aktif"
+          icon={BadgeCheck}
+          query={plans}
+          value={(d) => num(d.data.filter((p) => p.slug !== "free").reduce((n, p) => n + p.subscribers, 0))}
+          hint={() => "Pelanggan plan berbayar"}
+        />
         <QueryStat label="Pendapatan bulan ini" icon={Wallet} query={revenue} value={(d) => rupiah(d.month)} hint={partial} />
-        <PendingStat label="Gambar & token terpakai" icon={Images} />
-        <PendingStat label="Estimasi biaya AI" icon={CircleDollarSign} />
-        <PendingStat label="Generate hari ini" icon={ImagePlus} />
-        <PendingStat label="Tingkat gagal generate" icon={TriangleAlert} />
+        <QueryStat
+          label="Gambar terpakai (30 hari)"
+          icon={Images}
+          query={usage}
+          value={(d) => num(d.images) + (d.complete ? "" : "+")}
+          hint={(d) => `${num(d.tokens)} token`}
+        />
+        <StatCard label="Estimasi biaya AI" icon={CircleDollarSign} value="-" hint="Menunggu harga token dari backend" />
+        <QueryStat label="Generate hari ini" icon={ImagePlus} query={usage} value={(d) => num(d.today)} />
+        <QueryStat
+          label="Tingkat gagal generate"
+          icon={TriangleAlert}
+          query={usage}
+          value={(d) => (d.finished ? `${num(Math.round((d.failed / d.finished) * 100))}%` : "-")}
+          hint={(d) => (d.finished ? `${num(d.failed)} dari ${num(d.finished)} dalam 30 hari` : "Belum ada generate dalam 30 hari")}
+        />
       </div>
 
       <Card className="mb-6">
@@ -97,8 +150,22 @@ export function DashboardPage() {
       </Card>
 
       <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <PendingCard title="Generate per layanan" description="Layanan yang paling sering dipakai." needs="Fitur generate gambar belum tersedia di backend." />
-        <PendingCard title="Komposisi plan aktif" description="Jumlah pelanggan di setiap plan." needs="Butuh endpoint admin untuk plan dan langganan." />
+        <BarListCard
+          title="Generate per layanan"
+          description="Jumlah permintaan dalam 30 hari terakhir."
+          query={usage}
+          rows={(usage.data?.services ?? []).map(([slug, n]) => [SERVICE[slug] ?? slug, n])}
+          unit="generate"
+          emptyTitle="Belum ada generate"
+        />
+        <BarListCard
+          title="Komposisi plan aktif"
+          description="Jumlah user di setiap plan."
+          query={plans}
+          rows={(plans.data?.data ?? []).map((p) => [p.name, p.subscribers])}
+          unit="user"
+          emptyTitle="Belum ada langganan"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -112,9 +179,20 @@ export function DashboardPage() {
               </Link>
             }
           />
-          <DataTable columns={orderColumns} data={latest.data?.data} query={latest} emptyTitle="Belum ada transaksi" />
+          <DataTable columns={orderColumns} data={latest.data} query={latest} emptyTitle="Belum ada transaksi" />
         </Card>
-        <PendingCard title="Generate gagal terbaru" description="5 generate terakhir yang gagal." needs="Fitur generate gambar belum tersedia di backend." />
+        <Card>
+          <CardHeader
+            title="Generate gagal terbaru"
+            description="5 generate terakhir yang gagal."
+            action={
+              <Link to="/generations?status=failed" className="whitespace-nowrap text-xs font-medium text-accent hover:underline">
+                Lihat semua
+              </Link>
+            }
+          />
+          <DataTable columns={failedColumns} data={failed.data?.data} query={failed} emptyTitle="Tidak ada generate yang gagal" />
+        </Card>
       </div>
     </>
   );

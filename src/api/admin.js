@@ -12,6 +12,19 @@ export const adminApi = {
 
   users: (params) => data(api.get("/admin/users", { params: clean(params) })),
   updateUser: (id, body) => data(api.patch(`/admin/users/${id}`, body)),
+  user: (id) => data(api.get(`/admin/users/${id}`)),
+  setUserPlan: (id, slug) => data(api.post(`/admin/users/${id}/plan`, { plan_slug: slug })),
+  adjustQuota: (id, body) => data(api.post(`/admin/users/${id}/quota`, body)),
+  userUsage: (id, params) => data(api.get(`/admin/users/${id}/usage`, { params: clean(params) })),
+
+  plans: () => data(api.get("/admin/plans")),
+  createPlan: (body) => data(api.post("/admin/plans", body)),
+  updatePlan: (id, body) => data(api.patch(`/admin/plans/${id}`, body)),
+
+  planOrders: (params) => data(api.get("/admin/plan-orders", { params: clean(params) })),
+  markPlanOrderPaid: (code) => data(api.post(`/admin/plan-orders/${code}/mark-paid`)),
+
+  generations: (params) => data(api.get("/admin/generations", { params: clean(params) })),
 
   orders: (params) => data(api.get("/admin/orders", { params: clean(params) })),
   markOrderPaid: (code) => data(api.post(`/admin/orders/${code}/mark-paid`)),

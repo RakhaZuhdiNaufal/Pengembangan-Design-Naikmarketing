@@ -5,16 +5,16 @@ import { adminApi } from "@/api/admin";
 import { errorMessage } from "@/api/client";
 import { useListParams } from "@/hooks/useListParams";
 import { toast } from "@/stores/toastStore";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { DataTable } from "@/components/ui/DataTable";
+import { DetailList } from "@/components/ui/DetailList";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { FilterTabs } from "@/components/ui/FilterTabs";
 import { StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { ORDER_STATUS, PAYMENT_TYPE } from "@/lib/labels";
+import { ORDER_STATUS, paymentLabel } from "@/lib/labels";
 import { rupiah, dateTime } from "@/lib/format";
 
 const STATUS_OPTIONS = [
@@ -27,7 +27,6 @@ const STATUS_OPTIONS = [
 ];
 // Backend menolak mark-paid untuk order paid dan refunded
 const canMarkPaid = (o) => !["paid", "refunded"].includes(o.status);
-const paymentLabel = (t) => (t ? PAYMENT_TYPE[t] ?? t : "-");
 
 function OrderDetail({ order, onClose, onMarkPaid }) {
   if (!order) return null;
@@ -61,14 +60,7 @@ function OrderDetail({ order, onClose, onMarkPaid }) {
         </>
       }
     >
-      <dl className="grid grid-cols-3 gap-y-3 text-sm">
-        {rows.map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt className="text-text-dim">{k}</dt>
-            <dd className="col-span-2 text-text">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <DetailList rows={rows} />
     </Modal>
   );
 }
@@ -143,7 +135,6 @@ export function OrdersPage() {
 
   return (
     <>
-      <PageHeader title="Transaksi" description="Order pembayaran Midtrans. Status lunas diubah otomatis oleh webhook." />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
           <SearchInput value={list.search} onChange={list.setSearch} placeholder="Cari kode order atau email..." />

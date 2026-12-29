@@ -3,7 +3,7 @@ import { PendingCard, PendingNotice } from "./PendingFields";
 export function AiSettingsPage() {
   return (
     <>
-      <PendingNotice>Backend belum punya endpoint pengaturan AI, dan fitur generate gambar di server juga belum tersedia.</PendingNotice>
+      <PendingNotice>Key OpenAI atau Cloudflare saat ini diatur lewat file .env server. Backend belum punya endpoint untuk melihat atau mengubahnya.</PendingNotice>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <PendingCard
           title="Koneksi & model"
