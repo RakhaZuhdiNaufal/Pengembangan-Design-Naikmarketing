@@ -7,6 +7,7 @@ import * as billing from "./billing.js";
 import * as client from "./client.js";
 import * as studio from "./studio.js";
 import * as access from "../hooks/usePlanAccess.js";
+import { captureReferral, clearReferral, savedReferral } from "../lib/referral.js";
 import * as history from "../hooks/useHistory.js";
 import * as authStore from "../stores/authStore.js";
 
@@ -45,6 +46,21 @@ test("daftar, verifikasi, lalu masuk", async () => {
   await expect(auth.verifyEmail(body)).rejects.toMatchObject({ code: "OTP_EXPIRED" });
   await auth.login(account);
   expect((await auth.getMe()).plan.slug).toBe("free");
+});
+
+test("kode referral dari link disimpan, dikirim saat daftar, dan kedaluwarsa", async () => {
+  captureReferral("?utm=x");
+  expect(savedReferral()).toBe("");
+  captureReferral("?ref=teman");
+  captureReferral("?ref=<script>");
+  expect(savedReferral()).toBe("TEMAN");
+  const account = { name: "Baru", email: "baru@contoh.local", password: "Rahasia123" };
+  await expect(auth.register({ ...account, ref: "NGAWUR" })).rejects.toMatchObject({ message: "Kode referral tidak ditemukan." });
+  await auth.register({ ...account, ref: savedReferral() });
+  vi.spyOn(Date, "now").mockReturnValue(Date.now() + 31 * 24 * 60 * 60 * 1000);
+  expect(savedReferral()).toBe("");
+  clearReferral();
+  expect(store.has("dnm_ref")).toBe(false);
 });
 
 test("verifikasi lewat tautan ?token=, sekali pakai", async () => {

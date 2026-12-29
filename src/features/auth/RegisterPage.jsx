@@ -2,8 +2,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { User } from "lucide-react";
+import { Gift, User } from "lucide-react";
 import { register as registerAccount } from "../../api/auth.js";
+import { clearReferral, savedReferral } from "../../lib/referral.js";
 import AuthLayout, { AuthAlert, AuthField, AuthSubmit } from "./AuthLayout.jsx";
 import { registerSchema } from "./schemas.js";
 
@@ -11,11 +12,14 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", email: "", password: "", confirm: "", terms: false },
+    defaultValues: { name: "", email: "", password: "", confirm: "", ref: savedReferral(), terms: false },
   });
   const signUp = useMutation({
-    mutationFn: ({ name, email, password }) => registerAccount({ name, email, password }),
-    onSuccess: (_, { email }) => navigate("/verify-email", { state: { email }, replace: true }),
+    mutationFn: ({ name, email, password, ref }) => registerAccount({ name, email, password, ...(ref && { ref }) }),
+    onSuccess: (_, { email }) => {
+      clearReferral();
+      navigate("/verify-email", { state: { email }, replace: true });
+    },
     meta: { inlineError: true },
   });
   const { errors } = formState;
@@ -27,6 +31,7 @@ export default function RegisterPage() {
         <AuthField id="reg-email" label="Email" type="email" autoComplete="email" error={errors.email} registration={register("email")} />
         <AuthField id="reg-password" label="Password" type="password" autoComplete="new-password" placeholder="Password (8+, huruf & angka)" error={errors.password} registration={register("password")} />
         <AuthField id="reg-confirm" label="Konfirmasi password" type="password" autoComplete="new-password" error={errors.confirm} registration={register("confirm")} />
+        <AuthField id="reg-ref" label="Kode referral (opsional)" icon={Gift} autoComplete="off" error={errors.ref} registration={register("ref")} />
         <div>
           <label className="flex items-start gap-2.5 text-sm text-ink-muted">
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-cobalt" aria-invalid={!!errors.terms} {...register("terms")} />

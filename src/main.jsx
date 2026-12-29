@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { loadConfig } from "./config.js";
 import { restoreSession } from "./api/auth.js";
+import { captureReferral } from "./lib/referral.js";
 import "./index.css";
 
 // Alamat lama (#/app, #/showcase) dan host app.* tetap berfungsi.
@@ -13,6 +14,7 @@ function redirectLegacyUrl() {
 }
 
 redirectLegacyUrl();
+captureReferral();
 restoreSession();
 
 // App diimpor setelah konfigurasi siap: banyak modul membaca CONFIG saat dimuat.

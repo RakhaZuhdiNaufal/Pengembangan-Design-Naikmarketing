@@ -411,6 +411,8 @@ const ROUTES = [
     const email = body.email.toLowerCase();
     if (db.users.some((u) => u.email === email))
       throw new Fail(409, "CONFLICT", "Email sudah terdaftar. Silakan masuk.");
+    if (body.ref && body.ref.toUpperCase() !== "TEMAN")
+      throw new Fail(400, "VALIDATION_ERROR", "Kode referral tidak ditemukan.");
     const user = {
       id: uid("usr"), name: body.name, email, role: "user", avatar_url: null,
       password: scramble(body.password), email_verified_at: null,

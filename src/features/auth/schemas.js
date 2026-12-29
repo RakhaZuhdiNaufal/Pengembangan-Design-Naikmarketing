@@ -21,6 +21,7 @@ export const registerSchema = z
     email,
     password: newPassword,
     confirm: z.string(),
+    ref: z.string().trim().max(30, "Kode referral maksimal 30 karakter").regex(/^[A-Za-z0-9_-]*$/, "Kode referral tidak valid"),
     terms: z.literal(true, { errorMap: () => ({ message: "Kamu perlu menyetujui syarat layanan" }) }),
   })
   .refine(...matching("password"));
