@@ -2,38 +2,42 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { ah, notFound, badRequest, HttpError } from "../lib/errors.js";
-import { parse, s } from "../lib/validate.js";
+import { idParam, listQuery, notEmpty, parse, s } from "../lib/validate.js";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
 import { publicUser, publicOrder } from "../lib/serialize.js";
 import { getSettings, updateSettings, settingsSchema } from "../services/settings.js";
 import { fulfillOrder } from "../services/orders.js";
+import planRoutes from "./adminPlans.js";
 
 const r = Router();
 r.use("/admin", requireAuth, requireAdmin);
-
-const idParam = z.object({ id: s.id });
-const listQuery = (statuses) =>
-  s.paging.extend({
-    q: z.string().trim().max(100).optional(),
-    status: z.enum(statuses).optional(),
-  });
-
-// Body PATCH tidak boleh kosong
-const notEmpty = (schema) =>
-  schema.refine((b) => Object.values(b).some((v) => v !== undefined), { message: "Tidak ada data yang diubah." });
+r.use(planRoutes);
 
 // ---- Statistik ----
 r.get(
   "/admin/stats",
   ah(async (_req, res) => {
-    const [users, active, paid, revenue, pending] = await Promise.all([
+    const [users, active, paid, revenue, pending, planPaid, planPending, generations] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { status: "active" } }),
       prisma.order.count({ where: { status: "paid" } }),
       prisma.order.aggregate({ where: { status: "paid" }, _sum: { total: true } }),
       prisma.order.count({ where: { status: "pending" } }),
+      prisma.planOrder.aggregate({ where: { status: "paid" }, _count: true, _sum: { total: true } }),
+      prisma.planOrder.count({ where: { status: "pending" } }),
+      prisma.generation.count({ where: { status: "succeeded" } }),
     ]);
-    res.json({ users, active_users: active, paid_orders: paid, pending_orders: pending, revenue: revenue._sum.total || 0 });
+    res.json({
+      users,
+      active_users: active,
+      paid_orders: paid,
+      pending_orders: pending,
+      revenue: revenue._sum.total || 0,
+      plan_paid_orders: planPaid._count,
+      plan_pending_orders: planPending,
+      plan_revenue: planPaid._sum.total || 0,
+      generations,
+    });
   }),
 );
 
@@ -232,14 +236,16 @@ r.get(
   "/admin/commissions",
   ah(async (req, res) => {
     const q = parse(listQuery(["pending", "approved", "paid", "cancelled"]), req.query);
+    const where = { status: q.status };
+    const total = await prisma.affiliateCommission.count({ where });
     const rows = await prisma.affiliateCommission.findMany({
-      where: q.status ? { status: q.status } : {},
+      where,
       include: { affiliate: { include: { user: { select: { name: true, email: true } } } }, order: { select: { orderCode: true } } },
       orderBy: { createdAt: "desc" },
       skip: (q.page - 1) * q.per_page,
       take: q.per_page,
     });
-    res.json({ data: rows });
+    res.json({ data: rows, meta: { page: q.page, per_page: q.per_page, total } });
   }),
 );
 

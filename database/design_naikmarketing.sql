@@ -421,6 +421,68 @@ CREATE TABLE `notifications` (
 -- AddForeignKey
 ALTER TABLE `notifications` ADD CONSTRAINT `notifications_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
+-- CreateTable
+CREATE TABLE `generations` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `user_id` INTEGER NOT NULL,
+    `idempotency_key` VARCHAR(100) NULL,
+    `service` VARCHAR(40) NOT NULL,
+    `type` VARCHAR(20) NOT NULL,
+    `status` ENUM('queued', 'processing', 'succeeded', 'failed', 'rejected', 'cancelled') NOT NULL DEFAULT 'queued',
+    `prompts` JSON NOT NULL,
+    `options` JSON NOT NULL,
+    `size` VARCHAR(20) NOT NULL,
+    `images_reserved` INTEGER NOT NULL,
+    `tokens_estimated` INTEGER NOT NULL,
+    `total_tokens` INTEGER NULL,
+    `error` VARCHAR(255) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `finished_at` DATETIME(3) NULL,
+
+    INDEX `generations_user_id_created_at_idx`(`user_id`, `created_at`),
+    UNIQUE INDEX `generations_user_id_idempotency_key_key`(`user_id`, `idempotency_key`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `generation_assets` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `generation_id` INTEGER NOT NULL,
+    `file` VARCHAR(60) NOT NULL,
+    `mime` VARCHAR(30) NOT NULL,
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- AddForeignKey
+ALTER TABLE `generations` ADD CONSTRAINT `generations_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `generation_assets` ADD CONSTRAINT `generation_assets_generation_id_fkey` FOREIGN KEY (`generation_id`) REFERENCES `generations`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AlterTable
+ALTER TABLE `generations` ADD COLUMN `upload_ids` JSON NULL;
+
+-- AlterTable
+ALTER TABLE `generation_assets` ADD COLUMN `text` TEXT NULL,
+    MODIFY `file` VARCHAR(60) NULL,
+    MODIFY `mime` VARCHAR(30) NULL;
+
+-- CreateTable
+CREATE TABLE `uploads` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `user_id` INTEGER NOT NULL,
+    `file` VARCHAR(60) NOT NULL,
+    `mime` VARCHAR(30) NOT NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    INDEX `uploads_user_id_idx`(`user_id`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- AddForeignKey
+ALTER TABLE `uploads` ADD CONSTRAINT `uploads_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
 -- Data awal plan. Angka dari spesifikasi 4.3 (sama dengan mode demo frontend).
 INSERT INTO `plans` (`slug`, `name`, `description`, `badge`, `price`, `billing_period`, `image_quota`, `token_quota`, `daily_image_limit`, `max_images_per_request`, `max_output_tokens`, `allowed_qualities`, `allowed_sizes`, `gallery_retention_days`, `services`) VALUES
   ('free', 'Free', 'Coba studio tanpa biaya.', NULL, 0, 'monthly', 5, 5000, 2, 1, 400, '["low"]', '["1024x1024"]', 7, '["generate","banner","carousel","thumbnail","typography"]'),

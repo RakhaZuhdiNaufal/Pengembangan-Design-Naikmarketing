@@ -67,6 +67,8 @@ model User {
   usage         UsageLedger[]
   planOrders    PlanOrder[]
   notifications Notification[]
+  generations   Generation[]
+  uploads       Upload[]
 
   @@map("users")
 }
@@ -357,6 +359,69 @@ model UsageLedger {
 
   @@index([userId, createdAt])
   @@map("usage_ledger")
+}
+
+enum GenerationStatus {
+  queued
+  processing
+  succeeded
+  failed
+  rejected
+  cancelled
+}
+
+// Satu permintaan generate. `prompts` berisi satu prompt per hasil.
+model Generation {
+  id              Int              @id @default(autoincrement())
+  userId          Int              @map("user_id")
+  idempotencyKey  String?          @map("idempotency_key") @db.VarChar(100)
+  service         String           @db.VarChar(40)
+  type            String           @db.VarChar(20)
+  status          GenerationStatus @default(queued)
+  prompts         Json
+  options         Json
+  uploadIds       Json?            @map("upload_ids")
+  size            String           @db.VarChar(20)
+  imagesReserved  Int              @map("images_reserved")
+  tokensEstimated Int              @map("tokens_estimated")
+  totalTokens     Int?             @map("total_tokens")
+  error           String?          @db.VarChar(255)
+  createdAt       DateTime         @default(now()) @map("created_at")
+  finishedAt      DateTime?        @map("finished_at")
+
+  user   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assets GenerationAsset[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@map("generations")
+}
+
+// Hasil berupa gambar (file + mime) atau teks (text).
+model GenerationAsset {
+  id           Int     @id @default(autoincrement())
+  generationId Int     @map("generation_id")
+  file         String? @db.VarChar(60)
+  mime         String? @db.VarChar(30)
+  text         String? @db.Text
+
+  generation Generation @relation(fields: [generationId], references: [id], onDelete: Cascade)
+
+  @@map("generation_assets")
+}
+
+// Foto produk yang diunggah user untuk edit foto. Filenya tidak bisa dibuka publik.
+model Upload {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  file      String   @db.VarChar(60)
+  mime      String   @db.VarChar(30)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("uploads")
 }
 
 model Notification {

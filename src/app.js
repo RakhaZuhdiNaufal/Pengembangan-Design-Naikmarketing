@@ -11,9 +11,10 @@ import publicRoutes from "./routes/public.js";
 import affiliateRoutes from "./routes/affiliate.js";
 import adminRoutes from "./routes/admin.js";
 import uploadRoutes from "./routes/v1/uploads.js";
-import v1Routes, { unavailable } from "./routes/v1/index.js";
+import v1Routes from "./routes/v1/index.js";
 import { envelope } from "./routes/v1/envelope.js";
 import { AVATAR_DIR } from "./services/avatars.js";
+import { GENERATION_DIR } from "./services/generations.js";
 
 export function createApp() {
   const app = express();
@@ -30,15 +31,17 @@ export function createApp() {
       credentials: true, // cookie refresh token /api/v1
     }),
   );
-  // Foto profil dibuka lewat <img> dari domain frontend. Nama filenya acak dan tidak pernah dipakai ulang.
-  app.use(
-    "/uploads/avatars",
-    express.static(AVATAR_DIR, {
-      index: false, redirect: false, maxAge: "1y", immutable: true,
-      setHeaders: (res) => res.set("Cross-Origin-Resource-Policy", "cross-origin"),
-    }),
-  );
-  app.use("/api/v1", envelope, uploadRoutes, unavailable);
+  // Foto profil dan hasil generate dibuka lewat <img> dari domain frontend. Nama filenya acak dan tidak pernah dipakai ulang.
+  for (const [url, dir] of [["/uploads/avatars", AVATAR_DIR], ["/uploads/generations", GENERATION_DIR]]) {
+    app.use(
+      url,
+      express.static(dir, {
+        index: false, redirect: false, maxAge: "1y", immutable: true,
+        setHeaders: (res) => res.set("Cross-Origin-Resource-Policy", "cross-origin"),
+      }),
+    );
+  }
+  app.use("/api/v1", envelope, uploadRoutes);
   // Body yang dikirim harus JSON
   app.use((req, res, next) => {
     const hasBody = Number(req.get("content-length") || 0) > 0 || req.get("transfer-encoding");

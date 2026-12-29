@@ -65,6 +65,19 @@ async function settle(order, extra) {
   if (paid) mails.paid(paid.user, paid, { name: `Plan ${paid.planName}` });
 }
 
+// Lunas di luar Midtrans, ditandai oleh admin.
+export async function markPlanOrderPaid(orderCode) {
+  const order = await prisma.planOrder.findUnique({ where: { orderCode } });
+  if (!order) throw notFound("Order tidak ditemukan.");
+  if (order.status === "paid") throw new HttpError(409, "Order sudah lunas.");
+  if (order.status === "refunded") throw new HttpError(409, "Order sudah di-refund, tidak bisa ditandai lunas.");
+  await settle(order, { paymentType: "manual" });
+  // Tutup tagihannya supaya user tidak membayar dua kali.
+  if (order.status === "pending" && order.snapToken) {
+    await cancelTransaction(orderCode).catch((e) => console.warn("[payment] batal di Midtrans gagal:", e.message));
+  }
+}
+
 async function refund(order) {
   await prisma.$transaction(async (tx) => {
     await lockUser(tx, order.userId);

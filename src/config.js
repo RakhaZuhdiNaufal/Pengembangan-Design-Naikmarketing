@@ -34,6 +34,7 @@ export const config = {
   },
 
   openai: { apiKey: env.OPENAI_API_KEY || "" },
+  cloudflare: { accountId: env.CLOUDFLARE_ACCOUNT_ID || "", apiToken: env.CLOUDFLARE_API_TOKEN || "" },
 
   gemini: {
     apiKey: env.GEMINI_API_KEY || "",
@@ -72,6 +73,10 @@ export function checkConfig() {
     if (!isProduction && !sandboxKey) warnings.push("MIDTRANS_IS_PRODUCTION=false tetapi Server Key bukan sandbox (SB-...).");
     if (sandboxKey !== clientKey.startsWith("SB-")) errors.push("Server Key dan Client Key Midtrans berasal dari environment berbeda.");
   }
+
+  const { accountId, apiToken } = config.cloudflare;
+  if ((accountId || apiToken) && !(/^[a-f0-9]{32}$/.test(accountId) && apiToken))
+    warnings.push("CLOUDFLARE_ACCOUNT_ID harus 32 karakter dan CLOUDFLARE_API_TOKEN wajib diisi: generate gambar belum bisa dipakai.");
 
   if (isProd) {
     if (!config.frontendUrl.startsWith("https://")) errors.push("Di production FRONTEND_URL wajib https.");

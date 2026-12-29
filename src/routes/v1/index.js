@@ -1,21 +1,16 @@
 // API untuk frontend-user. Kontraknya mengikuti src/api/ di branch frontend-user.
 import { Router } from "express";
 import { prisma } from "../../lib/prisma.js";
-import { ah, HttpError } from "../../lib/errors.js";
+import { ah } from "../../lib/errors.js";
 import { requireSession } from "../../middleware/auth.js";
 import { config } from "../../config.js";
 import { getSettings } from "../../services/settings.js";
 import { publicPlan } from "../../services/subscriptions.js";
 import authRoutes from "./auth.js";
 import billingRoutes from "./billing.js";
+import generationRoutes from "./generations.js";
 import notificationRoutes from "./notifications.js";
 import studioRoutes from "./studio.js";
-
-// Belum dibuat. Dipasang sebelum pemeriksaan JSON karena sebagian berupa upload file.
-export const unavailable = Router();
-unavailable.post(["/generations", "/generations/:id/regenerate", "/uploads"], (_req, _res, next) =>
-  next(new HttpError(501, "Fitur ini belum tersedia di server.")),
-);
 
 const r = Router();
 
@@ -51,11 +46,7 @@ r.get(
 
 r.use(authRoutes);
 r.use(requireSession);
-
-// Belum ada generate, jadi daftarnya memang kosong.
-r.get("/generations", (_req, res) =>
-  res.json({ data: [], meta: { page: 1, limit: 20, total: 0, total_pages: 0 } }),
-);
+r.use(generationRoutes);
 r.use(studioRoutes);
 r.use(billingRoutes);
 r.use(notificationRoutes);

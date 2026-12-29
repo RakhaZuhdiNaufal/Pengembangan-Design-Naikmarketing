@@ -124,12 +124,20 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 | GET / POST / DELETE | `/histories`, `/histories/:id` | akun aktif | riwayat prompt (format sama dengan localStorage frontend) |
 | POST | `/histories/import` | akun aktif | impor file JSON hasil export lama |
 | POST / GET | `/affiliate/join`, `/affiliate/me` | login | kode & link referral, jumlah komisi |
-| GET | `/admin/stats` | admin | jumlah user, order, pendapatan |
+| GET | `/admin/stats` | admin | jumlah user, order, pendapatan; angka order plan di `plan_paid_orders`, `plan_pending_orders`, `plan_revenue` |
 | GET / PATCH | `/admin/users`, `/admin/users/:id` | admin | cari user, aktifkan/blokir, ubah role |
 | GET | `/admin/orders` | admin | filter `status`, cari `q` |
 | POST | `/admin/orders/:code/mark-paid` | admin | lunas manual |
 | GET / POST / PATCH | `/admin/products`, `/admin/vouchers` | admin | kelola paket & voucher |
 | GET / PATCH | `/admin/commissions` | admin | status komisi affiliate |
+| GET / POST / PATCH | `/admin/plans`, `/admin/plans/:id` | admin | kelola plan (`slug` tidak bisa diubah; jumlah pelanggan di `subscribers`) |
+| GET | `/admin/plan-orders` | admin | order plan, filter `status`, cari `q` |
+| POST | `/admin/plan-orders/:code/mark-paid` | admin | lunas manual: plan aktif, invoice terbit, tagihan Midtrans ditutup |
+| GET | `/admin/users/:id` | admin | detail user, langganan, sisa kuota |
+| POST | `/admin/users/:id/plan` | admin | ganti plan tanpa pembayaran, body `{ plan_slug }` |
+| POST | `/admin/users/:id/quota` | admin | tambah/kurangi kuota, body `{ images, tokens, note }`; user bisa membaca `note` di riwayat pemakaian |
+| GET | `/admin/users/:id/usage` | admin | riwayat kuota user |
+| GET | `/admin/generations` | admin | pemakaian AI, filter `status`, `service`, `user_id`, cari `q`; tanpa prompt dan hasil |
 | GET / PUT | `/admin/settings` | admin | brand, link, sosial |
 
 Fitur studio yang butuh akun aktif membalas **402** `{ code: "PAYMENT_REQUIRED" }` kalau user belum bayar.
@@ -154,13 +162,25 @@ API lama di atas tetap berjalan untuk panel admin.
 | `/notifications`, PATCH `/notifications/:id/read`, `/notifications/read-all` | notifikasi; jumlah belum dibaca ada di `meta.unread` |
 | `/services`, `/prompt-histories`, `/prompt-histories/import` | layanan dan riwayat prompt |
 | `/usage/summary`, `/usage/history`, `/usage/estimate` | kuota |
+| `/generations`, `/:id`, `/:id/cancel`, `/:id/regenerate`, `/:id/assets/:assetId/download` | generate gambar, edit foto, dan teks; galeri |
+| `/uploads` | foto produk untuk edit foto (JPG/PNG/WebP, maks 10 MB) → `{ upload_id }` |
 | `/billing/subscription`, `checkout`, `orders`, `orders/:code/cancel` | plan dan pembayaran |
 | `/billing/invoices`, `/:id`, `/:id/pdf` | invoice dan unduhan PDF |
 
-Notifikasi dibuat saat pembayaran plan lunas, dikembalikan, atau masa plan habis.
+Notifikasi dibuat saat pembayaran plan lunas, dikembalikan, masa plan habis, atau hasil generate siap.
 Foto profil disimpan di `UPLOAD_DIR` (default `uploads/`) dan dibuka lewat `APP_URL/uploads/avatars/...`. Di production, `APP_URL` harus alamat publik API dan foldernya tidak boleh terhapus saat deploy.
 
-Belum tersedia: `POST /generations` dan `/uploads` membalas 501; `GET /generations` masih kosong.
+### Generate AI
+
+- Penyedia: OpenAI kalau `OPENAI_API_KEY` diisi. Kalau kosong, Cloudflare Workers AI (`CLOUDFLARE_ACCOUNT_ID` dan `CLOUDFLARE_API_TOKEN`).
+- Cloudflare punya jatah gratis harian (sekitar 95 gambar 1024x1024, dipakai bersama semua user, reset 07.00 WIB). Pilihan kualitas tidak berpengaruh, dan tulisan di dalam gambar sering salah eja.
+- Kuota user dipotong di awal dan dikembalikan kalau gagal, ditolak, atau terputus lebih dari 5 menit.
+- Hasil disimpan di `UPLOAD_DIR/generations`. Penghapusan otomatis sesuai `gallery_retention_days` belum ada.
+
+- `type`: `image`, `image_edit` (wajib `upload_ids`), atau `text`. Untuk dua yang terakhir frontend hanya mengirim `input`, jadi prompt disusun di `src/prompts/`, salinan dari `src/features/studio/prompts/` di branch `frontend-user`. Kalau prompt di sana berubah, salin ulang.
+- Foto produk disimpan di `UPLOAD_DIR/products` dan tidak bisa dibuka lewat URL.
+- Filter keamanan Cloudflare kadang menahan gambar yang wajar, jadi permintaannya diulang sekali.
+- Generate teks memakai sekitar 1.300–1.600 token, sedikit di atas perkiraan 1.100 yang ditampilkan; yang dipotong adalah pemakaian sebenarnya.
 
 ## Struktur
 
@@ -173,7 +193,7 @@ src/config.js          baca .env
 src/routes/            auth, payments (produk/checkout/webhook/order), histories, public, affiliate, admin
 src/routes/v1/         API untuk frontend-user
 src/services/          logika order & pengaturan
-src/lib/               midtrans, mailer, prisma, token, validasi
+src/lib/               midtrans, openai, cloudflare, mailer, prisma, token, validasi
 src/middleware/auth.js requireAuth / requireActive / requireAdmin
 test/api.test.js       tes alur end-to-end API lama
 test/v1.test.js        tes alur end-to-end /api/v1
@@ -182,6 +202,7 @@ test/v1.test.js        tes alur end-to-end /api/v1
 ## Belum dikerjakan
 
 - Pencairan saldo affiliate (payout).
-- `/api/v1`: generate gambar dan upload foto produk.
-- Panel admin untuk plan, order plan, dan kuota user; voucher dan komisi affiliate untuk pembelian plan.
+- Hapus otomatis galeri lama dan foto produk yang sudah tidak dipakai.
+- Halaman panel admin untuk plan, order plan, kuota user, dan pemakaian AI (endpoint-nya sudah ada).
+- Voucher dan komisi affiliate untuk pembelian plan; pencairan saldo affiliate.
 - Halaman frontend: daftar, input kode OTP, checkout, status pembayaran, akun, lupa/reset password (tim frontend).

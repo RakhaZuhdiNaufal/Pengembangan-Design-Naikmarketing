@@ -12,6 +12,9 @@ process.env.MIDTRANS_SERVER_KEY = "SB-Mid-server-TESTKEY";
 process.env.MIDTRANS_CLIENT_KEY = "SB-Mid-client-TESTKEY";
 process.env.MIDTRANS_IS_PRODUCTION = "false";
 process.env.SMTP_HOST = "";
+process.env.OPENAI_API_KEY = "";
+process.env.CLOUDFLARE_ACCOUNT_ID = "a".repeat(32);
+process.env.CLOUDFLARE_API_TOKEN = "token-tes";
 process.env.NODE_ENV = "test";
 process.env.UPLOAD_DIR = mkdtempSync(path.join(tmpdir(), "dnm-test-"));
 execSync("npx prisma migrate deploy", { env: process.env, stdio: "ignore" });
@@ -23,8 +26,14 @@ const DAY = 24 * 60 * 60 * 1000;
 const realFetch = globalThis.fetch;
 const midtrans = new Map(); // order_id -> status transaksi
 const cancelled = [];
+const JPG = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(100)]);
+const imageOk = () => Response.json({ result: { image: JPG.toString("base64") } });
+let makeImage = imageOk; // jawaban Cloudflare, bisa diganti per tes
+let makeText;
 globalThis.fetch = async (url, init) => {
   const u = String(url);
+  if (u.includes("/ai/v1/chat/completions")) return makeText(JSON.parse(init.body));
+  if (u.includes("api.cloudflare.com")) return makeImage(init.body);
   if (!u.includes("midtrans.com")) return realFetch(url, init);
   if (u.includes("/snap/v1/transactions")) {
     const id = JSON.parse(init.body).transaction_details.order_id;
@@ -44,10 +53,11 @@ let server, base;
 // Satu klien = satu browser: menyimpan cookie dan access token sendiri.
 function client() {
   const c = { token: null, cookie: null };
-  c.call = async (method, path, body) => {
+  c.call = async (method, path, body, headers = {}) => {
     const res = await realFetch(`${base}/api/v1${path}`, {
       method,
       headers: {
+        ...headers,
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...(c.token ? { Authorization: `Bearer ${c.token}` } : {}),
         ...(c.cookie ? { Cookie: c.cookie } : {}),
@@ -107,7 +117,7 @@ async function buy(c, slug, total) {
 
 before(async () => {
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=0");
-  for (const t of ["notifications", "invoices", "subscriptions", "plan_orders", "usage_ledger", "access_tokens", "sessions", "prompt_histories", "email_verifications", "password_resets", "payment_notifications", "users"]) {
+  for (const t of ["affiliate_commissions", "affiliates", "orders", "uploads", "generation_assets", "generations", "notifications", "invoices", "subscriptions", "plan_orders", "usage_ledger", "access_tokens", "sessions", "prompt_histories", "email_verifications", "password_resets", "payment_notifications", "users"]) {
     await prisma.$executeRawUnsafe(`DELETE FROM \`${t}\``);
   }
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=1");
@@ -414,11 +424,265 @@ test("foto profil: tersimpan, bisa dibuka, diganti, dan file palsu ditolak", asy
   assert.equal((await open(first.data.avatar_url)).status, 404);
 });
 
-test("format error seragam, CORS dengan cookie, dan fitur yang belum ada", async () => {
+const wants = (n = 1, options = {}, rest = {}) => ({
+  service: "banner", type: "image", input: { brand: "Kopi" }, prompts: Array(n).fill("poster kopi"), upload_ids: [],
+  options: { n, quality: "low", aspect_ratio: "1:1", ...options }, ...rest,
+});
+async function finished(c, id) {
+  for (let i = 0; i < 100; i++) {
+    const { data } = await c.call("GET", `/generations/${id}`);
+    if (!["queued", "processing"].includes(data.status)) return data;
+    await new Promise((ok) => setTimeout(ok, 30));
+  }
+  throw new Error("generate tidak selesai");
+}
+const quota = async (c) => {
+  const { images_left, tokens_left, daily_images_left } = (await c.call("GET", "/usage/summary")).data;
+  return [images_left, tokens_left, daily_images_left];
+};
+
+test("generate: gambar jadi, kuota terpotong sekali, bisa diunduh dan dihapus", async () => {
+  const [c, other] = [await newUser(), await newUser()];
+  assert.equal((await client().call("POST", "/generations", wants())).status, 401);
+  let sent;
+  makeImage = (form) => ((sent = Object.fromEntries(form)), imageOk());
+  const key = { "Idempotency-Key": "kunci-1" };
+  const twice = await Promise.all([c.call("POST", "/generations", wants(), key), c.call("POST", "/generations", wants(), key)]);
+  assert.deepEqual(twice.map((r) => r.status), [202, 202]);
+  assert.equal(twice[0].data.id, twice[1].data.id);
+  assert.deepEqual([twice[0].data.images_reserved, twice[0].data.quota.images_left], [1, 4]);
+  const { id } = twice[0].data;
+  const gen = await finished(c, id);
+  assert.deepEqual([gen.status, gen.prompt, gen.error, gen.assets.length, gen.total_tokens], ["succeeded", "poster kopi", null, 1, 572]);
+  assert.deepEqual(sent, { prompt: "poster kopi", width: "1024", height: "1024" });
+  assert.deepEqual(await quota(c), [4, 4428, 1]);
+  assert.equal((await c.call("GET", "/notifications")).data[0].title, "Hasil siap");
+
+  const url = base + new URL(gen.assets[0].url).pathname;
+  assert.deepEqual(Buffer.from(await (await realFetch(url)).arrayBuffer()), JPG);
+  const file = `/generations/${id}/assets/${gen.assets[0].id}/download`;
+  assert.deepEqual((await c.call("GET", file)).raw, JPG);
+  assert.equal((await other.call("GET", file)).status, 404);
+  assert.equal((await other.call("GET", `/generations/${id}`)).status, 404);
+  assert.equal((await other.call("DELETE", `/generations/${id}`)).status, 404);
+  assert.equal((await other.call("GET", "/generations")).meta.total, 0);
+  assert.equal((await c.call("GET", "/generations?service=banner&status=succeeded&sort=-created_at")).meta.total, 1);
+  assert.equal((await c.call("GET", "/generations?service=carousel")).meta.total, 0);
+
+  const again = (await c.call("POST", `/generations/${id}/regenerate`)).data;
+  assert.notEqual(again.id, id);
+  assert.equal((await finished(c, again.id)).status, "succeeded");
+  assert.equal((await c.call("POST", "/generations", wants())).error.code, "DAILY_LIMIT_REACHED");
+  assert.equal((await c.call("POST", `/generations/${id}/cancel`)).error.code, "CONFLICT");
+  assert.equal((await c.call("DELETE", `/generations/${id}`)).status, 200);
+  assert.equal((await realFetch(url)).status, 404);
+  assert.equal((await c.call("GET", `/generations/${id}`)).status, 404);
+});
+
+test("generate: izin plan dan isian diperiksa sebelum kuota dipotong", async () => {
+  const c = await newUser();
+  const fail = async (body) => (await c.call("POST", "/generations", body)).error.code;
+  assert.equal(await fail(wants(1, {}, { service: "menufb" })), "PLAN_REQUIRED");
+  assert.equal(await fail(wants(1, { quality: "high" })), "PLAN_REQUIRED");
+  assert.equal(await fail(wants(1, { aspect_ratio: "16:9" })), "PLAN_REQUIRED");
+  assert.equal(await fail(wants(2)), "VALIDATION_ERROR");
+  assert.equal(await fail(wants(1, { n: 0 })), "VALIDATION_ERROR");
+  assert.equal(await fail(wants(1, {}, { prompts: [] })), "VALIDATION_ERROR");
+  assert.equal(await fail(wants(1, {}, { service: "copywriting" })), "VALIDATION_ERROR");
+  assert.equal(await fail(wants(1, {}, { type: "image_edit" })), "VALIDATION_ERROR");
+  assert.deepEqual(await quota(c), [5, 5000, 2]);
+});
+
+test("generate: kuota kembali saat gagal, ditolak, sebagian gagal, dan terputus", async () => {
+  const c = await newUser();
+  const make = async (body) => finished(c, (await c.call("POST", "/generations", body)).data.id);
+  const error = (status, message) => () => Response.json({ errors: [{ code: 1, message }] }, { status });
+
+  makeImage = error(500, "internal");
+  const failed = await make(wants());
+  assert.deepEqual([failed.status, failed.error.message], ["failed", "Hasil gagal dibuat. Coba lagi. Kuotamu sudah dikembalikan."]);
+  makeImage = error(400, "Input prompt contains NSFW content");
+  assert.equal((await make(wants())).status, "rejected");
+  // Hasil yang tertahan filter diulang sekali, prompt yang ditolak tidak.
+  let tries = 0;
+  const flagged = error(400, "AiError: Your output has been flagged. Please choose another prompt");
+  makeImage = () => (tries++, flagged());
+  assert.deepEqual([(await make(wants())).status, tries], ["rejected", 2]);
+  makeImage = () => (tries++, error(400, "Input prompt contains NSFW content")());
+  assert.deepEqual([(await make(wants())).status, tries], ["rejected", 3]);
+  makeImage = error(429, "you have used up your daily free allocation of 10,000 neurons");
+  assert.match((await make(wants())).error.message, /Jatah generate hari ini/);
+  makeImage = () => Response.json({ result: { image: Buffer.from("<html>").toString("base64") } });
+  assert.equal((await make(wants())).status, "failed");
+  assert.deepEqual(await quota(c), [5, 5000, 2]);
+
+  await buy(c, "starter", 99000);
+  const before = await quota(c);
+  let calls = 0;
+  makeImage = () => (calls++ ? error(500, "internal")() : imageOk());
+  const partial = await make(wants(2));
+  assert.deepEqual([partial.status, partial.assets.length], ["succeeded", 1]);
+  const after = await quota(c);
+  assert.deepEqual([before[0] - after[0], before[1] - after[1], before[2] - after[2]], [1, partial.total_tokens, 1]);
+
+  // Server berhenti di tengah proses: ditutup saat dibuka lagi, dan hasil yang terlambat dibuang.
+  let release;
+  makeImage = () => new Promise((ok) => (release = () => ok(imageOk())));
+  const { id } = (await c.call("POST", "/generations", wants())).data;
+  while (!release) await new Promise((ok) => setTimeout(ok, 10));
+  assert.equal((await c.call("DELETE", `/generations/${id}`)).error.code, "CONFLICT");
+  await prisma.generation.update({ where: { id }, data: { createdAt: new Date(Date.now() - 6 * 60_000) } });
+  await prisma.subscription.update({ where: { userId: c.id }, data: { startedAt: new Date(Date.now() - DAY) } });
+  await Promise.all([c.call("GET", "/generations"), c.call("GET", "/generations")]);
+  assert.equal((await c.call("GET", `/generations/${id}`)).data.status, "failed");
+  assert.deepEqual(await quota(c), after);
+  const files = () => readdirSync(path.join(process.env.UPLOAD_DIR, "generations")).length;
+  const count = files();
+  release();
+  await new Promise((ok) => setTimeout(ok, 300));
+  assert.equal(files(), count);
+  assert.deepEqual(await quota(c), after);
+  makeImage = imageOk;
+});
+
+test("edit foto: foto terunggah dipakai sebagai acuan, prompt disusun dari isian", async () => {
+  const [c, other] = [await newUser(), await newUser()];
+  assert.equal((await client().upload("/uploads", JPG)).status, 401);
+  assert.equal((await c.upload("/uploads", Buffer.from("<script>"))).status, 400);
+  assert.equal((await c.upload("/uploads", Buffer.concat([JPG, Buffer.alloc(10 * 1024 * 1024)]))).error.code, "PAYLOAD_TOO_LARGE");
+  const up = await c.upload("/uploads", JPG);
+  assert.equal(up.status, 201);
+  const [file] = readdirSync(path.join(process.env.UPLOAD_DIR, "products"));
+  assert.equal((await realFetch(`${base}/uploads/products/${file}`)).status, 404);
+
+  // Try-on tidak termasuk plan Free.
+  const body = wants(1, {}, { service: "tryonaffiliate", type: "image_edit", input: { product_name: "Kemeja Lino" }, prompts: [], upload_ids: [up.data.upload_id] });
+  assert.equal((await c.call("POST", "/generations", body)).error.code, "PLAN_REQUIRED");
+  await buy(c, "pro", 249000);
+  await buy(other, "pro", 249000);
+  assert.equal((await other.call("POST", "/generations", body)).error.message, "Unggah foto produk lebih dulu.");
+  assert.equal((await c.call("POST", "/generations", { ...body, upload_ids: [] })).error.code, "VALIDATION_ERROR");
+
+  const sent = [];
+  makeImage = (form) => (sent.push(form), imageOk());
+  const first = (await c.call("POST", "/generations", body)).data;
+  assert.equal((await finished(c, first.id)).status, "succeeded");
+  const again = (await c.call("POST", `/generations/${first.id}/regenerate`)).data;
+  assert.equal((await finished(c, again.id)).status, "succeeded");
+  for (const form of sent) {
+    assert.match(form.get("prompt"), /Kemeja Lino/);
+    assert.deepEqual(Buffer.from(await form.get("input_image_0").arrayBuffer()), JPG);
+  }
+  assert.equal(sent.length, 2);
+
+  // Logo mode mockup dan isian yang bentuknya salah.
+  const logo = { ...body, service: "logoaffiliate", input: { brand_name: "Senja", output_mode: "mockup" } };
+  assert.match((await finished(c, (await c.call("POST", "/generations", logo)).data.id)).prompt, /Senja/);
+  const broken = await c.call("POST", "/generations", { ...body, service: "reviewaffiliate", input: { headline_text: 5 } });
+  assert.deepEqual([broken.status, broken.error.message], [400, "Isian form tidak valid. Muat ulang halaman lalu coba lagi."]);
+  makeImage = imageOk;
+});
+
+test("generate teks: hasil bisa dibaca dan diunduh, tanpa memotong kuota gambar", async () => {
+  const c = await newUser();
+  await buy(c, "starter", 99000);
+  const before = await quota(c);
+  let sent;
+  makeText = (body) => ((sent = body), Response.json({ choices: [{ message: { content: "Ngopi dulu, kak" } }], usage: { total_tokens: 900 } }));
+  const body = { service: "copywriting", type: "text", input: { summary: "Kopi Senja" }, prompts: [], upload_ids: [], options: {} };
+  const { id } = (await c.call("POST", "/generations", body)).data;
+  const gen = await finished(c, id);
+  assert.deepEqual([gen.status, gen.total_tokens, gen.size], ["succeeded", 900, null]);
+  assert.deepEqual([gen.assets[0].kind, gen.assets[0].text_content], ["text", "Ngopi dulu, kak"]);
+  assert.match(sent.messages[1].content, /Kopi Senja/);
+  const after = await quota(c);
+  assert.deepEqual([before[0] - after[0], before[1] - after[1], before[2] - after[2]], [0, 900, 0]);
+  const file = await c.call("GET", `/generations/${id}/assets/${gen.assets[0].id}/download`);
+  assert.match(file.headers.get("content-type"), /text\/plain/);
+  assert.equal(file.raw.toString(), "Ngopi dulu, kak");
+
+  makeText = () => Response.json({ choices: [{ message: { content: "" } }] });
+  const empty = await finished(c, (await c.call("POST", "/generations", body)).data.id);
+  assert.equal(empty.status, "failed");
+  assert.deepEqual(await quota(c), after);
+  assert.equal((await c.call("DELETE", `/generations/${id}`)).status, 200);
+});
+
+test("admin: plan, order plan, langganan, kuota, dan pemakaian", async () => {
+  const [admin, c] = [await newUser(), await newUser()];
+  const api = async (method, url, body, who = admin) => {
+    const res = await realFetch(`${base}/api/admin${url}`, {
+      method, headers: { Authorization: `Bearer ${who.token}`, "Content-Type": "application/json" }, body: body && JSON.stringify(body),
+    });
+    return { status: res.status, ...(await res.json()) };
+  };
+  for (const [method, url] of [["GET", "/plans"], ["GET", "/plan-orders"], ["GET", "/generations"], ["GET", `/users/${c.id}`], ["POST", `/users/${c.id}/quota`]]) {
+    assert.equal((await api(method, url)).status, 403, url);
+  }
+  await prisma.user.update({ where: { id: admin.id }, data: { role: "admin" } });
+
+  // Plan
+  const plans = (await api("GET", "/plans")).data;
+  const free = plans.find((p) => p.slug === "free");
+  assert.equal((await api("PATCH", `/plans/${free.id}`, { price: 5000 })).status, 400);
+  assert.equal((await api("PATCH", `/plans/${free.id}`, { is_active: false })).status, 400);
+  assert.equal((await api("PATCH", `/plans/${free.id}`, {})).status, 400);
+  assert.equal((await api("PATCH", "/plans/999999", { price: 5000 })).status, 404);
+  const { id: _id, is_active: _active, subscribers: _n, ...copy } = plans.find((p) => p.slug === "pro");
+  await prisma.plan.deleteMany({ where: { slug: "tes" } });
+  assert.equal((await api("POST", "/plans", { ...copy, slug: "pro" })).status, 409);
+  assert.equal((await api("POST", "/plans", { ...copy, slug: "tes", services: ["ngawur"] })).status, 400);
+  const made = await api("POST", "/plans", { ...copy, slug: "tes", name: "Tes", price: 50000, strike_price: null });
+  assert.deepEqual([made.status, made.slug, made.subscribers], [201, "tes", 0]);
+  assert.equal((await api("PATCH", `/plans/${made.id}`, { strike_price: 40000 })).status, 400);
+  assert.equal((await api("PATCH", `/plans/${made.id}`, { is_active: false })).is_active, false);
+  assert.equal((await c.call("POST", "/billing/checkout", { plan_slug: "tes" })).status, 404);
+  assert.ok(!(await c.call("GET", "/public/plans")).data.some((p) => p.slug === "tes"));
+  await prisma.plan.delete({ where: { id: made.id } });
+
+  // Order plan ditandai lunas sekali, dan tagihan Midtrans-nya ditutup.
+  const code = (await c.call("POST", "/billing/checkout", { plan_slug: "starter" })).data.order_number;
+  const statsBefore = await api("GET", "/stats");
+  const both = await Promise.all([api("POST", `/plan-orders/${code}/mark-paid`), api("POST", `/plan-orders/${code}/mark-paid`)]);
+  assert.ok(both.some((x) => x.status === 200));
+  assert.equal((await api("POST", `/plan-orders/${code}/mark-paid`)).status, 409);
+  assert.ok(cancelled.includes(code));
+  assert.equal((await api("POST", "/plan-orders/DNM-20260101-AAAAAAAA/mark-paid")).status, 404);
+  assert.equal(await prisma.usageLedger.count({ where: { userId: c.id, type: "plan_grant", note: "Plan Starter" } }), 1);
+  const orders = await api("GET", `/plan-orders?status=paid&q=${c.email}`);
+  assert.equal(orders.meta.total, 1);
+  assert.deepEqual([orders.data[0].order_number, orders.data[0].payment_type, orders.data[0].user.email], [code, "manual", c.email]);
+  assert.match(orders.data[0].invoice_number, /^INV\//);
+  const stats = await api("GET", "/stats");
+  assert.deepEqual([stats.plan_paid_orders - statsBefore.plan_paid_orders, stats.plan_revenue - statsBefore.plan_revenue], [1, 99000]);
+
+  // Kuota dan plan user
+  const rest = (await api("GET", `/users/${c.id}`)).quota;
+  const more = await api("POST", `/users/${c.id}/quota`, { images: 10, note: "Bonus" });
+  assert.deepEqual([more.quota.images_left, more.quota.tokens_left], [rest.images_left + 10, rest.tokens_left]);
+  assert.equal((await api("POST", `/users/${c.id}/quota`, { images: -99999, note: "Salah" })).status, 400);
+  assert.equal((await api("POST", `/users/${c.id}/quota`, { note: "Kosong" })).status, 400);
+  const usage = await api("GET", `/users/${c.id}/usage`);
+  assert.deepEqual([usage.data[0].type, usage.data[0].images, usage.data[0].note], ["admin_adjust", 10, "Bonus"]);
+  assert.equal((await api("POST", `/users/${c.id}/plan`, { plan_slug: "tidakada" })).status, 404);
+  assert.equal((await api("POST", `/users/${c.id}/plan`, { plan_slug: "pro" })).subscription.plan.slug, "pro");
+  const back = await api("POST", `/users/${c.id}/plan`, { plan_slug: "free" });
+  assert.deepEqual([back.subscription.plan.slug, back.quota.images_left], ["free", 5]);
+  assert.equal((await api("POST", `/users/${c.id}/plan`, { plan_slug: "free" })).status, 400);
+  assert.equal((await api("GET", "/users/999999")).status, 404);
+
+  // Pemakaian AI, tanpa membuka prompt user
+  await finished(c, (await c.call("POST", "/generations", wants())).data.id);
+  const gens = await api("GET", `/generations?user_id=${c.id}`);
+  assert.deepEqual([gens.meta.total, gens.data[0].status, gens.data[0].results], [1, "succeeded", 1]);
+  assert.ok(!JSON.stringify(gens).includes("poster kopi"));
+  assert.equal((await api("GET", "/commissions")).meta.total, await prisma.affiliateCommission.count());
+});
+
+test("format error seragam dan CORS dengan cookie", async () => {
   const c = client();
   assert.equal((await c.call("GET", "/billing/invoices")).error.code, "UNAUTHENTICATED");
   assert.equal((await c.call("POST", "/auth/login", { email: "salah" })).error.details.length > 0, true);
-  assert.equal((await c.call("POST", "/generations", {})).status, 501);
   const settings = (await c.call("GET", "/public/settings")).data;
   assert.deepEqual([settings.midtrans_client_key, settings.midtrans_mode], ["SB-Mid-client-TESTKEY", "sandbox"]);
   const { config } = await import("../src/config.js");

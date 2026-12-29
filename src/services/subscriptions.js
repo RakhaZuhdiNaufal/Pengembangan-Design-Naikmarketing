@@ -1,6 +1,6 @@
 // Plan dan kuota per user. Siklusnya: aktif → tenggang 3 hari → kembali ke Free (spesifikasi 4.4).
 import { prisma } from "../lib/prisma.js";
-import { HttpError } from "../lib/errors.js";
+import { badRequest, HttpError, notFound } from "../lib/errors.js";
 import { notify } from "./notifications.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -63,14 +63,46 @@ export async function currentSubscription(userId) {
   });
 }
 
+// Plan diganti admin tanpa pembayaran.
+export async function setPlan(userId, slug) {
+  await currentSubscription(userId); // tutup periode yang sudah habis lebih dulu
+  await prisma.$transaction(async (tx) => {
+    await lockUser(tx, userId);
+    const plan = await tx.plan.findUnique({ where: { slug } });
+    if (!plan) throw notFound("Plan tidak ditemukan.");
+    const sub = await find(tx, userId);
+    if (sub.planId === plan.id && isFree(sub)) throw badRequest("User sudah memakai plan Free.");
+    if (slug === FREE) await dropToFree(tx, sub, "Diganti admin");
+    else await grantPlan(tx, userId, plan);
+    await notify(tx, userId, "subscription", "Plan diganti", `Admin mengganti planmu ke ${plan.name}.`);
+  });
+}
+
+export async function adjustQuota(userId, { images, tokens, note }) {
+  await currentSubscription(userId);
+  await prisma.$transaction(async (tx) => {
+    await lockUser(tx, userId);
+    const sub = await find(tx, userId);
+    const rest = left(sub);
+    if (rest.images + images < 0 || rest.tokens + tokens < 0) {
+      throw badRequest(`Pengurangan melebihi sisa kuota (${rest.images} gambar, ${rest.tokens} token).`);
+    }
+    await tx.subscription.update({
+      where: { id: sub.id },
+      data: { imageQuota: { increment: images }, tokenQuota: { increment: tokens } },
+    });
+    await tx.usageLedger.create({ data: { userId, type: "admin_adjust", images, tokens, note } });
+  });
+}
+
 // Batas harian dihitung per hari WIB (UTC+7).
 function startOfDay() {
   const wib = 7 * 60 * 60 * 1000;
   return new Date(Math.floor((Date.now() + wib) / DAY) * DAY - wib);
 }
 
-export async function quotaOf(sub) {
-  const today = await prisma.usageLedger.aggregate({
+export async function quotaOf(sub, db = prisma) {
+  const today = await db.usageLedger.aggregate({
     where: { userId: sub.userId, type: { in: ["reserve", "release"] }, createdAt: { gte: startOfDay() } },
     _sum: { images: true },
   });
@@ -104,6 +136,26 @@ export function checkQuota(quota, need) {
   if (need.images > quota.daily_images_left) {
     throw new HttpError(429, `Batas harian tercapai. Sisa hari ini ${quota.daily_images_left} gambar.`, { code: "DAILY_LIMIT_REACHED" });
   }
+}
+
+// Kuota dipotong sebelum generate dimulai. Panggil setelah lockUser di transaksi yang sama.
+export async function reserveQuota(tx, sub, need, note) {
+  checkQuota(await quotaOf(sub, tx), need);
+  await tx.subscription.update({
+    where: { id: sub.id },
+    data: { imagesUsed: { increment: need.images }, tokensUsed: { increment: need.tokens } },
+  });
+  await tx.usageLedger.create({ data: { userId: sub.userId, type: "reserve", images: -need.images, tokens: -need.tokens, note } });
+}
+
+// `since` = waktu kuota dipotong. Kalau plan sudah berganti sejak itu, kuota periode baru tidak ikut bertambah.
+export async function returnQuota(tx, userId, since, { type, images, tokens, note }) {
+  if (!images && !tokens) return;
+  await tx.subscription.updateMany({
+    where: { userId, startedAt: { lte: since } },
+    data: { imagesUsed: { decrement: images }, tokensUsed: { decrement: tokens } },
+  });
+  await tx.usageLedger.create({ data: { userId, type, images, tokens, note } });
 }
 
 export const publicPlan = (p) => ({

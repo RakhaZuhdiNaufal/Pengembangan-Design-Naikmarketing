@@ -39,6 +39,10 @@ const LABELS = {
   ends_at: "Tanggal berakhir",
   id: "ID",
   q: "Kata kunci",
+  plan_slug: "Plan",
+  images: "Jumlah gambar",
+  tokens: "Jumlah token",
+  note: "Catatan",
 };
 
 const TYPES = { string: "teks", number: "angka", integer: "bilangan bulat", boolean: "true/false", array: "daftar", object: "objek", date: "tanggal" };
@@ -147,3 +151,15 @@ export const jsonSize = (v) => {
     return Infinity;
   }
 };
+
+// Dipakai route admin.
+export const idParam = z.object({ id: s.id });
+export const listQuery = (statuses) =>
+  s.paging.extend({
+    q: z.string().trim().max(100).optional(),
+    status: z.enum(statuses).optional(),
+  });
+
+// Body PATCH tidak boleh kosong
+export const notEmpty = (schema) =>
+  schema.refine((b) => Object.values(b).some((v) => v !== undefined), { message: "Tidak ada data yang diubah." });

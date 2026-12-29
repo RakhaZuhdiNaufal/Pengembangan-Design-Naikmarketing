@@ -5,6 +5,7 @@ import { ah, badRequest, HttpError } from "../../lib/errors.js";
 import { requireSession } from "../../middleware/auth.js";
 import { limiter } from "../../middleware/rateLimit.js";
 import { saveAvatar } from "../../services/avatars.js";
+import { saveUpload } from "../../services/generations.js";
 import { account } from "./auth.js";
 
 const r = Router();
@@ -29,6 +30,15 @@ r.post(
   limiter(20, 15),
   oneFile(2),
   ah(async (req, res) => res.json({ data: await account(await saveAvatar(req.user.id, req.file.buffer)) })),
+);
+
+// Foto produk untuk edit foto.
+r.post(
+  "/uploads",
+  requireSession,
+  limiter(30, 15),
+  oneFile(10),
+  ah(async (req, res) => res.status(201).json({ data: { upload_id: (await saveUpload(req.user.id, req.file.buffer)).id } })),
 );
 
 export default r;
