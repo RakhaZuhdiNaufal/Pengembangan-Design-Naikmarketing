@@ -26,13 +26,6 @@ export const adminApi = {
 
   generations: (params) => data(api.get("/admin/generations", { params: clean(params) })),
 
-  orders: (params) => data(api.get("/admin/orders", { params: clean(params) })),
-  markOrderPaid: (code) => data(api.post(`/admin/orders/${code}/mark-paid`)),
-
-  products: () => data(api.get("/admin/products")),
-  createProduct: (body) => data(api.post("/admin/products", body)),
-  updateProduct: (id, body) => data(api.patch(`/admin/products/${id}`, body)),
-
   vouchers: () => data(api.get("/admin/vouchers")),
   createVoucher: (body) => data(api.post("/admin/vouchers", body)),
   updateVoucher: (id, body) => data(api.patch(`/admin/vouchers/${id}`, body)),

@@ -6,6 +6,7 @@ import { adminApi } from "@/api/admin";
 import { errorMessage } from "@/api/client";
 import { useListParams } from "@/hooks/useListParams";
 import { toast } from "@/stores/toastStore";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { DataTable } from "@/components/ui/DataTable";
 import { DetailList } from "@/components/ui/DetailList";
@@ -130,6 +131,7 @@ export function PlanOrdersPage() {
 
   return (
     <>
+      <PageHeader title="Transaksi" description="Order plan lewat Midtrans. Status lunas diubah otomatis oleh webhook." />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
           <SearchInput value={list.search} onChange={list.setSearch} placeholder="Cari kode order atau email..." />

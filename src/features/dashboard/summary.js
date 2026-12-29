@@ -56,23 +56,14 @@ export async function fetchNewUsers() {
 }
 
 // Order diurutkan dari tanggal dibuat, bukan tanggal lunas, jadi semua order lunas dibaca.
-// Pendapatan = order plan (API baru) + order paket (API lama).
 export async function fetchRevenue() {
-  const [plans, products] = await Promise.all(
-    [adminApi.planOrders, adminApi.orders].map((list) => fetchPages((page) => list({ page, per_page: PER_PAGE, status: "paid" }))),
-  );
-  return { ...summarizeRevenue([...plans.rows, ...products.rows]), complete: plans.complete && products.complete };
+  const { rows, complete } = await fetchPages((page) => adminApi.planOrders({ page, per_page: PER_PAGE, status: "paid" }));
+  return { ...summarizeRevenue(rows), complete };
 }
 
 export async function fetchLatestOrders(count = 5) {
-  const params = { page: 1, per_page: count };
-  const [plans, products] = await Promise.all([adminApi.planOrders(params), adminApi.orders(params)]);
-  return [
-    ...plans.data.map((o) => ({ ...o, code: o.order_number, item: `Plan ${o.plan.name}` })),
-    ...products.data.map((o) => ({ ...o, code: o.order_code, item: o.product?.name ?? "-" })),
-  ]
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    .slice(0, count);
+  const { data } = await adminApi.planOrders({ page: 1, per_page: count });
+  return data.map((o) => ({ ...o, code: o.order_number, item: `Plan ${o.plan.name}` }));
 }
 
 export function summarizeGenerations(rows, now = new Date()) {

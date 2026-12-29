@@ -40,14 +40,12 @@ Untuk production, tambahkan domain panel admin ke `CORS_ORIGINS` di `.env` backe
 | Halaman | Route | Endpoint backend |
 |---|---|---|
 | Login | `/login` | `POST /login`, `POST /logout`, `GET /user-profile` |
-| Dashboard | `/dashboard` | `GET /admin/stats`, `/admin/users`, `/admin/orders`, `/admin/plan-orders`, `/admin/plans`, `/admin/generations`. Estimasi biaya AI menunggu harga token dari backend |
+| Dashboard | `/dashboard` | `GET /admin/stats`, `/admin/users`, `/admin/plan-orders`, `/admin/plans`, `/admin/generations`. Estimasi biaya AI menunggu harga token dari backend |
 | User | `/users` | `GET /admin/users`, `PATCH /admin/users/:id` (aktifkan, blokir, jadikan/cabut admin) |
 | Detail user | `/users/:id` | `GET /admin/users/:id`, `GET /admin/users/:id/usage`, `POST /admin/users/:id/plan`, `POST /admin/users/:id/quota` |
-| Transaksi plan | `/orders` | `GET /admin/plan-orders`, `POST /admin/plan-orders/:code/mark-paid` |
-| Transaksi paket | `/orders/products` | `GET /admin/orders`, `POST /admin/orders/:code/mark-paid` |
+| Transaksi | `/orders` | `GET /admin/plan-orders`, `POST /admin/plan-orders/:code/mark-paid` |
 | Plan & Kuota | `/plans` | `GET/POST /admin/plans`, `PATCH /admin/plans/:id` |
 | Pemakaian AI | `/generations` | `GET /admin/generations` |
-| Paket | `/products` | `GET/POST /admin/products`, `PATCH /admin/products/:id` |
 | Voucher | `/vouchers` | `GET/POST /admin/vouchers`, `PATCH /admin/vouchers/:id` |
 | Komisi Affiliate | `/commissions` | `GET /admin/commissions`, `PATCH /admin/commissions/:id` |
 | Pengaturan umum | `/settings/general` | `GET/PUT /admin/settings`. Maintenance, pendaftaran, dan kontak menunggu endpoint backend |
@@ -58,7 +56,7 @@ Untuk production, tambahkan domain panel admin ke `CORS_ORIGINS` di `.env` backe
 Fitur pendukung:
 
 - Tabel memakai paginasi server (`?page=&per_page=`), pencarian dengan jeda 400 ms, dan filter tersimpan di query string URL.
-- Aksi berisiko (blokir, ubah role, tandai lunas, nonaktifkan paket/voucher, ubah status komisi) memakai dialog konfirmasi.
+- Aksi berisiko (blokir, ubah role, tandai lunas, nonaktifkan plan/voucher, ubah status komisi) memakai dialog konfirmasi.
 - Sesi berakhir otomatis setelah 30 menit tanpa aktivitas.
 - Validasi form sama dengan aturan Zod di backend; error per field dari backend ditampilkan di field yang bersangkutan.
 - State loading, kosong, dan error di setiap halaman; tema gelap/terang; tampilan responsif.
@@ -68,7 +66,7 @@ Fitur pendukung:
 Panel ini mengikuti endpoint yang tersedia di backend (branch `backend`).
 
 - Backend memakai satu token akses (berlaku `TOKEN_TTL_DAYS`) tanpa refresh token, jadi token disimpan di `sessionStorage` (hilang saat tab ditutup).
-- `GET /admin/products`, `/admin/vouchers`, dan `/admin/commissions` mengembalikan field camelCase (`isActive`, `strikePrice`), berbeda dari endpoint lain yang snake_case. Panel sudah menyesuaikan.
+- `GET /admin/vouchers` dan `/admin/commissions` mengembalikan field camelCase (`isActive`, `startsAt`), berbeda dari endpoint lain yang snake_case. Panel sudah menyesuaikan.
 - `GET /admin/commissions` tidak mengirim `meta.total`, jadi paginasinya memakai tombol sebelumnya/berikutnya.
 - Warna dan token tema disalin dari `src/index.css` branch `frontend-user` (aksen `#1F108E`, default tema terang).
 

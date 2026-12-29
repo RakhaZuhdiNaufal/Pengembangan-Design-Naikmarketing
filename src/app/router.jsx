@@ -7,10 +7,7 @@ import { UsersPage } from "@/features/users/UsersPage";
 import { UserDetailPage } from "@/features/users/UserDetailPage";
 import { PlansPage } from "@/features/plans/PlansPage";
 import { GenerationsPage } from "@/features/generations/GenerationsPage";
-import { OrdersLayout } from "@/features/orders/OrdersLayout";
 import { PlanOrdersPage } from "@/features/orders/PlanOrdersPage";
-import { OrdersPage } from "@/features/orders/OrdersPage";
-import { ProductsPage } from "@/features/products/ProductsPage";
 import { VouchersPage } from "@/features/vouchers/VouchersPage";
 import { CommissionsPage } from "@/features/commissions/CommissionsPage";
 import { SettingsLayout } from "@/features/settings/SettingsLayout";
@@ -31,17 +28,9 @@ export const router = createBrowserRouter([
       { path: "dashboard", element: <DashboardPage /> },
       { path: "users", element: <UsersPage /> },
       { path: "users/:id", element: <UserDetailPage /> },
-      {
-        path: "orders",
-        element: <OrdersLayout />,
-        children: [
-          { index: true, element: <PlanOrdersPage /> },
-          { path: "products", element: <OrdersPage /> },
-        ],
-      },
+      { path: "orders", element: <PlanOrdersPage /> },
       { path: "plans", element: <PlansPage /> },
       { path: "generations", element: <GenerationsPage /> },
-      { path: "products", element: <ProductsPage /> },
       { path: "vouchers", element: <VouchersPage /> },
       { path: "commissions", element: <CommissionsPage /> },
       {

@@ -57,7 +57,16 @@ export function CommissionsPage() {
           </div>
         ),
       },
-      { header: "Order", cell: ({ row }) => <span className="font-mono text-xs text-text-mut">{row.original.order?.orderCode ?? "-"}</span> },
+      {
+        header: "Order",
+        // planOrder = order plan, order = order paket lama. Salah satunya selalu null.
+        cell: ({ row: { original: c } }) => (
+          <div className="whitespace-nowrap">
+            {c.planOrder && <p className="text-text">Plan {c.planOrder.planName}</p>}
+            <p className="font-mono text-xs text-text-dim">{c.planOrder?.orderCode ?? c.order?.orderCode ?? "-"}</p>
+          </div>
+        ),
+      },
       { header: "Komisi", accessorKey: "amount", meta: { align: "right" }, cell: (c) => <span className="tabular-nums">{rupiah(c.getValue())}</span> },
       { header: "Status", accessorKey: "status", cell: (c) => <StatusBadge map={COMMISSION_STATUS} value={c.getValue()} /> },
       { header: "Tanggal", accessorKey: "createdAt", cell: (c) => <span className="whitespace-nowrap text-text-dim">{dateTime(c.getValue())}</span> },
@@ -82,7 +91,7 @@ export function CommissionsPage() {
   const act = pending && ACTION[pending.status];
   return (
     <>
-      <PageHeader title="Komisi Affiliate" description="Komisi dari order lunas lewat link referral. Alur: menunggu → disetujui → dibayar." />
+      <PageHeader title="Komisi Affiliate" description="Komisi dari pembelian plan pertama user yang daftar lewat kode referral. Alur: menunggu → disetujui → dibayar." />
       <Card>
         <div className="flex flex-wrap items-center justify-end gap-3 border-b border-border p-4">
           <FilterTabs value={list.status} onChange={list.setStatus} options={STATUS_OPTIONS} />
@@ -93,10 +102,11 @@ export function CommissionsPage() {
           query={query}
           page={list.page}
           perPage={list.perPage}
+          total={query.data?.meta?.total}
           onPageChange={list.setPage}
           onPerPageChange={list.setPerPage}
           emptyTitle="Belum ada komisi"
-          emptyDescription="Komisi muncul otomatis saat order dari link affiliate lunas."
+          emptyDescription="Komisi muncul otomatis saat pembelian plan pertama dari kode referral lunas."
         />
       </Card>
 
