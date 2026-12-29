@@ -1,7 +1,7 @@
 // Backend tiruan untuk development (spesifikasi 9.3). Bentuk respons mengikuti
 // kontrak 8.3 dan 8.6; tidak ikut ter-bundle kalau VITE_API_MOCK bukan "true".
 import { AxiosError } from "axios";
-import { PLANS, SERVICES, SETTINGS, SAMPLE_IMAGES, seedUsers } from "./fixtures.js";
+import { PLANS, SERVICES, SETTINGS, SAMPLE_IMAGES, VOUCHERS, seedUsers } from "./fixtures.js";
 import { promptsFor } from "../../features/studio/prompts/promptsFor.js";
 
 const DB_KEY = "dnm_mock_db_v1";
@@ -155,6 +155,7 @@ function publicUser(user) {
   return {
     id: user.id, name: user.name, email: user.email, role: user.role,
     avatar_url: user.avatar_url, email_verified_at: user.email_verified_at,
+    status: user.email_verified_at ? "active" : "inactive",
     plan: { slug: sub.plan_slug, current_period_end: sub.current_period_end },
     quota: quotaOf(user),
   };
@@ -370,6 +371,19 @@ function sendOtp(user) {
   demoServer("/otp", { email: user.email, name: user.name, code });
 }
 
+// Harga plan setelah voucher; satu voucher sekali per akun.
+function quotePlan(user, slug, voucherCode) {
+  const plan = planOf(slug);
+  if (!plan || !plan.price) throw new Fail(404, "NOT_FOUND", "Plan tidak ditemukan.");
+  if (!voucherCode) return { plan, voucher_code: null, subtotal: plan.price, discount: 0, total: plan.price };
+  const voucher = VOUCHERS.find((v) => v.code === voucherCode.trim().toUpperCase());
+  if (!voucher) throw new Fail(400, "BAD_REQUEST", "Kode voucher tidak valid atau sudah habis.");
+  if (mine(db.orders, user).some((o) => o.voucher_code === voucher.code && o.status === "paid"))
+    throw new Fail(400, "BAD_REQUEST", "Voucher ini sudah pernah kamu pakai.");
+  const discount = Math.floor((plan.price * voucher.percent) / 100);
+  return { plan, voucher_code: voucher.code, subtotal: plan.price, discount, total: plan.price - discount };
+}
+
 function settleOrder(user, order, paymentType) {
   if (order.status !== "pending") return order;
   const plan = planOf(order.plan.slug);
@@ -379,8 +393,8 @@ function settleOrder(user, order, paymentType) {
   db.invoices.unshift({
     id: uid("inv"), user_id: user.id, order_number: order.order_number,
     invoice_number: `INV/${now.slice(0, 4)}/${now.slice(5, 7)}/${String(db.invoices.length + 1).padStart(5, "0")}`,
-    items: [{ name: `Plan ${plan.name}`, quantity: 1, price: order.amount }],
-    subtotal: order.amount, tax: order.tax, total: order.total, status: "paid",
+    items: [{ name: `Plan ${plan.name}`, quantity: 1, price: order.subtotal ?? order.total }],
+    subtotal: order.subtotal ?? order.total, discount: order.discount ?? 0, voucher_code: order.voucher_code, tax: order.tax, total: order.total, status: "paid",
     issued_at: now, paid_at: now,
   });
   notify(user.id, "payment", "Pembayaran diterima", `Plan ${plan.name} sudah aktif.`);
@@ -592,17 +606,24 @@ const ROUTES = [
     return { ...sub, plan: planOf(plan_slug) };
   }],
   ["post", "/billing/checkout", async ({ user, body }) => {
-    const plan = planOf(body.plan_slug);
-    if (!plan || !plan.price) throw new Fail(404, "NOT_FOUND", "Plan tidak ditemukan.");
+    const { plan, ...price } = quotePlan(user, body.plan_slug, body.voucher_code);
     const number = `DNM-${iso(Date.now()).slice(0, 10).replaceAll("-", "")}-${uid("x").slice(2, 7).toUpperCase()}`;
-    const snap = await demoServer("/snap", { order_number: number, total: plan.price, name: `Plan ${plan.name}` });
-    if (DEMO_SERVER && !snap) throw new Fail(503, "SERVICE_UNAVAILABLE", "Midtrans sandbox belum bisa dihubungi. Coba lagi.");
+    const snap = price.total && await demoServer("/snap", { order_number: number, total: price.total, name: `Plan ${plan.name}` });
+    if (DEMO_SERVER && price.total && !snap) throw new Fail(503, "SERVICE_UNAVAILABLE", "Midtrans sandbox belum bisa dihubungi. Coba lagi.");
     db.orders.unshift({
       id: uid("ord"), order_number: number, user_id: user.id, plan: { slug: plan.slug, name: plan.name },
-      amount: plan.price, tax: 0, total: plan.price, status: "pending", payment_type: null,
+      ...price, amount: price.total, tax: 0, status: "pending", payment_type: null,
       created_at: iso(Date.now()), paid_at: null, expired_at: iso(Date.now() + DAY),
     });
-    return { order_number: number, snap_token: snap?.token ?? `mock-${number}`, redirect_url: null };
+    if (!price.total) {
+      settleOrder(user, db.orders[0], "voucher");
+      return { order_number: number, status: "paid", snap_token: null, redirect_url: null };
+    }
+    return { order_number: number, status: "pending", snap_token: snap?.token ?? `mock-${number}`, redirect_url: null };
+  }],
+  ["post", "/billing/vouchers/check", ({ user, body }) => {
+    const { voucher_code, subtotal, discount, total } = quotePlan(user, body.plan_slug, body.voucher_code);
+    return { voucher_code, subtotal, discount, total };
   }],
   ["get", "/billing/orders", ({ user, query }) => page(mine(db.orders, user), query)],
   ["get", "/billing/orders/:id", async ({ user, id }) => {

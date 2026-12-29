@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { cancelOrder, getOrders, getSubscription } from "../../api/billing.js";
 import { queryClient } from "../../api/queryClient.js";
 import { getUsageHistory } from "../../api/studio.js";
@@ -8,6 +8,7 @@ import ConfirmButton from "../../components/ConfirmButton.jsx";
 import QuotaMeter from "../../components/QuotaMeter.jsx";
 import { Card, Page, Pager, QueryView, StatusBadge } from "../../components/feedback.jsx";
 import { useQuota } from "../../hooks/useQuota.js";
+import PaymentStatus from "./PaymentStatus.jsx";
 import { date, dateTime, number, PERIOD_LABEL, rupiah } from "../../lib/format.js";
 
 const LEDGER = { plan_grant: "Kuota plan", reserve: "Generate", settle: "Penyesuaian token", release: "Kuota dikembalikan", admin_adjust: "Penyesuaian admin", expire: "Kuota hangus" };
@@ -29,13 +30,16 @@ function Orders() {
               {items.map((o) => (
                 <li key={o.order_number} className="flex flex-wrap items-center gap-3 py-3 text-[13px]">
                   <div className="flex-1 min-w-[180px]">
-                    <p className="font-semibold text-text">{o.plan.name}, {rupiah(o.total)}</p>
+                    <p className="font-semibold text-text">
+                      {o.plan.name}, {rupiah(o.total)}
+                      {o.discount > 0 && <span className="font-normal text-text-mut"> (voucher {o.voucher_code})</span>}
+                    </p>
                     <p className="text-[11px] text-text-dim">{o.order_number} · {dateTime(o.created_at)}</p>
                   </div>
                   <StatusBadge status={o.status} />
                   {o.status === "pending" && (
                     <>
-                      <Link to={`/payment/finish?order_id=${encodeURIComponent(o.order_number)}`} className="btn-ghost">Cek status</Link>
+                      <Link to={`/app/billing?order_id=${encodeURIComponent(o.order_number)}`} className="btn-ghost">Cek status</Link>
                       <ConfirmButton onConfirm={() => cancel.mutate(o.order_number)} disabled={cancel.isPending} confirmLabel="Yakin batalkan?">Batalkan</ConfirmButton>
                     </>
                   )}
@@ -84,6 +88,8 @@ function UsageHistory() {
 }
 
 export default function BillingPage() {
+  const [params, setParams] = useSearchParams();
+  const orderNumber = params.get("order_id"); // diisi setelah membayar, juga oleh Midtrans
   const subscription = useQuery({ queryKey: ["subscription"], queryFn: getSubscription });
   const usage = useQuota();
   return (
@@ -97,6 +103,7 @@ export default function BillingPage() {
       }
     >
       <div className="space-y-5">
+        {orderNumber && <PaymentStatus key={orderNumber} orderNumber={orderNumber} onClose={() => setParams({}, { replace: true })} />}
         <div className="grid gap-5 md:grid-cols-2">
           <Card title="Plan aktif">
             <QueryView query={subscription}>

@@ -97,6 +97,8 @@ const TONE = {
 };
 const STATUS = {
   active: ["Aktif", "good"],
+  inactive: ["Belum verifikasi", "wait"],
+  suspended: ["Diblokir", "bad"],
   grace: ["Masa tenggang", "wait"],
   expired: ["Berakhir", "bad"],
   paid: ["Lunas", "good"],

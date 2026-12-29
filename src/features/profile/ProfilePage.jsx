@@ -6,7 +6,7 @@ import { getSessions, updateName, updatePassword, uploadAvatar } from "../../api
 import { logout } from "../../api/auth.js";
 import { queryClient } from "../../api/queryClient.js";
 import ConfirmButton from "../../components/ConfirmButton.jsx";
-import { Card, ErrorText, Page, QueryView } from "../../components/feedback.jsx";
+import { Card, ErrorText, Page, QueryView, StatusBadge } from "../../components/feedback.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
 import { dateTime } from "../../lib/format.js";
 import { useUiStore } from "../../stores/uiStore.js";
@@ -59,6 +59,7 @@ function Identity({ user }) {
         </label>
       </div>
       <ErrorText>{avatarError}</ErrorText>
+      <p className="flex items-center gap-2 text-[13px] text-text-mut">Status akun <StatusBadge status={user.status} /></p>
       <form noValidate onSubmit={handleSubmit((v) => save.mutate(v))} className="space-y-4 mt-4">
         <Field id="profile-name" label="Nama" autoComplete="name" error={formState.errors.name} registration={register("name", { validate: (v) => v.trim().length >= 2 || "Nama minimal 2 karakter" })} />
         <Field id="profile-email" label="Email" value={user.email} readOnly />

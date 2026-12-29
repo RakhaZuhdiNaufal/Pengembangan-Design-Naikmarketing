@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { queryClient } from "../api/queryClient.js";
 import { API_MOCK } from "../api/client.js";
 import { CONFIG } from "../config.js";
@@ -29,12 +29,16 @@ const BillingPage = lazyWithRetry(() => import("../features/billing/BillingPage.
 const CheckoutPage = lazyWithRetry(() => import("../features/billing/CheckoutPage.jsx"), "checkout");
 const InvoicesPage = lazyWithRetry(() => import("../features/billing/InvoicesPage.jsx"), "invoices");
 const InvoicePage = lazyWithRetry(() => import("../features/billing/InvoicePage.jsx"), "invoice");
-const PaymentFinishPage = lazyWithRetry(() => import("../features/billing/PaymentFinishPage.jsx"), "finish");
 const NotificationsPage = lazyWithRetry(
   () => import("../features/notifications/NotificationsPage.jsx"),
   "notifications",
 );
 const ProfilePage = lazyWithRetry(() => import("../features/profile/ProfilePage.jsx"), "profile");
+
+// Alamat kembali dari Midtrans. Hasilnya ditampilkan di menu Plan & tagihan.
+function PaymentFinish() {
+  return <Navigate to={`/app/billing${useLocation().search}`} replace />;
+}
 
 function AppRoutes() {
   return (
@@ -52,7 +56,7 @@ function AppRoutes() {
       </Route>
 
       <Route element={<RequireAuth />}>
-        <Route path="/payment/finish" element={<PaymentFinishPage />} />
+        <Route path="/payment/finish" element={<PaymentFinish />} />
         {/* Dashboard dan studio/:service dirender StudioApp sendiri, supaya
             isian form tidak hilang saat berpindah layanan. */}
         <Route path="/app" element={<StudioApp />}>

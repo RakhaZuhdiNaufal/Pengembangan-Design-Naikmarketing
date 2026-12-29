@@ -39,6 +39,9 @@ export default function InvoicePage() {
               </div>
             ))}
             <div className="flex justify-between border-t border-border pt-3 text-text-mut"><span>Subtotal</span><span>{rupiah(inv.subtotal)}</span></div>
+            {inv.discount > 0 && (
+              <div className="flex justify-between pt-1 text-text-mut"><span>Voucher {inv.voucher_code}</span><span>-{rupiah(inv.discount)}</span></div>
+            )}
             <div className="flex justify-between py-1 text-text-mut"><span>Pajak</span><span>{rupiah(inv.tax)}</span></div>
             <div className="flex justify-between font-bold text-text text-base"><span>Total</span><span>{rupiah(inv.total)}</span></div>
           </Card>

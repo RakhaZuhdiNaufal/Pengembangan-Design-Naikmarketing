@@ -177,6 +177,18 @@ test("plan baru aktif setelah order lunas, bukan saat checkout", async () => {
   expect((await billing.getInvoices()).items).toHaveLength(1);
 });
 
+test("voucher memotong harga, sekali per akun, dan 100% langsung lunas", async () => {
+  await auth.login(free);
+  expect(await billing.checkVoucher("starter", "hemat10")).toMatchObject({ voucher_code: "HEMAT10", subtotal: 99000, discount: 9900, total: 89100 });
+  await expect(billing.checkVoucher("starter", "NGAWUR")).rejects.toMatchObject({ status: 400 });
+  const { order_number } = await billing.checkout("starter", "HEMAT10");
+  await client.postData(`/__mock/orders/${order_number}/pay`);
+  expect((await billing.getInvoices()).items[0]).toMatchObject({ subtotal: 99000, discount: 9900, total: 89100, voucher_code: "HEMAT10" });
+  await expect(billing.checkout("starter", "HEMAT10")).rejects.toMatchObject({ status: 400 });
+  expect(await billing.checkout("pro", "GRATIS100")).toMatchObject({ status: "paid", snap_token: null });
+  expect((await billing.getSubscription()).plan.slug).toBe("pro");
+});
+
 test("masa aktif habis: tenggang 3 hari, lalu kembali ke Free", async () => {
   const day = 24 * 60 * 60_000;
   await auth.login(starter);

@@ -59,6 +59,11 @@ export const PLANS = [
   },
 ];
 
+export const VOUCHERS = [
+  { code: "HEMAT10", percent: 10 },
+  { code: "GRATIS100", percent: 100 },
+];
+
 export const SETTINGS = {
   brand_name: "Design Naikmarketing",
   tagline: "AI Design Studio",
