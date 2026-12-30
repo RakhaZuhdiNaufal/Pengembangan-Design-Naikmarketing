@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Headset, Loader2, Lock, Mail } from "lucide-react";
 import { CONFIG, brandParts } from "../../config.js";
 
@@ -8,15 +8,19 @@ import { CONFIG, brandParts } from "../../config.js";
 const PAPER = "#F7F5F0";
 
 const TABS = [
-  { to: "/login", label: "Masuk" },
-  { to: "/register", label: "Daftar" },
+  { to: "/login", label: "Masuk", load: () => import("./LoginPage.jsx") },
+  { to: "/register", label: "Daftar", load: () => import("./RegisterPage.jsx") },
 ];
+
+// Diisi selama transisi Masuk/Daftar, dipanggil begitu halaman barunya terpasang.
+let pageShown = null;
 
 const RINGS = "pointer-events-none absolute hidden rounded-full bg-cobalt/10 shadow-[0_0_0_70px_rgba(29,78,216,0.06),0_0_0_150px_rgba(29,78,216,0.035)] md:block";
 
 export default function AuthLayout({ title, accent, desc, children }) {
   const [logoOk, setLogoOk] = useState(true);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const brand = brandParts();
   const tabbed = TABS.some((tab) => tab.to === pathname);
 
@@ -28,12 +32,29 @@ export default function AuthLayout({ title, accent, desc, children }) {
     return () => targets.forEach((el, i) => (el.style.backgroundColor = previous[i]));
   }, []);
 
+  useLayoutEffect(() => {
+    pageShown?.();
+    pageShown = null;
+  }, [pathname]);
+
+  // Browser tanpa View Transitions berpindah biasa lewat <Link>.
+  const switchTab = async (event, { to, load }) => {
+    if (to === pathname || !document.startViewTransition || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    // Layar dibekukan selama transisi, jadi halamannya harus sudah terunduh.
+    await load().catch(() => {});
+    document.startViewTransition(() => new Promise((resolve) => {
+      pageShown = resolve;
+      navigate(to);
+    }));
+  };
+
   return (
     <div className="relative flex min-h-screen overflow-clip bg-paper font-jakarta text-ink antialiased md:items-center md:justify-center md:p-10">
       <div aria-hidden="true" className={`${RINGS} -left-40 -top-40 h-[440px] w-[440px]`} />
       <div aria-hidden="true" className={`${RINGS} -bottom-48 -right-32 h-[400px] w-[400px]`} />
 
-      <div className="relative grid w-full bg-paper-elevated md:min-h-[600px] md:max-w-[1080px] md:grid-cols-[55fr_45fr]">
+      <div className="relative grid w-full bg-paper-elevated md:min-h-[650px] md:max-w-[1080px] md:grid-cols-[55fr_45fr]">
         <header className="absolute inset-x-0 top-0 z-10 flex p-5 md:px-8">
           <Link to="/" className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-ink">
@@ -55,15 +76,19 @@ export default function AuthLayout({ title, accent, desc, children }) {
             {tabbed ? (
               <>
                 <h1 className="sr-only">{title} {accent}</h1>
-                <nav aria-label="Masuk atau daftar" className="grid grid-cols-2 gap-8">
-                  {TABS.map(({ to, label }) => (
+                <nav aria-label="Masuk atau daftar" className="grid grid-cols-2 gap-8 [view-transition-name:auth-tabs]">
+                  {TABS.map((tab) => (
                     <Link
-                      key={to}
-                      to={to}
-                      aria-current={to === pathname ? "page" : undefined}
-                      className={`border-b-2 pb-3 text-center font-display text-xl font-bold ${to === pathname ? "border-cobalt text-cobalt" : "border-hairline text-ink-muted hover:text-ink"}`}
+                      key={tab.to}
+                      to={tab.to}
+                      onClick={(event) => switchTab(event, tab)}
+                      aria-current={tab.to === pathname ? "page" : undefined}
+                      className={`relative border-b-2 border-hairline pb-3 text-center font-display text-xl font-bold ${tab.to === pathname ? "text-cobalt" : "text-ink-muted hover:text-ink"}`}
                     >
-                      {label}
+                      {tab.label}
+                      {tab.to === pathname && (
+                        <span aria-hidden="true" className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-cobalt [view-transition-name:auth-underline]" />
+                      )}
                     </Link>
                   ))}
                 </nav>
@@ -76,7 +101,7 @@ export default function AuthLayout({ title, accent, desc, children }) {
                 {desc && <p className="text-sm leading-relaxed text-ink">{desc}</p>}
               </div>
             )}
-            {children}
+            <div className="[view-transition-name:auth-form]">{children}</div>
           </section>
         </main>
 
