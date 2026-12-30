@@ -1409,3 +1409,36 @@ html:not(.js-reveal).anims-settled .reveal {
     opacity: 0;
   }
 }
+
+/* Perpindahan Masuk/Daftar: tab dan garisnya bergeser, isi form bergantian */
+::view-transition-group(auth-tabs),
+::view-transition-group(auth-underline),
+::view-transition-group(auth-form) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(auth-form) {
+  height: auto;
+  animation: auth-form-in 120ms ease-in reverse both;
+}
+
+::view-transition-new(auth-form) {
+  height: auto;
+  animation: auth-form-in 260ms 120ms ease-out both;
+}
+
+@keyframes auth-form-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
