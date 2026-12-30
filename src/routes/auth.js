@@ -9,7 +9,7 @@ import { mails } from "../lib/mailer.js";
 import { requireAuth } from "../middleware/auth.js";
 import { limiter } from "../middleware/rateLimit.js";
 import { findReferrer } from "../services/affiliates.js";
-import { sendOtp, verifyOtp, OTP_TTL_MINUTES, OTP_RESEND_SECONDS } from "../services/emailVerification.js";
+import { resendOtp, sendOtp, verifyOtp, OTP_TTL_MINUTES, OTP_RESEND_SECONDS } from "../services/emailVerification.js";
 import { changePassword, checkLogin, hashPassword, requestPasswordReset, resetPassword } from "../services/passwords.js";
 
 const r = Router();
@@ -110,7 +110,7 @@ r.post(
   limiter(10, 15),
   ah(async (req, res) => {
     if (req.user.emailVerifiedAt) throw new HttpError(409, "Email sudah terverifikasi.", { code: "ALREADY_VERIFIED" });
-    if (!(await sendOtp(req.user))) throw new HttpError(502, "Email gagal dikirim. Coba lagi sebentar lagi.", { code: "EMAIL_FAILED" });
+    await resendOtp(req.user);
     res.json({ message: "Kode verifikasi baru sudah dikirim ke email kamu.", verification: otpInfo(true) });
   }),
 );

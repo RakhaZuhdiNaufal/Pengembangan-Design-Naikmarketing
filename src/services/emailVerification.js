@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { prisma } from "../lib/prisma.js";
 import { sha256, safeEqual } from "../lib/crypto.js";
 import { badRequest, HttpError } from "../lib/errors.js";
-import { mails } from "../lib/mailer.js";
+import { mailEnabled, mails } from "../lib/mailer.js";
 
 const MINUTE = 60 * 1000;
 export const OTP_TTL_MINUTES = 10;
@@ -13,7 +13,7 @@ const MAX_PER_HOUR = 5; // kode terkirim per akun per jam
 const hashOtp = (userId, code) => sha256(`${userId}:${code}`);
 
 // Membuat kode baru lalu mengirimnya. Kode lama otomatis tidak berlaku (hanya yang terbaru dicek).
-// Mengembalikan false kalau email gagal terkirim.
+// Mengembalikan false kalau email tidak terkirim (SMTP gagal atau belum diisi).
 export async function sendOtp(user) {
   const now = Date.now();
   const recent = await prisma.emailVerification.findMany({
@@ -37,8 +37,16 @@ export async function sendOtp(user) {
   });
   const sent = await mails.verifyEmail(user, code, OTP_TTL_MINUTES);
   // Gagal kirim: hapus kodenya supaya user bisa langsung minta lagi tanpa jeda.
-  if (!sent) await prisma.emailVerification.deleteMany({ where: { id: row.id } });
+  // Tanpa SMTP kodenya tetap berlaku karena bisa dibaca di console server.
+  if (!sent && mailEnabled) await prisma.emailVerification.deleteMany({ where: { id: row.id } });
   return sent;
+}
+
+// Untuk kirim ulang: balas error kalau emailnya tidak terkirim.
+export async function resendOtp(user) {
+  if (await sendOtp(user)) return;
+  if (!mailEnabled) throw new HttpError(503, "Kode tidak terkirim karena layanan email belum diatur di server.", { code: "EMAIL_NOT_CONFIGURED" });
+  throw new HttpError(502, "Email gagal dikirim. Coba lagi sebentar lagi.", { code: "EMAIL_FAILED" });
 }
 
 // Email terbukti milik user: akun inactive menjadi active. Akun yang diblokir tetap diblokir.

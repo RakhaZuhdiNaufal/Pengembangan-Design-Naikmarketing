@@ -171,7 +171,7 @@ test("OTP: jeda kirim ulang, kode lama hangus, kedaluwarsa, batas per jam", asyn
 
   const first = lastOtp("tari@mail.com");
   await age(61_000);
-  assert.equal((await resend()).status, 200);
+  assert.equal((await resend()).data.code, "EMAIL_NOT_CONFIGURED");
   const second = lastOtp("tari@mail.com");
   if (first !== second) assert.equal((await verify(first)).data.code, "OTP_INVALID");
 
@@ -180,7 +180,7 @@ test("OTP: jeda kirim ulang, kode lama hangus, kedaluwarsa, batas per jam", asyn
 
   for (let i = 0; i < 3; i++) {
     await age(61_000);
-    assert.equal((await resend()).status, 200);
+    assert.equal((await resend()).data.code, "EMAIL_NOT_CONFIGURED");
   }
   await age(61_000);
   const capped = await resend(); // kode ke-6 dalam satu jam

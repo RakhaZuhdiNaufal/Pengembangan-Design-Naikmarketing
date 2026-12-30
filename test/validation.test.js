@@ -118,7 +118,7 @@ test("register: setiap field divalidasi", async () => {
   assert.equal(r.data.user.email, "budi@mail.com");
   assert.equal(r.data.user.phone, "+6281234567890");
   tok.budi = r.data.access_token;
-  assert.equal(r.data.verification.email_sent, true);
+  assert.equal(r.data.verification.email_sent, false);
   await rejects(api("POST", "/checkout", { token: tok.budi, body: { product_code: "regular" } }), 403, /Email belum diverifikasi/);
   for (const otp of [undefined, 123456, "12345", "abcdef", "1234567"]) await rejects(api("POST", "/email/verify-otp", { token: tok.budi, body: { otp } }), 400, /Kode verifikasi/);
   await rejects(api("POST", "/email/verify-otp", { body: { otp: "123456" } }), 401);

@@ -78,6 +78,11 @@ export function checkConfig() {
   if ((accountId || apiToken) && !(/^[a-f0-9]{32}$/.test(accountId) && apiToken))
     warnings.push("CLOUDFLARE_ACCOUNT_ID harus 32 karakter dan CLOUDFLARE_API_TOKEN wajib diisi: generate gambar belum bisa dipakai.");
 
+  const { host, port, secure } = config.mail;
+  if (!host && !isProd) warnings.push("SMTP_HOST kosong: email tidak terkirim, kode OTP hanya tampil di console ini.");
+  if (host && port === 465 && !secure) warnings.push("SMTP_PORT=465 biasanya butuh SMTP_SECURE=true.");
+  if (host && port === 587 && secure) warnings.push("SMTP_PORT=587 biasanya butuh SMTP_SECURE=false.");
+
   if (isProd) {
     if (!config.frontendUrl.startsWith("https://")) errors.push("Di production FRONTEND_URL wajib https.");
     if (!config.mail.host) errors.push("SMTP_HOST wajib diisi di production: kode verifikasi pendaftaran dikirim lewat email.");

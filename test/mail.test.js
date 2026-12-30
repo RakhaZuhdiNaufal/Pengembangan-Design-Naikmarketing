@@ -1,0 +1,92 @@
+// Uji pengiriman OTP lewat server SMTP tiruan di komputer sendiri: berhasil, SSL rusak, login ditolak, terputus, tidak merespons.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import net from "node:net";
+import { execSync } from "node:child_process";
+
+let mode = "ok";
+const sockets = new Set();
+const smtp = net.createServer((sock) => {
+  sockets.add(sock);
+  sock.on("close", () => sockets.delete(sock)).on("error", () => {});
+  if (mode === "silent") return;
+  if (mode === "drop") return sock.destroy();
+  let inData = false;
+  sock.write("220 tes ESMTP\r\n");
+  sock.on("data", (buf) => {
+    const line = buf.toString();
+    if (inData) {
+      if (!line.endsWith("\r\n.\r\n")) return;
+      inData = false;
+      return sock.write("250 OK\r\n");
+    }
+    if (/^EHLO/i.test(line)) return sock.write(mode === "ssl" ? "250-tes\r\n250 STARTTLS\r\n" : "250-tes\r\n250 AUTH PLAIN\r\n");
+    if (/^STARTTLS/i.test(line)) return sock.write("220 siap\r\n", () => sock.write("ini bukan TLS\r\n"));
+    if (/^AUTH/i.test(line)) return sock.write(mode === "auth" ? "535 ditolak\r\n" : "235 OK\r\n");
+    if (/^DATA/i.test(line)) return (inData = true), sock.write("354 lanjut\r\n");
+    if (/^QUIT/i.test(line)) return sock.end("221 dah\r\n");
+    sock.write("250 OK\r\n");
+  });
+});
+await new Promise((ok) => smtp.listen(0, "127.0.0.1", ok));
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || "mysql://root:@localhost:3306/design_naikmarketing_test";
+process.env.NODE_ENV = "test";
+Object.assign(process.env, { SMTP_HOST: "127.0.0.1", SMTP_PORT: String(smtp.address().port), SMTP_SECURE: "false", SMTP_USER: "tes", SMTP_PASS: "tes" });
+execSync("npx prisma migrate deploy", { env: process.env, stdio: "ignore" });
+
+const { createApp } = await import("../src/app.js");
+const { prisma } = await import("../src/lib/prisma.js");
+const errors = [];
+console.error = (...a) => errors.push(a.join(" "));
+
+let server;
+const clean = () => prisma.user.deleteMany({ where: { email: { endsWith: "@mail.test" } } });
+const post = async (path, body) => {
+  const res = await fetch(`http://localhost:${server.address().port}/api/v1${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  return { status: res.status, ...(await res.json()) };
+};
+const register = (name) => post("/auth/register", { name: "Tes Email", email: `${name}@mail.test`, password: "Rahasia123" });
+
+before(async () => {
+  await clean();
+  await new Promise((ok) => (server = createApp().listen(0, ok)));
+});
+after(async () => {
+  server.close();
+  sockets.forEach((s) => s.destroy());
+  smtp.close();
+  await clean();
+  await prisma.$disconnect();
+});
+
+test("SMTP normal: email_sent true", async () => {
+  mode = "ok";
+  const r = await register("ok");
+  assert.equal(r.status, 201);
+  assert.equal(r.data.email_sent, true);
+});
+
+for (const [name, hint] of [["ssl", /SSL\/TLS/], ["auth", /SMTP_USER atau SMTP_PASS/], ["drop", /SMTP/], ["silent", /tidak merespons/]]) {
+  test(`SMTP bermasalah (${name}): daftar tidak mengaku terkirim, kirim ulang bisa langsung dicoba`, async () => {
+    mode = name;
+    errors.length = 0;
+    const started = Date.now();
+    const r = await register(name);
+    assert.ok(Date.now() - started < 28_000, "harus selesai sebelum batas 30 detik di frontend");
+    assert.equal(r.status, 201);
+    assert.equal(r.data.email_sent, false);
+    assert.match(errors.join("\n"), hint);
+
+    const email = `${name}@mail.test`;
+    if (name !== "silent") {
+      const failed = await post("/auth/resend-verification", { email });
+      assert.equal(failed.status, 502);
+      assert.equal(failed.error.code, "EMAIL_FAILED");
+    }
+    mode = "ok";
+    assert.equal((await post("/auth/resend-verification", { email })).status, 200);
+  });
+}

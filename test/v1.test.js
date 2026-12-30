@@ -136,7 +136,9 @@ after(async () => {
 test("daftar → verifikasi → masuk → plan Free", async () => {
   const c = client();
   const body = { name: "Baru", email: "baru@v1.test", password: "Rahasia123" };
-  assert.equal((await c.call("POST", "/auth/register", body)).status, 201);
+  const reg = await c.call("POST", "/auth/register", body);
+  assert.equal(reg.status, 201);
+  assert.equal(reg.data.email_sent, false); // tanpa SMTP kodenya hanya di console
   assert.equal((await c.call("POST", "/auth/register", body)).error.code, "CONFLICT");
   assert.equal((await c.login(body.email)).error.code, "EMAIL_NOT_VERIFIED");
   assert.equal((await c.call("POST", "/auth/resend-verification", { email: body.email })).error.code, "OTP_COOLDOWN");

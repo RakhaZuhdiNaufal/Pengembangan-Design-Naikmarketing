@@ -73,7 +73,9 @@ Daftar (/register) → akun "inactive" + kode OTP 6 angka ke email → POST /ema
 - Kode berlaku 10 menit dan maksimal 5 kali salah; setelah itu harus minta kode baru. Database hanya menyimpan hash-nya.
 - User yang belum verifikasi tetap bisa login, tapi `/checkout` membalas 403 `EMAIL_NOT_VERIFIED`. Cek `user.email_verified_at` untuk menampilkan halaman input kode.
 - Akun yang sudah aktif sebelum fitur ini ada tidak perlu verifikasi.
-- Tanpa `SMTP_HOST` (development) kodenya tampil di console server. Di production `SMTP_HOST` wajib diisi.
+- Tanpa `SMTP_HOST` (development) kodenya hanya tampil di console server. Di production `SMTP_HOST` wajib diisi.
+- `email_sent` di respons daftar bernilai `true` hanya kalau server SMTP menerima emailnya (di `/api/v1`: `data.email_sent`). Kalau `false`, akun tetap dibuat dan kode bisa diminta lagi.
+- Kirim ulang kode membalas 502 `EMAIL_FAILED` kalau SMTP gagal (SSL, login, tidak merespons) dan 503 `EMAIL_NOT_CONFIGURED` kalau SMTP belum diisi. Penyebab detailnya ada di console server (`[mail] ...`), yang juga mengecek SMTP saat start.
 
 ## Endpoint (`/api`)
 

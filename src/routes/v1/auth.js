@@ -7,7 +7,7 @@ import { limiter } from "../../middleware/rateLimit.js";
 import { requireSession } from "../../middleware/auth.js";
 import { findReferrer } from "../../services/affiliates.js";
 import { avatarUrl } from "../../services/avatars.js";
-import { sendOtp, verifyOtp } from "../../services/emailVerification.js";
+import { resendOtp, sendOtp, verifyOtp } from "../../services/emailVerification.js";
 import { changePassword, checkLogin, hashPassword, requestPasswordReset, resetPassword } from "../../services/passwords.js";
 import { clearRefreshCookie, openSession, rotateSession } from "../../services/sessions.js";
 import { currentSubscription, quotaOf } from "../../services/subscriptions.js";
@@ -50,8 +50,8 @@ r.post(
       data: { name, email, password: await hashPassword(password), referredById: referrer?.id },
     });
     // Akun tetap dibuat walau email gagal terkirim; kode bisa diminta lagi.
-    await sendOtp(user);
-    res.status(201).json({ data: { id: user.id, email } });
+    const sent = await sendOtp(user);
+    res.status(201).json({ data: { id: user.id, email, email_sent: sent } });
   }),
 );
 
@@ -75,9 +75,7 @@ r.post(
   ah(async (req, res) => {
     const { email } = parse(emailSchema, req.body);
     const user = await prisma.user.findUnique({ where: { email } });
-    if (user && !user.emailVerifiedAt && !(await sendOtp(user))) {
-      throw new HttpError(502, "Email gagal dikirim. Coba lagi sebentar lagi.", { code: "EMAIL_FAILED" });
-    }
+    if (user && !user.emailVerifiedAt) await resendOtp(user);
     res.json(ok);
   }),
 );

@@ -1,5 +1,6 @@
 import { createApp } from "./app.js";
 import { config, checkConfig } from "./config.js";
+import { checkMail } from "./lib/mailer.js";
 import { prisma } from "./lib/prisma.js";
 
 const { errors, warnings } = checkConfig();
@@ -19,6 +20,7 @@ try {
 const app = createApp();
 const server = app.listen(config.port, () => {
   console.log(`API jalan di http://localhost:${config.port}/api (env: ${config.env})`);
+  checkMail(); // tidak ditunggu: server tetap jalan walau SMTP bermasalah
 });
 
 const stop = async () => {
