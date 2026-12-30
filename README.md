@@ -78,6 +78,15 @@ Daftar (/register) → akun "inactive" + kode OTP 6 angka ke email → POST /ema
 - Kalau gagal, `verification.error` dan `verification.message` menjelaskan penyebabnya. Kirim ulang kode dan lupa password membalas error dengan `code` dan `message` yang sama: 503 `SMTP_NOT_CONFIGURED` (belum diisi), atau 502 `SMTP_AUTH_FAILED`, `SMTP_SSL_ERROR`, `SMTP_HOST_NOT_FOUND`, `SMTP_TIMEOUT`, `SMTP_CONNECTION_FAILED`, `SMTP_RECIPIENT_REJECTED`, `SMTP_SEND_FAILED`.
 - Pesan asli dari server SMTP hanya ada di console server (`[mail] ...`), yang juga mengecek SMTP saat start.
 
+## Dokumentasi Swagger
+
+Buka `http://localhost:3000/api/docs`. File OpenAPI 3.1-nya ada di `/api/docs/openapi.json` (bisa diimpor ke Postman).
+
+- Sumbernya di `src/docs/`: `v1.js`, `legacy.js` (API lama dan webhook), `admin.js`, `schemas.js`, dan `examples.js`.
+- Endpoint atau field baru harus ikut ditulis di sana. `npm test` gagal kalau ada endpoint yang terlewat, atau kalau request/response di tes tidak sesuai dokumentasi (`test/docs.test.js`, `test/responses.test.js`, `test/spec.js`).
+- Contohnya data karangan. Jangan memakai kunci atau data asli.
+- Halaman ini tidak tersedia kalau `NODE_ENV=production` (dijawab 404).
+
 ## Endpoint (`/api`)
 
 Auth: header `Authorization: Bearer <access_token>`. Body wajib JSON (`Content-Type: application/json`).
@@ -214,6 +223,7 @@ src/app.js             middleware, routing, error handler
 src/config.js          baca .env
 src/routes/            auth, payments (produk/checkout/webhook/order), histories, public, affiliate, admin
 src/routes/v1/         API untuk frontend-user
+src/docs/              dokumentasi Swagger (/api/docs)
 src/services/          logika order & pengaturan
 src/lib/               midtrans, openai, cloudflare, mailer, prisma, token, validasi
 src/middleware/auth.js requireAuth / requireActive / requireAdmin

@@ -21,9 +21,10 @@ execSync("npx prisma migrate deploy", { env: process.env, stdio: "ignore" });
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/lib/prisma.js");
+const { checkedFetch } = await import("./spec.js");
 
 const DAY = 24 * 60 * 60 * 1000;
-const realFetch = globalThis.fetch;
+const realFetch = checkedFetch; // jawaban API dicocokkan dengan dokumentasi Swagger
 const midtrans = new Map(); // order_id -> status transaksi
 const cancelled = [];
 const JPG = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(100)]);

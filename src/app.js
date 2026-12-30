@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { Prisma } from "@prisma/client";
 import { config, isProd } from "./config.js";
+import docsRoutes from "./docs/index.js";
 import { HttpError } from "./lib/errors.js";
 import authRoutes from "./routes/auth.js";
 import paymentRoutes from "./routes/payments.js";
@@ -56,6 +57,7 @@ export function createApp() {
   app.get("/", (_req, res) => res.json({ name: "Design Naikmarketing API", status: "ok" }));
   app.get("/api/health", (_req, res) => res.json({ status: "ok", time: new Date().toISOString() }));
 
+  if (!isProd) app.use("/api/docs", docsRoutes); // daftar endpoint admin tidak dibuka untuk umum
   app.use("/api/v1", v1Routes);
   const api = express.Router();
   api.use(authRoutes);

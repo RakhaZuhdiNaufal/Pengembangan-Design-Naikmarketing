@@ -17,10 +17,11 @@ execSync("npx prisma migrate deploy", { env: process.env, stdio: "ignore" });
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/lib/prisma.js");
+const { checkedFetch } = await import("./spec.js");
 const bcrypt = (await import("bcryptjs")).default;
 
 // ---- Simulasi Midtrans ----
-const realFetch = globalThis.fetch;
+const realFetch = checkedFetch; // jawaban API dicocokkan dengan dokumentasi Swagger
 const midtransStatus = new Map(); // order_id -> payload status
 let snapCalls = 0;
 globalThis.fetch = async (url, init) => {

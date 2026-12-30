@@ -38,13 +38,14 @@ execSync("npx prisma migrate deploy", { env: process.env, stdio: "ignore" });
 
 const { createApp } = await import("../src/app.js");
 const { prisma } = await import("../src/lib/prisma.js");
+const { checkedFetch } = await import("./spec.js");
 const errors = [];
 console.error = (...a) => errors.push(a.join(" "));
 
 let server;
 const clean = () => prisma.user.deleteMany({ where: { email: { endsWith: "@mail.test" } } });
 const post = async (path, body) => {
-  const res = await fetch(`http://localhost:${server.address().port}/api/v1${path}`, {
+  const res = await checkedFetch(`http://localhost:${server.address().port}/api/v1${path}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   return { status: res.status, ...(await res.json()) };
@@ -112,3 +113,21 @@ for (const [name, code, hint] of [["ssl", "SMTP_SSL_ERROR", /SSL\/TLS/], ["auth"
     assert.equal((await post("/auth/resend-verification", { email })).status, 200);
   });
 }
+
+test("API lama: kirim ulang kode dan lupa password berhasil kalau SMTP normal", async () => {
+  mode = "ok";
+  const legacy = async (path, body, token) => {
+    const res = await checkedFetch(`http://localhost:${server.address().port}/api${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body && JSON.stringify(body),
+    });
+    return { status: res.status, ...(await res.json()) };
+  };
+  const email = "lama@mail.test";
+  const reg = await legacy("/register", { name: "Tes Lama", email, password: "Rahasia123" });
+  await prisma.emailVerification.deleteMany({ where: { userId: reg.user.id } }); // lewati jeda 60 detik
+  const again = await legacy("/email/resend-otp", undefined, reg.access_token);
+  assert.deepEqual([again.status, again.verification.email_sent], [200, true]);
+  assert.equal((await legacy("/forgot-password", { email })).status, 200);
+});
