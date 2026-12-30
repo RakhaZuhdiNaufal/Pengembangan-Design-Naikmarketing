@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../lib/prisma.js";
 import { badRequest, HttpError } from "../lib/errors.js";
 import { randomToken, sha256 } from "../lib/crypto.js";
-import { mails } from "../lib/mailer.js";
+import { checkMail, mailEnabled, mails } from "../lib/mailer.js";
 import { config } from "../config.js";
 import { confirmEmail } from "./emailVerification.js";
 
@@ -19,7 +19,18 @@ export async function checkLogin({ email, password }) {
   return user;
 }
 
+// Email dicek dengan cara yang sama untuk semua alamat, terdaftar atau tidak, supaya error-nya
+// tidak membocorkan email mana yang punya akun.
 export async function requestPasswordReset(email) {
+  if (mailEnabled && !(await checkMail())) {
+    throw new HttpError(502, "Email sedang tidak bisa dikirim. Coba lagi sebentar lagi.", { code: "EMAIL_FAILED" });
+  }
+  await sendResetLink(email);
+  // Tanpa SMTP (development) tautannya tetap bisa dibaca di console server.
+  if (!mailEnabled) throw new HttpError(503, "Tautan tidak terkirim karena layanan email belum diatur di server.", { code: "EMAIL_NOT_CONFIGURED" });
+}
+
+async function sendResetLink(email) {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || user.status === "suspended") return;
   const token = randomToken(32);
@@ -30,6 +41,7 @@ export async function requestPasswordReset(email) {
       data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 60 * 60 * 1000) },
     }),
   ]);
+  // Tidak ditunggu, supaya lama responsnya tidak membedakan email terdaftar.
   mails.resetPassword(user, `${config.frontendUrl}/reset-password?token=${token}`);
 }
 

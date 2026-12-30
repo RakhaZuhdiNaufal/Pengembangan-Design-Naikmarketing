@@ -114,7 +114,7 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 | POST | `/logout` | login | cabut token |
 | GET / PATCH | `/user-profile` | login | `user.status` (lihat "Status akun"), `user.is_active` |
 | POST | `/change-password` | login | `current_password, new_password, new_password_confirmation` |
-| POST | `/forgot-password` | publik | kirim link reset ke email |
+| POST | `/forgot-password` | publik | kirim link reset ke email; 502 `EMAIL_FAILED` / 503 `EMAIL_NOT_CONFIGURED` kalau SMTP bermasalah, sama untuk email terdaftar maupun tidak |
 | POST | `/reset-password` | publik | `token, password, password_confirmation` |
 | GET | `/config` | publik | brand, link, harga, client key Midtrans (pengganti `public/config.js`) |
 | GET | `/products` | publik | daftar paket |

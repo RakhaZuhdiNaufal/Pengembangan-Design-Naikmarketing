@@ -69,6 +69,23 @@ test("SMTP normal: email_sent true", async () => {
   assert.equal(r.data.email_sent, true);
 });
 
+test("lupa password: SMTP normal mengirim tautan, SMTP bermasalah membalas error yang sama untuk semua email", async () => {
+  mode = "ok";
+  await register("lupa");
+  const forgot = (name) => post("/auth/forgot-password", { email: `${name}@mail.test` });
+  const resets = () => prisma.passwordReset.count({ where: { user: { email: "lupa@mail.test" } } });
+  assert.equal((await forgot("lupa")).status, 200);
+  assert.equal(await resets(), 1);
+  assert.equal((await forgot("tidakada")).status, 200);
+
+  mode = "auth";
+  const [known, unknown] = [await forgot("lupa"), await forgot("tidakada")];
+  assert.equal(known.status, 502);
+  assert.equal(known.error.code, "EMAIL_FAILED");
+  assert.deepEqual(known, unknown);
+  assert.equal(await resets(), 1); // tautan lama tetap berlaku
+});
+
 for (const [name, hint] of [["ssl", /SSL\/TLS/], ["auth", /SMTP_USER atau SMTP_PASS/], ["drop", /SMTP/], ["silent", /tidak merespons/]]) {
   test(`SMTP bermasalah (${name}): daftar tidak mengaku terkirim, kirim ulang bisa langsung dicoba`, async () => {
     mode = name;

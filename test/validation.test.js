@@ -157,7 +157,7 @@ test("ubah profil & ganti password divalidasi", async () => {
 test("lupa & reset password divalidasi", async () => {
   await rejects(api("POST", "/forgot-password", { body: { email: "ngawur" } }), 400, /Format email/);
   const f = await api("POST", "/forgot-password", { body: { email: "tidakada@mail.com" } });
-  assert.equal(f.status, 200); // tidak membocorkan email terdaftar
+  assert.equal(f.data.code, "EMAIL_NOT_CONFIGURED"); // sama untuk email terdaftar maupun tidak
   await rejects(api("POST", "/reset-password", { body: { token: "123", password: "baru12345", password_confirmation: "baru12345" } }), 400, /Link reset tidak valid/);
   await rejects(api("POST", "/reset-password", { body: { token: "a".repeat(64), password: "baru12345", password_confirmation: "baru12345" } }), 400, /tidak valid atau sudah kedaluwarsa/);
 });

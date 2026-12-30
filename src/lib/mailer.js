@@ -29,7 +29,7 @@ function mailHint(e) {
 }
 const logFailure = (label, e) => console.error(`[mail] ${label}: ${e.message} -> ${mailHint(e)}`);
 
-// Dipanggil saat server start supaya SMTP yang salah ketahuan sebelum ada user mendaftar.
+// Mencoba koneksi, SSL, dan login SMTP tanpa mengirim email. Dipakai saat server start dan sebelum reset password.
 export async function checkMail() {
   if (!transport) return false;
   try {

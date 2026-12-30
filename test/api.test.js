@@ -324,7 +324,7 @@ test("voucher diskon dihitung di server", async () => {
 
 test("lupa password → reset → login dengan password baru", async () => {
   const f = await api("POST", "/forgot-password", { body: { email: "budi@mail.com" } });
-  assert.equal(f.status, 200);
+  assert.equal(f.data.code, "EMAIL_NOT_CONFIGURED"); // tanpa SMTP tautannya hanya di console
   const token = mailLog.at(-1).match(/token=([a-f0-9]+)/)[1];
   const rs = await api("POST", "/reset-password", { body: { token, password: "baru12345", password_confirmation: "baru12345" } });
   assert.equal(rs.status, 200);
