@@ -294,38 +294,6 @@ body {
   white-space: nowrap;
 }
 
-/* Pulse badge */
-@keyframes badge-attention {
-
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.55), 0 2px 8px rgba(var(--accent-rgb), 0.30);
-    transform: scale(1);
-  }
-
-  50% {
-    box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0), 0 2px 14px rgba(var(--accent-rgb), 0.55);
-    transform: scale(1.05);
-  }
-}
-
-.chip-attention {
-  background: var(--accent) !important;
-  color: #fff !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 0.625rem !important;
-  white-space: nowrap;
-  animation: badge-attention 1.5s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chip-attention {
-    animation: none !important;
-  }
-}
-
 /* Section number prefix */
 .section-num {
   display: inline-flex;
