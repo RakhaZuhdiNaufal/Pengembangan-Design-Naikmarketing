@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../lib/prisma.js";
 import { badRequest, HttpError } from "../lib/errors.js";
 import { randomToken, sha256 } from "../lib/crypto.js";
-import { checkMail, mailEnabled, mails } from "../lib/mailer.js";
+import { checkMail, mailError, mails } from "../lib/mailer.js";
 import { config } from "../config.js";
 import { confirmEmail } from "./emailVerification.js";
 
@@ -22,12 +22,10 @@ export async function checkLogin({ email, password }) {
 // Email dicek dengan cara yang sama untuk semua alamat, terdaftar atau tidak, supaya error-nya
 // tidak membocorkan email mana yang punya akun.
 export async function requestPasswordReset(email) {
-  if (mailEnabled && !(await checkMail())) {
-    throw new HttpError(502, "Email sedang tidak bisa dikirim. Coba lagi sebentar lagi.", { code: "EMAIL_FAILED" });
-  }
-  await sendResetLink(email);
-  // Tanpa SMTP (development) tautannya tetap bisa dibaca di console server.
-  if (!mailEnabled) throw new HttpError(503, "Tautan tidak terkirim karena layanan email belum diatur di server.", { code: "EMAIL_NOT_CONFIGURED" });
+  const mail = await checkMail();
+  // Tanpa SMTP (development) tautannya tetap dibuat supaya bisa dibaca di console server.
+  if (mail.success || mail.error === "SMTP_NOT_CONFIGURED") await sendResetLink(email);
+  if (!mail.success) throw mailError(mail);
 }
 
 async function sendResetLink(email) {

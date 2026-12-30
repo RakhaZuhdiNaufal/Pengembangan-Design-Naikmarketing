@@ -9,7 +9,7 @@ import { mails } from "../lib/mailer.js";
 import { requireAuth } from "../middleware/auth.js";
 import { limiter } from "../middleware/rateLimit.js";
 import { findReferrer } from "../services/affiliates.js";
-import { resendOtp, sendOtp, verifyOtp, OTP_TTL_MINUTES, OTP_RESEND_SECONDS } from "../services/emailVerification.js";
+import { otpInfo, resendOtp, sendOtp, verifyOtp } from "../services/emailVerification.js";
 import { changePassword, checkLogin, hashPassword, requestPasswordReset, resetPassword } from "../services/passwords.js";
 
 const r = Router();
@@ -64,8 +64,6 @@ async function authResponse(user) {
   return { access_token: token, token_type: "Bearer", expires_at: expiresAt, user: publicUser(user) };
 }
 
-const otpInfo = (sent) => ({ email_sent: sent, expires_in: OTP_TTL_MINUTES * 60, resend_after: sent ? OTP_RESEND_SECONDS : 0 });
-
 r.post(
   "/register",
   limiter(10, 15),
@@ -86,8 +84,8 @@ r.post(
       },
     });
     // Akun tetap dibuat walau email gagal terkirim; user bisa minta kode lagi lewat /email/resend-otp.
-    const sent = await sendOtp(user);
-    res.status(201).json({ ...(await authResponse(user)), verification: otpInfo(sent) });
+    const mail = await sendOtp(user);
+    res.status(201).json({ ...(await authResponse(user)), verification: otpInfo(mail) });
   }),
 );
 
@@ -110,8 +108,8 @@ r.post(
   limiter(10, 15),
   ah(async (req, res) => {
     if (req.user.emailVerifiedAt) throw new HttpError(409, "Email sudah terverifikasi.", { code: "ALREADY_VERIFIED" });
-    await resendOtp(req.user);
-    res.json({ message: "Kode verifikasi baru sudah dikirim ke email kamu.", verification: otpInfo(true) });
+    const mail = await resendOtp(req.user);
+    res.json({ message: "Kode verifikasi baru sudah dikirim ke email kamu.", verification: otpInfo(mail) });
   }),
 );
 

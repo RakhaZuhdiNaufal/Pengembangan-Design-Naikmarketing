@@ -75,7 +75,8 @@ Daftar (/register) → akun "inactive" + kode OTP 6 angka ke email → POST /ema
 - Akun yang sudah aktif sebelum fitur ini ada tidak perlu verifikasi.
 - Tanpa `SMTP_HOST` (development) kodenya hanya tampil di console server. Di production `SMTP_HOST` wajib diisi.
 - `email_sent` di respons daftar bernilai `true` hanya kalau server SMTP menerima emailnya (di `/api/v1`: `data.email_sent`). Kalau `false`, akun tetap dibuat dan kode bisa diminta lagi.
-- Kirim ulang kode membalas 502 `EMAIL_FAILED` kalau SMTP gagal (SSL, login, tidak merespons) dan 503 `EMAIL_NOT_CONFIGURED` kalau SMTP belum diisi. Penyebab detailnya ada di console server (`[mail] ...`), yang juga mengecek SMTP saat start.
+- Kalau gagal, `verification.error` dan `verification.message` menjelaskan penyebabnya. Kirim ulang kode dan lupa password membalas error dengan `code` dan `message` yang sama: 503 `SMTP_NOT_CONFIGURED` (belum diisi), atau 502 `SMTP_AUTH_FAILED`, `SMTP_SSL_ERROR`, `SMTP_HOST_NOT_FOUND`, `SMTP_TIMEOUT`, `SMTP_CONNECTION_FAILED`, `SMTP_RECIPIENT_REJECTED`, `SMTP_SEND_FAILED`.
+- Pesan asli dari server SMTP hanya ada di console server (`[mail] ...`), yang juga mengecek SMTP saat start.
 
 ## Endpoint (`/api`)
 
@@ -107,14 +108,14 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 
 | Method | Path | Akses | Keterangan |
 |---|---|---|---|
-| POST | `/register` | publik | `name, email, password, password_confirmation?, phone?, ref?` → token + `verification: { email_sent, expires_in, resend_after }`; kode OTP dikirim ke email |
+| POST | `/register` | publik | `name, email, password, password_confirmation?, phone?, ref?` → token + `verification: { email_sent, error, message, expires_in, resend_after }`; kode OTP dikirim ke email |
 | POST | `/email/verify-otp` | login | `otp` (6 angka) → email terverifikasi. Error `code`: `OTP_INVALID`, `OTP_EXPIRED`, `OTP_LOCKED` |
 | POST | `/email/resend-otp` | login | kirim kode baru (jeda 60 detik, maks 5 kode/jam; 429 berisi `retry_after` detik) |
 | POST | `/login` | publik | → `{ access_token, token_type, expires_at, user }` (maks 5x/menit) |
 | POST | `/logout` | login | cabut token |
 | GET / PATCH | `/user-profile` | login | `user.status` (lihat "Status akun"), `user.is_active` |
 | POST | `/change-password` | login | `current_password, new_password, new_password_confirmation` |
-| POST | `/forgot-password` | publik | kirim link reset ke email; 502 `EMAIL_FAILED` / 503 `EMAIL_NOT_CONFIGURED` kalau SMTP bermasalah, sama untuk email terdaftar maupun tidak |
+| POST | `/forgot-password` | publik | kirim link reset ke email; 502 / 503 `SMTP_*` kalau SMTP bermasalah, sama untuk email terdaftar maupun tidak |
 | POST | `/reset-password` | publik | `token, password, password_confirmation` |
 | GET | `/config` | publik | brand, link, harga, client key Midtrans (pengganti `public/config.js`) |
 | GET | `/products` | publik | daftar paket |

@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
-import { config } from "../config.js";
+import { config, isProd } from "../config.js";
+import { HttpError } from "./errors.js";
 
 // Tanpa SMTP (development) email hanya ditulis ke console.
 export const mailEnabled = Boolean(config.mail.host);
@@ -16,45 +17,65 @@ const transport = mailEnabled
     })
   : null;
 
-// Petunjuk untuk log server; user hanya melihat pesan umum.
-function mailHint(e) {
+const RETRY = "Email gagal dikirim. Silakan coba lagi beberapa saat.";
+const CALL_ADMIN = "Email gagal dikirim karena ada masalah di layanan email. Silakan hubungi administrator.";
+const SENT = { success: true, error: null, message: "Email berhasil dikirim." };
+const NOT_CONFIGURED = {
+  success: false,
+  error: "SMTP_NOT_CONFIGURED",
+  message: "Konfigurasi SMTP belum tersedia. Silakan hubungi administrator.",
+};
+
+// [cocok?, kode untuk API, pesan untuk user, petunjuk untuk log server]. Yang pertama cocok dipakai.
+const FAILURES = [
+  [(e) => e.rejected?.length, "SMTP_RECIPIENT_REJECTED", "Alamat email tujuan ditolak. Periksa lagi penulisan emailnya.", "Alamat tujuan ditolak server email."],
+  [/EAUTH/, "SMTP_AUTH_FAILED", CALL_ADMIN, "SMTP_USER atau SMTP_PASS ditolak server email."],
+  [/ETLS|SSL|TLS|certificate|altnames/i, "SMTP_SSL_ERROR", CALL_ADMIN,
+    "Masalah SSL/TLS. Port 465 memakai SMTP_SECURE=true, port 587 memakai SMTP_SECURE=false. SMTP_HOST harus sama dengan nama di sertifikatnya."],
+  [/ENOTFOUND|EDNS/, "SMTP_HOST_NOT_FOUND", CALL_ADMIN, "SMTP_HOST tidak ditemukan."],
+  [/ETIMEDOUT|timeout|Greeting never received/i, "SMTP_TIMEOUT", "Server email tidak merespons. Silakan coba lagi beberapa saat.",
+    "Server SMTP tidak merespons. Cek SMTP_HOST, SMTP_PORT, SMTP_SECURE, dan firewall."],
+  [/ECONNREFUSED|ECONNECTION|ESOCKET/, "SMTP_CONNECTION_FAILED", RETRY, "Koneksi ke server SMTP gagal. Cek SMTP_HOST dan SMTP_PORT."],
+  [() => true, "SMTP_SEND_FAILED", RETRY, "Cek pengaturan SMTP_* di .env."],
+];
+
+// Pesan asli dari server SMTP hanya masuk log, tidak dikirim ke user.
+function failure(label, e) {
   const text = `${e.code} ${e.message}`;
-  if (/EAUTH/.test(text)) return "SMTP_USER atau SMTP_PASS ditolak server email.";
-  if (/ETLS|SSL|TLS|certificate|altnames/i.test(text))
-    return "Masalah SSL/TLS. Port 465 memakai SMTP_SECURE=true, port 587 memakai SMTP_SECURE=false. SMTP_HOST harus sama dengan nama di sertifikatnya.";
-  if (/ENOTFOUND|EDNS/.test(text)) return "SMTP_HOST tidak ditemukan.";
-  if (/ETIMEDOUT|timeout|Greeting never received/i.test(text)) return "Server SMTP tidak merespons. Cek SMTP_HOST, SMTP_PORT, SMTP_SECURE, dan firewall.";
-  if (/ECONNREFUSED|ECONNECTION|ESOCKET/.test(text)) return "Koneksi ke server SMTP gagal. Cek SMTP_HOST dan SMTP_PORT.";
-  return "Cek pengaturan SMTP_* di .env.";
+  const [, error, message, hint] = FAILURES.find(([match]) => (match instanceof RegExp ? match.test(text) : match(e)));
+  console.error(`[mail] ${label} (${error}): ${e.message} -> ${hint}`);
+  return { success: false, error, message };
 }
-const logFailure = (label, e) => console.error(`[mail] ${label}: ${e.message} -> ${mailHint(e)}`);
 
 // Mencoba koneksi, SSL, dan login SMTP tanpa mengirim email. Dipakai saat server start dan sebelum reset password.
 export async function checkMail() {
-  if (!transport) return false;
+  if (!transport) return NOT_CONFIGURED;
   try {
     await transport.verify();
-    return true;
+    return SENT;
   } catch (e) {
-    logFailure("SMTP belum bisa dipakai", e);
-    return false;
+    return failure("SMTP belum bisa dipakai", e);
   }
 }
 
-// true hanya kalau server SMTP menerima emailnya. Tidak pernah melempar error.
+// Mengembalikan { success, error, message }. success hanya true kalau server SMTP menerima emailnya.
+// Tidak pernah melempar error.
 export async function sendMail({ to, subject, text }) {
   if (!transport) {
-    console.log(`[mail:dev] ke=${to} | ${subject}\n${text}\n`);
-    return false;
+    // Isi email memuat kode OTP, jadi hanya ditulis ke log saat development.
+    if (!isProd) console.log(`[mail:dev] ke=${to} | ${subject}\n${text}\n`);
+    return NOT_CONFIGURED;
   }
   try {
     await transport.sendMail({ from: config.mail.from, to, subject, text });
-    return true;
+    return SENT;
   } catch (e) {
-    logFailure("gagal kirim", e);
-    return false;
+    return failure("gagal kirim", e);
   }
 }
+
+// Hasil kirim yang gagal menjadi respons error API.
+export const mailError = ({ error, message }) => new HttpError(error === NOT_CONFIGURED.error ? 503 : 502, message, { code: error });
 
 const rupiah = (n) => "Rp" + Number(n).toLocaleString("id-ID");
 

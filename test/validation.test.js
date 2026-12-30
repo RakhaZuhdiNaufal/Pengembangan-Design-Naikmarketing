@@ -118,7 +118,10 @@ test("register: setiap field divalidasi", async () => {
   assert.equal(r.data.user.email, "budi@mail.com");
   assert.equal(r.data.user.phone, "+6281234567890");
   tok.budi = r.data.access_token;
-  assert.equal(r.data.verification.email_sent, false);
+  assert.deepEqual(r.data.verification, {
+    email_sent: false, error: "SMTP_NOT_CONFIGURED", message: "Konfigurasi SMTP belum tersedia. Silakan hubungi administrator.",
+    expires_in: 600, resend_after: 60,
+  });
   await rejects(api("POST", "/checkout", { token: tok.budi, body: { product_code: "regular" } }), 403, /Email belum diverifikasi/);
   for (const otp of [undefined, 123456, "12345", "abcdef", "1234567"]) await rejects(api("POST", "/email/verify-otp", { token: tok.budi, body: { otp } }), 400, /Kode verifikasi/);
   await rejects(api("POST", "/email/verify-otp", { body: { otp: "123456" } }), 401);
@@ -157,7 +160,7 @@ test("ubah profil & ganti password divalidasi", async () => {
 test("lupa & reset password divalidasi", async () => {
   await rejects(api("POST", "/forgot-password", { body: { email: "ngawur" } }), 400, /Format email/);
   const f = await api("POST", "/forgot-password", { body: { email: "tidakada@mail.com" } });
-  assert.equal(f.data.code, "EMAIL_NOT_CONFIGURED"); // sama untuk email terdaftar maupun tidak
+  assert.equal(f.data.code, "SMTP_NOT_CONFIGURED"); // sama untuk email terdaftar maupun tidak
   await rejects(api("POST", "/reset-password", { body: { token: "123", password: "baru12345", password_confirmation: "baru12345" } }), 400, /Link reset tidak valid/);
   await rejects(api("POST", "/reset-password", { body: { token: "a".repeat(64), password: "baru12345", password_confirmation: "baru12345" } }), 400, /tidak valid atau sudah kedaluwarsa/);
 });

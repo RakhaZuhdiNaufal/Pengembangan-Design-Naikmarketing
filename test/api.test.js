@@ -171,7 +171,7 @@ test("OTP: jeda kirim ulang, kode lama hangus, kedaluwarsa, batas per jam", asyn
 
   const first = lastOtp("tari@mail.com");
   await age(61_000);
-  assert.equal((await resend()).data.code, "EMAIL_NOT_CONFIGURED");
+  assert.equal((await resend()).data.code, "SMTP_NOT_CONFIGURED");
   const second = lastOtp("tari@mail.com");
   if (first !== second) assert.equal((await verify(first)).data.code, "OTP_INVALID");
 
@@ -180,7 +180,7 @@ test("OTP: jeda kirim ulang, kode lama hangus, kedaluwarsa, batas per jam", asyn
 
   for (let i = 0; i < 3; i++) {
     await age(61_000);
-    assert.equal((await resend()).data.code, "EMAIL_NOT_CONFIGURED");
+    assert.equal((await resend()).data.code, "SMTP_NOT_CONFIGURED");
   }
   await age(61_000);
   const capped = await resend(); // kode ke-6 dalam satu jam
@@ -324,7 +324,7 @@ test("voucher diskon dihitung di server", async () => {
 
 test("lupa password → reset → login dengan password baru", async () => {
   const f = await api("POST", "/forgot-password", { body: { email: "budi@mail.com" } });
-  assert.equal(f.data.code, "EMAIL_NOT_CONFIGURED"); // tanpa SMTP tautannya hanya di console
+  assert.equal(f.data.code, "SMTP_NOT_CONFIGURED"); // tanpa SMTP tautannya hanya di console
   const token = mailLog.at(-1).match(/token=([a-f0-9]+)/)[1];
   const rs = await api("POST", "/reset-password", { body: { token, password: "baru12345", password_confirmation: "baru12345" } });
   assert.equal(rs.status, 200);

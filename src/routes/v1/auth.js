@@ -7,7 +7,7 @@ import { limiter } from "../../middleware/rateLimit.js";
 import { requireSession } from "../../middleware/auth.js";
 import { findReferrer } from "../../services/affiliates.js";
 import { avatarUrl } from "../../services/avatars.js";
-import { resendOtp, sendOtp, verifyOtp } from "../../services/emailVerification.js";
+import { otpInfo, resendOtp, sendOtp, verifyOtp } from "../../services/emailVerification.js";
 import { changePassword, checkLogin, hashPassword, requestPasswordReset, resetPassword } from "../../services/passwords.js";
 import { clearRefreshCookie, openSession, rotateSession } from "../../services/sessions.js";
 import { currentSubscription, quotaOf } from "../../services/subscriptions.js";
@@ -50,8 +50,8 @@ r.post(
       data: { name, email, password: await hashPassword(password), referredById: referrer?.id },
     });
     // Akun tetap dibuat walau email gagal terkirim; kode bisa diminta lagi.
-    const sent = await sendOtp(user);
-    res.status(201).json({ data: { id: user.id, email, email_sent: sent } });
+    const mail = await sendOtp(user);
+    res.status(201).json({ data: { id: user.id, email, email_sent: mail.success, verification: otpInfo(mail) } });
   }),
 );
 

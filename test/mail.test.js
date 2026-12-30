@@ -23,6 +23,7 @@ const smtp = net.createServer((sock) => {
     if (/^EHLO/i.test(line)) return sock.write(mode === "ssl" ? "250-tes\r\n250 STARTTLS\r\n" : "250-tes\r\n250 AUTH PLAIN\r\n");
     if (/^STARTTLS/i.test(line)) return sock.write("220 siap\r\n", () => sock.write("ini bukan TLS\r\n"));
     if (/^AUTH/i.test(line)) return sock.write(mode === "auth" ? "535 ditolak\r\n" : "235 OK\r\n");
+    if (/^RCPT/i.test(line) && mode === "rejected") return sock.write("550 tidak ada\r\n");
     if (/^DATA/i.test(line)) return (inData = true), sock.write("354 lanjut\r\n");
     if (/^QUIT/i.test(line)) return sock.end("221 dah\r\n");
     sock.write("250 OK\r\n");
@@ -67,6 +68,7 @@ test("SMTP normal: email_sent true", async () => {
   const r = await register("ok");
   assert.equal(r.status, 201);
   assert.equal(r.data.email_sent, true);
+  assert.deepEqual(r.data.verification, { email_sent: true, error: null, message: "Email berhasil dikirim.", expires_in: 600, resend_after: 60 });
 });
 
 test("lupa password: SMTP normal mengirim tautan, SMTP bermasalah membalas error yang sama untuk semua email", async () => {
@@ -81,12 +83,12 @@ test("lupa password: SMTP normal mengirim tautan, SMTP bermasalah membalas error
   mode = "auth";
   const [known, unknown] = [await forgot("lupa"), await forgot("tidakada")];
   assert.equal(known.status, 502);
-  assert.equal(known.error.code, "EMAIL_FAILED");
+  assert.equal(known.error.code, "SMTP_AUTH_FAILED");
   assert.deepEqual(known, unknown);
   assert.equal(await resets(), 1); // tautan lama tetap berlaku
 });
 
-for (const [name, hint] of [["ssl", /SSL\/TLS/], ["auth", /SMTP_USER atau SMTP_PASS/], ["drop", /SMTP/], ["silent", /tidak merespons/]]) {
+for (const [name, code, hint] of [["ssl", "SMTP_SSL_ERROR", /SSL\/TLS/], ["auth", "SMTP_AUTH_FAILED", /SMTP_USER atau SMTP_PASS/], ["drop", "SMTP_CONNECTION_FAILED", /SMTP/], ["rejected", "SMTP_RECIPIENT_REJECTED", /Alamat tujuan/], ["silent", "SMTP_TIMEOUT", /tidak merespons/]]) {
   test(`SMTP bermasalah (${name}): daftar tidak mengaku terkirim, kirim ulang bisa langsung dicoba`, async () => {
     mode = name;
     errors.length = 0;
@@ -95,13 +97,16 @@ for (const [name, hint] of [["ssl", /SSL\/TLS/], ["auth", /SMTP_USER atau SMTP_P
     assert.ok(Date.now() - started < 28_000, "harus selesai sebelum batas 30 detik di frontend");
     assert.equal(r.status, 201);
     assert.equal(r.data.email_sent, false);
+    assert.equal(r.data.verification.error, code);
+    assert.ok(r.data.verification.message);
+    assert.equal(r.data.verification.resend_after, 0);
     assert.match(errors.join("\n"), hint);
 
     const email = `${name}@mail.test`;
     if (name !== "silent") {
       const failed = await post("/auth/resend-verification", { email });
       assert.equal(failed.status, 502);
-      assert.equal(failed.error.code, "EMAIL_FAILED");
+      assert.equal(failed.error.code, code);
     }
     mode = "ok";
     assert.equal((await post("/auth/resend-verification", { email })).status, 200);
