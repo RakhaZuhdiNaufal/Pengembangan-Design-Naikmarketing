@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getDemoIcon } from '../../../components/demoIcons.js';
-import { Store, ListChecks, Palette, Layout, Phone, Plus, Trash2, GripVertical, LayoutTemplate, Sparkles, Check, UtensilsCrossed } from 'lucide-react';
+import { Store, ListChecks, Palette, Layout, Phone, Plus, Trash2, GripVertical, LayoutTemplate, Check, UtensilsCrossed } from 'lucide-react';
 import Section from '../../../components/Section.jsx';
 import SectionTabs from '../../../components/SectionTabs.jsx';
 import TextField from '../../../components/TextField.jsx';
@@ -98,7 +98,6 @@ export default function MenuFBMode({ state, dispatch }) {
       {/* Template picker */}
       <TemplatePickerSection
         currentTemplateId={state._templateId}
-        currentBrand={state.brand}
         onPick={applyTemplate}
       />
 
@@ -288,11 +287,10 @@ function CategoryCard({ cat, catIdx, onUpdateName, onRemove, onAddItem, onRemove
 }
 
 // Template picker
-function TemplatePickerSection({ currentTemplateId, currentBrand, onPick }) {
+function TemplatePickerSection({ currentTemplateId, onPick }) {
   const [expanded, setExpanded] = useState(false);
 
   const activeDemo = MENU_FB_DEMOS.find((d) => d.id === currentTemplateId);
-  const isEmpty = !currentBrand && !currentTemplateId;
 
   return (
     <Section
@@ -301,12 +299,6 @@ function TemplatePickerSection({ currentTemplateId, currentBrand, onPick }) {
       icon={LayoutTemplate}
       headerExtra={
         <div className="flex items-center gap-2">
-          {isEmpty && (
-            <span className="chip-attention inline-flex items-center gap-1">
-              <Sparkles className="w-2.5 h-2.5 shrink-0" />
-              Mulai di sini
-            </span>
-          )}
           <span className="text-[10px] mono uppercase tracking-widest text-text-dim hidden sm:inline">
             {MENU_FB_DEMOS.length} template
           </span>
@@ -320,19 +312,9 @@ function TemplatePickerSection({ currentTemplateId, currentBrand, onPick }) {
         </div>
       }
     >
-      {/* Helper text */}
-      <div className="flex items-start gap-2 mb-3 px-2 py-2 rounded-md bg-accent-sm border border-accent/30">
-        <Sparkles className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
-        <p className="text-[11px] text-text leading-relaxed">
-          {activeDemo
-            ? <>Template aktif: <strong>{activeDemo.label}</strong>. Form di bawah sudah terisi otomatis. Kamu bisa edit semua field, atau pilih template lain di bawah.</>
-            : 'Pilih salah satu template di bawah untuk auto-fill form (brand, menu items, palette, layout, typography). Setelah itu kamu bisa customize sesuai kebutuhan.'}
-        </p>
-      </div>
-
       {/* Grid template */}
       <div className={expanded
-        ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2'
+        ? 'grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2'
         : 'flex gap-2 overflow-x-auto pb-2 hide-scrollbar -mx-1 px-1'
       }>
         {MENU_FB_DEMOS.map((demo) => (
