@@ -420,7 +420,7 @@ const ROUTES = [
     db.users.push(user);
     grantPlan(user, planOf("free"));
     sendOtp(user);
-    return { id: user.id, email };
+    return { id: user.id, email, email_sent: true };
   }, true],
   ["post", "/auth/verify-email", ({ body }) => {
     if (body.token) {

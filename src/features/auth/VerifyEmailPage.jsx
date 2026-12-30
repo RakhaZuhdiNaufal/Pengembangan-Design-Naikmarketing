@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -35,7 +36,8 @@ function VerifyByLink({ token }) {
 }
 
 function VerifyByCode() {
-  const email = useLocation().state?.email;
+  const { email, emailFailed = false } = useLocation().state ?? {};
+  const [notSent, setNotSent] = useState(emailFailed);
   const navigate = useNavigate();
   const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(otpSchema),
@@ -51,13 +53,14 @@ function VerifyByCode() {
   if (!email) return <Navigate to="/login" replace />;
 
   return (
-    <AuthLayout title="Verifikasi" accent="email" desc={`Masukkan kode 6 angka yang dikirim ke ${email}. Kode berlaku 10 menit.`}>
+    <AuthLayout title="Verifikasi" accent="email" desc={notSent ? undefined : `Masukkan kode 6 angka yang dikirim ke ${email}. Kode berlaku 10 menit.`}>
+      {notSent && <AuthAlert>Akunmu sudah dibuat, tapi kode verifikasi gagal dikirim ke {email}. Klik &ldquo;Kirim ulang kode&rdquo; untuk mencoba lagi.</AuthAlert>}
       <form noValidate onSubmit={handleSubmit((v) => verify.mutate(v))} className="flex flex-col gap-5">
         <AuthField id="verify-otp" label="Kode verifikasi" icon={KeyRound} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" error={formState.errors.otp} registration={register("otp")} />
         {verify.isError && <AuthAlert>{verify.error.message}</AuthAlert>}
         <AuthSubmit pending={verify.isPending}>Verifikasi</AuthSubmit>
       </form>
-      <ResendVerification email={email} />
+      <ResendVerification email={email} onSent={() => setNotSent(false)} />
       <AuthLink to="/login" state={{ email }}>Kembali ke halaman masuk</AuthLink>
     </AuthLayout>
   );

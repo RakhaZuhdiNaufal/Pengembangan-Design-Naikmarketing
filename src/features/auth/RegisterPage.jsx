@@ -16,9 +16,9 @@ export default function RegisterPage() {
   });
   const signUp = useMutation({
     mutationFn: ({ name, email, password, ref }) => registerAccount({ name, email, password, ...(ref && { ref }) }),
-    onSuccess: (_, { email }) => {
+    onSuccess: ({ email_sent }, { email }) => {
       clearReferral();
-      navigate("/verify-email", { state: { email }, replace: true });
+      navigate("/verify-email", { state: { email, emailFailed: email_sent === false }, replace: true });
     },
     meta: { inlineError: true },
   });

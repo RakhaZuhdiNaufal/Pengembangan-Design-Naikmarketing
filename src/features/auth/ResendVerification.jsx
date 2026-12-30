@@ -2,8 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { resendVerification } from "../../api/auth.js";
 import { AuthAlert } from "./AuthLayout.jsx";
 
-export default function ResendVerification({ email }) {
-  const resend = useMutation({ mutationFn: () => resendVerification(email), meta: { inlineError: true } });
+export default function ResendVerification({ email, onSent }) {
+  const resend = useMutation({ mutationFn: () => resendVerification(email), onSuccess: onSent, meta: { inlineError: true } });
   return (
     <div className="flex flex-col gap-3">
       {resend.isSuccess && <AuthAlert tone="success">Kode baru sudah dikirim. Kode lama tidak berlaku lagi.</AuthAlert>}
