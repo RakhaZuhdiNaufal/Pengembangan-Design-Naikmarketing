@@ -8,7 +8,7 @@ import {
   Suspense,
 } from "react";
 import {
-  PlayCircle,
+  Settings,
   Zap,
   PanelLeftClose,
   PanelLeftOpen,
@@ -21,16 +21,10 @@ import {
 } from "lucide-react";
 import { Link, Navigate, Outlet, useMatch, useNavigate } from "react-router-dom";
 import { CONFIG } from "../../config.js";
-import { getDemoIcon } from "../../components/demoIcons.js";
-import Sidebar from "../../components/Sidebar.jsx";
+import Sidebar, { SettingsSidebar } from "../../components/Sidebar.jsx";
 import StatusBar from "./StatusBar.jsx";
 import MockupPreview from "./MockupPreview.jsx";
 import PromptPanel from "./PromptPanel.jsx";
-import DemoCategoryModal from "../../components/DemoCategoryModal.jsx";
-import CarouselDemoModal from "../../components/CarouselDemoModal.jsx";
-import MenuFBDemoModal from "../../components/MenuFBDemoModal.jsx";
-import AffiliateDemoModal from "../../components/AffiliateDemoModal.jsx";
-import TutorialModal from "../../components/TutorialModal.jsx";
 import CopySuccessModal from "../../components/CopySuccessModal.jsx";
 import ResellerModal from "../../components/ResellerModal.jsx";
 import UpgradeModal from "../../components/UpgradeModal.jsx";
@@ -139,8 +133,6 @@ function modeReducer(state, action) {
   switch (action.type) {
     case "SET_FIELD":
       return { ...state, [action.field]: action.value };
-    case "LOAD_DEMO":
-      return { ...state, ...action.preset };
     case "RESET_TO":
       return { ...action.state };
     default:
@@ -225,6 +217,7 @@ export default function StudioApp() {
 }
 
 function Studio({ mode, inStudio, navigate }) {
+  const inSettings = useMatch("/app/settings/*");
   // Sidebar punya dua perilaku. Dari lg ke atas ia kolom tetap yang bisa
   // dilipat jadi rail ikon. Di bawah lg ia laci yang menimpa konten, sebab
   // 250px dari layar 375px menyisakan ruang yang tidak terpakai.
@@ -278,11 +271,8 @@ function Studio({ mode, inStudio, navigate }) {
   const navOpen = isDesktop ? railOpen : drawerOpen;
   const toggleNav = () =>
     isDesktop ? setRailOpen((s) => !s) : setDrawerOpen((s) => !s);
-  const [demoOpen, setDemoOpen] = useState(false);
-  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [copyModalOpen, setCopyModalOpen] = useState(false);
   const [resellerOpen, setResellerOpen] = useState(false);
-  const [loadingDemo, setLoadingDemo] = useState(null);
   const [restoreSignal, setRestoreSignal] = useState(0);
   const [restoredMode, setRestoredMode] = useState(null);
   const { add } = useHistory();
@@ -443,92 +433,6 @@ function Studio({ mode, inStudio, navigate }) {
       return activeState.product_name || "Storyboard Affiliate Prompt";
     return "Prompt";
   })();
-
-  const handleDemoPick = (cat) => {
-    setLoadingDemo({ label: cat.label, icon: cat.icon });
-    setTimeout(() => {
-      dispatchBanner({ type: "LOAD_DEMO", preset: cat.presets.banner });
-      dispatchThumbnail({ type: "LOAD_DEMO", preset: cat.presets.thumbnail });
-      dispatchTypography({ type: "LOAD_DEMO", preset: cat.presets.typography });
-      if (cat.presets.copywriting) {
-        dispatchCopywriting({
-          type: "LOAD_DEMO",
-          preset: cat.presets.copywriting,
-        });
-      }
-      const b = cat.presets.banner || {};
-      dispatchGridfeed({
-        type: "LOAD_DEMO",
-        preset: {
-          brandName: b.brand || "",
-          productName: b.headline || b.brand || "",
-          productDesc: b.description || "",
-          headline: "",
-          supportingText: b.tagline || b.description || "",
-          mainBenefit:
-            (Array.isArray(b.features) && b.features[0]) || b.tagline || "",
-          ctaText: b.cta || "",
-          targetAudience:
-            (cat.presets.copywriting && cat.presets.copywriting.audience) || "",
-          useCustomColor: !!b.primaryColor,
-          colorPrimary: b.primaryColor || "#ec4899",
-          colorSecondary: b.secondaryColor || "#ffffff",
-        },
-      });
-      setLoadingDemo(null);
-    }, 900);
-  };
-
-  const handleCarouselDemoPick = (demo) => {
-    setLoadingDemo({ label: demo.label, icon: demo.icon });
-    setTimeout(() => {
-      dispatchCarousel({
-        type: "RESET_TO",
-        state: { ...INITIAL_CAROUSEL, ...demo.preset },
-      });
-      setLoadingDemo(null);
-    }, 600);
-  };
-
-  const handleMenuFBDemoPick = (demo) => {
-    setLoadingDemo({ label: demo.label, icon: demo.icon });
-    setTimeout(() => {
-      dispatchMenufb({
-        type: "RESET_TO",
-        state: { ...INITIAL_MENU_FB, ...demo.preset },
-      });
-      setLoadingDemo(null);
-    }, 900);
-  };
-
-  const handleAffiliateDemoPick = (demo) => {
-    setLoadingDemo({ label: demo.label, icon: "Sparkles" });
-    setTimeout(() => {
-      const initialMap = {
-        logoaffiliate: INITIAL_LOGO_AFFILIATE,
-        tryonaffiliate: INITIAL_TRYON_AFFILIATE,
-        reviewaffiliate: INITIAL_REVIEW_AFFILIATE,
-        storyboardaffiliate: INITIAL_STORYBOARD_AFFILIATE,
-      };
-      const dispatchMap = {
-        logoaffiliate: dispatchLogoAff,
-        tryonaffiliate: dispatchTryonAff,
-        reviewaffiliate: dispatchReviewAff,
-        storyboardaffiliate: dispatchStoryboardAff,
-      };
-      const dispatch = dispatchMap[mode];
-      const initial = initialMap[mode];
-      if (dispatch && initial) {
-        const extra =
-          mode === "logoaffiliate" ? { output_mode: logoAff.output_mode } : {};
-        dispatch({
-          type: "RESET_TO",
-          state: { ...initial, ...demo.preset, ...extra },
-        });
-      }
-      setLoadingDemo(null);
-    }, 600);
-  };
 
   const handleGenerate = () => {
     const text =
@@ -706,22 +610,14 @@ function Studio({ mode, inStudio, navigate }) {
           <NotificationBell />
           <ThemeToggle />
 
-          <button
-            onClick={() => setTutorialOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-text-mut hover:text-text bg-bg-elev hover:bg-border border border-border rounded transition-all"
-            title="Video tutorial"
+          <Link
+            to="/app/settings"
+            className="p-2 rounded text-text-mut hover:text-text hover:bg-bg-elev"
+            title="Pengaturan"
+            aria-label="Pengaturan"
           >
-            <PlayCircle className="w-4 h-4" />
-            <span className="hidden sm:inline">Tutorial</span>
-          </button>
-          <button
-            onClick={() => setDemoOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-text-mut hover:text-text bg-bg-elev hover:bg-border border border-border rounded transition-all"
-            title="Isi form dengan contoh"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span className="hidden sm:inline">Isi contoh</span>
-          </button>
+            <Settings className="w-5 h-5" />
+          </Link>
         </div>
       </header>
 
@@ -766,15 +662,22 @@ function Studio({ mode, inStudio, navigate }) {
               )}
             </button>
           )}
-          <Sidebar
-            drawer={!isDesktop}
-            collapsed={isDesktop ? !railOpen : false}
-            mode={mode}
-            onChangeMode={changeMode}
-            onOpenDemo={() => setDemoOpen(true)}
-            onNavigate={() => setDrawerOpen(false)}
-            onOpenReseller={() => setResellerOpen(true)}
-          />
+          {inSettings ? (
+            <SettingsSidebar
+              drawer={!isDesktop}
+              collapsed={isDesktop ? !railOpen : false}
+              onNavigate={() => setDrawerOpen(false)}
+            />
+          ) : (
+            <Sidebar
+              drawer={!isDesktop}
+              collapsed={isDesktop ? !railOpen : false}
+              mode={mode}
+              onChangeMode={changeMode}
+              onNavigate={() => setDrawerOpen(false)}
+              onOpenReseller={() => setResellerOpen(true)}
+            />
+          )}
         </div>
 
         {/* Konten utama */}
@@ -968,41 +871,6 @@ function Studio({ mode, inStudio, navigate }) {
       </div>
 
       {/* Modals */}
-      {mode === "carousel" ? (
-        <CarouselDemoModal
-          open={demoOpen}
-          onClose={() => setDemoOpen(false)}
-          onPick={handleCarouselDemoPick}
-        />
-      ) : mode === "menufb" ? (
-        <MenuFBDemoModal
-          open={demoOpen}
-          onClose={() => setDemoOpen(false)}
-          onPick={handleMenuFBDemoPick}
-        />
-      ) : [
-          "logoaffiliate",
-          "tryonaffiliate",
-          "reviewaffiliate",
-          "storyboardaffiliate",
-        ].includes(mode) ? (
-        <AffiliateDemoModal
-          open={demoOpen}
-          onClose={() => setDemoOpen(false)}
-          mode={mode}
-          onPick={handleAffiliateDemoPick}
-        />
-      ) : (
-        <DemoCategoryModal
-          open={demoOpen}
-          onClose={() => setDemoOpen(false)}
-          onPick={handleDemoPick}
-        />
-      )}
-      <TutorialModal
-        open={tutorialOpen}
-        onClose={() => setTutorialOpen(false)}
-      />
       <CopySuccessModal
         open={copyModalOpen}
         onClose={() => setCopyModalOpen(false)}
@@ -1019,54 +887,6 @@ function Studio({ mode, inStudio, navigate }) {
         open={resellerOpen}
         onClose={() => setResellerOpen(false)}
       />
-
-      {loadingDemo && <DemoLoadingOverlay item={loadingDemo} />}
-    </div>
-  );
-}
-
-function DemoLoadingOverlay({ item }) {
-  const Icon = getDemoIcon(item.icon);
-  return (
-    <div className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center px-6 animate-in fade-in duration-300">
-      <div className="bg-bg-panel px-8 py-8 max-w-sm w-full text-center shadow-2xl rounded-xl border border-border">
-        <div className="relative w-20 h-20 mx-auto mb-6">
-          <div className="absolute inset-0 rounded-full border-4 border-border" />
-          <div className="absolute inset-0 rounded-full border-4 border-[var(--accent-text)] border-t-transparent border-r-transparent animate-spin" />
-          <div className="absolute inset-2.5 rounded-full bg-accent-sm flex items-center justify-center">
-            <Icon className="w-7 h-7 text-accent" />
-          </div>
-        </div>
-        <div className="text-base font-bold text-text font-headline">
-          Menyiapkan template...
-        </div>
-        <div className="text-sm text-text-mut mt-1 font-medium">
-          {item.label}
-        </div>
-
-        <div className="mt-6 space-y-2 text-left bg-bg-deep p-4 rounded-md border border-border">
-          <StepLine delay={0} label="Loading category preset" />
-          <StepLine delay={250} label="Inject ke 4 mode (Banner/Ads)" />
-          <StepLine delay={500} label="Compose color palette" />
-          <StepLine delay={700} label="Ready (Face Card mandiri)" final />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function StepLine({ delay, label, final }) {
-  return (
-    <div
-      className="text-xs mono tracking-wide flex items-center gap-2.5 opacity-0"
-      style={{ animation: `fade-in 0.4s ${delay}ms forwards` }}
-    >
-      <span className={final ? "text-success font-bold" : "text-text-dim"}>
-        {final ? "✓" : "›"}
-      </span>
-      <span className={final ? "text-text font-medium" : "text-text-mut"}>
-        {label}
-      </span>
     </div>
   );
 }
