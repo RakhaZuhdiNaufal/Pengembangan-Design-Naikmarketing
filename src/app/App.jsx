@@ -22,18 +22,18 @@ const ForgotPasswordPage = lazyWithRetry(() => import("../features/auth/ForgotPa
 const ResetPasswordPage = lazyWithRetry(() => import("../features/auth/ResetPasswordPage.jsx"), "reset");
 const StudioApp = lazyWithRetry(() => import("../features/studio/StudioApp.jsx"), "studio");
 const HistoryPage = lazyWithRetry(() => import("../features/studio/HistoryPage.jsx"), "history");
-const GeneratePage = lazyWithRetry(() => import("../features/generations/GeneratePage.jsx"), "generate");
 const GalleryPage = lazyWithRetry(() => import("../features/generations/GalleryPage.jsx"), "gallery");
 const GenerationPage = lazyWithRetry(() => import("../features/generations/GenerationPage.jsx"), "generation");
 const BillingPage = lazyWithRetry(() => import("../features/billing/BillingPage.jsx"), "billing");
 const CheckoutPage = lazyWithRetry(() => import("../features/billing/CheckoutPage.jsx"), "checkout");
 const InvoicesPage = lazyWithRetry(() => import("../features/billing/InvoicesPage.jsx"), "invoices");
 const InvoicePage = lazyWithRetry(() => import("../features/billing/InvoicePage.jsx"), "invoice");
+const VoucherPage = lazyWithRetry(() => import("../features/billing/VoucherPage.jsx"), "voucher");
 const NotificationsPage = lazyWithRetry(
   () => import("../features/notifications/NotificationsPage.jsx"),
   "notifications",
 );
-const ProfilePage = lazyWithRetry(() => import("../features/profile/ProfilePage.jsx"), "profile");
+const SettingsPage = lazyWithRetry(() => import("../features/profile/SettingsPage.jsx"), "settings");
 
 // Alamat kembali dari Midtrans. Hasilnya ditampilkan di menu Plan & tagihan.
 function PaymentFinish() {
@@ -62,7 +62,6 @@ function AppRoutes() {
         <Route path="/app" element={<StudioApp />}>
           <Route index element={null} />
           <Route path="studio/:service" element={null} />
-          <Route path="generate" element={<GeneratePage />} />
           <Route path="gallery" element={<GalleryPage />} />
           <Route path="gallery/:id" element={<GenerationPage />} />
           <Route path="history" element={<HistoryPage />} />
@@ -70,8 +69,10 @@ function AppRoutes() {
           <Route path="billing/checkout/:planSlug" element={<CheckoutPage />} />
           <Route path="billing/invoices" element={<InvoicesPage />} />
           <Route path="billing/invoices/:id" element={<InvoicePage />} />
+          <Route path="voucher" element={<VoucherPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
-          <Route path="profile" element={<ProfilePage />} />
+          <Route path="profile" element={<Navigate to="/app/settings/profile" replace />} />
+          <Route path="settings/:section?" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Route>
       </Route>
