@@ -46,6 +46,7 @@ Untuk production, tambahkan domain panel admin ke `CORS_ORIGINS` di `.env` backe
 | Transaksi | `/orders` | `GET /admin/plan-orders`, `POST /admin/plan-orders/:code/mark-paid` |
 | Plan & Kuota | `/plans` | `GET/POST /admin/plans`, `PATCH /admin/plans/:id` |
 | Pemakaian AI | `/generations` | `GET /admin/generations` |
+| Live Chat | `/support`, `/support/:id` | `GET /admin/support/conversations`, `GET/POST /admin/support/conversations/:id/messages`, `PATCH /admin/support/conversations/:id/read`. Diambil ulang tiap 5 detik |
 | Voucher | `/vouchers` | `GET/POST /admin/vouchers`, `PATCH /admin/vouchers/:id` |
 | Komisi Affiliate | `/commissions` | `GET /admin/commissions`, `PATCH /admin/commissions/:id` |
 | Pengaturan umum | `/settings/general` | `GET/PUT /admin/settings`. Maintenance, pendaftaran, dan kontak menunggu endpoint backend |

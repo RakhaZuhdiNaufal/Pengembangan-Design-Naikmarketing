@@ -8,6 +8,7 @@ import { UserDetailPage } from "@/features/users/UserDetailPage";
 import { PlansPage } from "@/features/plans/PlansPage";
 import { GenerationsPage } from "@/features/generations/GenerationsPage";
 import { PlanOrdersPage } from "@/features/orders/PlanOrdersPage";
+import { SupportPage } from "@/features/support/SupportPage";
 import { VouchersPage } from "@/features/vouchers/VouchersPage";
 import { CommissionsPage } from "@/features/commissions/CommissionsPage";
 import { SettingsLayout } from "@/features/settings/SettingsLayout";
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       { path: "orders", element: <PlanOrdersPage /> },
       { path: "plans", element: <PlansPage /> },
       { path: "generations", element: <GenerationsPage /> },
+      { path: "support/:id?", element: <SupportPage /> },
       { path: "vouchers", element: <VouchersPage /> },
       { path: "commissions", element: <CommissionsPage /> },
       {

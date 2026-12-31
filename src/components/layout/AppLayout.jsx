@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { useThemeStore } from "@/stores/themeStore";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { authApi } from "@/api/auth";
+import { useUnreadChats } from "@/features/support/chat";
 
 function Brand() {
   return (
@@ -21,6 +22,7 @@ function Brand() {
 }
 
 function Nav({ onNavigate }) {
+  const unread = useUnreadChats();
   return (
     <nav className="mt-6 flex flex-col gap-0.5">
       {NAV.map(({ to, label, icon: Icon }) => (
@@ -37,6 +39,11 @@ function Nav({ onNavigate }) {
         >
           <Icon className="h-4 w-4" />
           {label}
+          {to === "/support" && unread > 0 && (
+            <span aria-label={`${unread} chat belum dibaca`} className="-my-0.5 ml-auto rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium tabular-nums text-white">
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
         </NavLink>
       ))}
     </nav>

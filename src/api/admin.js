@@ -33,6 +33,12 @@ export const adminApi = {
   commissions: (params) => data(api.get("/admin/commissions", { params: clean(params) })),
   updateCommission: (id, status) => data(api.patch(`/admin/commissions/${id}`, { status })),
 
+  // Live chat. :id = ID user
+  conversations: (params) => data(api.get("/admin/support/conversations", { params: clean(params) })),
+  messages: (id, params = {}) => data(api.get(`/admin/support/conversations/${id}/messages`, { params: clean(params) })),
+  sendMessage: (id, body) => data(api.post(`/admin/support/conversations/${id}/messages`, { body })),
+  markRead: (id, lastId) => data(api.patch(`/admin/support/conversations/${id}/read`, { last_id: lastId })),
+
   settings: () => data(api.get("/admin/settings")),
   // Endpoint publik /api/v1 (dipakai frontend user), hasilnya dibungkus { success, data }
   publicSettings: () => data(api.get("/v1/public/settings")).then((r) => r.data),
