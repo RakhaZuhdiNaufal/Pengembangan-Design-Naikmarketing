@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Bell } from "lucide-react";
@@ -6,15 +6,24 @@ import { getNotifications, markAllRead, markRead } from "../../api/account.js";
 import { queryClient } from "../../api/queryClient.js";
 import { EmptyState, Page, Pager, QueryView } from "../../components/feedback.jsx";
 import { dateTime } from "../../lib/format.js";
+import { freshAlerts, showAlert, useAlertStore } from "../../stores/alertStore.js";
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ["notifications"] });
 
 export function NotificationBell() {
+  const alerts = useAlertStore();
   const { data } = useQuery({
     queryKey: ["notifications", 1],
     queryFn: () => getNotifications({ page: 1, limit: 20 }),
     refetchInterval: 60_000,
+    refetchIntervalInBackground: alerts.enabled, // paling berguna justru saat tab tidak dilihat
   });
+  useEffect(() => {
+    if (!data || !alerts.enabled) return;
+    freshAlerts(data.items, alerts).forEach(showAlert);
+    const newest = Math.max(alerts.lastId ?? 0, ...data.items.map((n) => n.id));
+    if (newest !== alerts.lastId) alerts.setLastId(newest);
+  }, [data, alerts]);
   // meta.unread belum ada di kontrak; tanpa itu dihitung dari halaman pertama.
   const unread = data?.meta.unread ?? data?.items.filter((n) => !n.read_at).length ?? 0;
   return (
