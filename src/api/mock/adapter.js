@@ -666,6 +666,21 @@ const ROUTES = [
     return accepted;
   }],
 
+  // Balasan admin dibuat sekaligus, tapi baru terlihat setelah waktunya lewat.
+  ["get", "/support/messages", ({ user }) =>
+    mine(db.support ?? [], user).filter((m) => Date.parse(m.created_at) <= Date.now())],
+  ["post", "/support/messages", ({ user, body }) => {
+    const text = String(body.body ?? "").trim();
+    if (!text || text.length > 1000) throw new Fail(400, "VALIDATION_ERROR", "Pesan harus 1 sampai 1000 karakter.");
+    const row = { id: uid("msg"), user_id: user.id, sender: "user", body: text, created_at: iso(Date.now()) };
+    db.support ??= [];
+    db.support.push(row, {
+      id: uid("msg"), user_id: user.id, sender: "admin",
+      body: "Ini balasan otomatis dari mode demo. Nanti admin membalas di sini.", created_at: iso(Date.now() + 2000),
+    });
+    return row;
+  }],
+
   // Khusus demo: pengganti kotak masuk email dan webhook Midtrans.
   ["get", "/__mock/mails", () => db.mails.slice(0, 5), true],
   ["post", "/__mock/orders/:id/pay", ({ user, id }) =>
