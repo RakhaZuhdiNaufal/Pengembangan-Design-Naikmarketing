@@ -1,15 +1,21 @@
+import { useMutation } from "@tanstack/react-query";
 import { NavLink } from "react-router-dom";
 import {
-  Wand2,
-  ImagePlus,
   Store,
   LayoutDashboard,
   Images,
   History,
   CreditCard,
+  TicketPercent,
   UserRound,
   Lock,
+  ArrowLeft,
+  Bell,
+  Headset,
+  LogOut,
+  ShieldCheck,
 } from "lucide-react";
+import { logout } from "../api/auth.js";
 import { CONFIG } from "../config.js";
 import { MODES } from "../features/studio/data/services.js";
 import { usePlanAccess } from "../hooks/usePlanAccess.js";
@@ -19,32 +25,29 @@ const ACCOUNT_LINKS = [
   { to: "/app/gallery", icon: Images, label: "Galeri" },
   { to: "/app/history", icon: History, label: "Riwayat" },
   { to: "/app/billing", icon: CreditCard, label: "Plan & tagihan" },
-  { to: "/app/profile", icon: UserRound, label: "Profil" },
+  { to: "/app/voucher", icon: TicketPercent, label: "Voucher" },
+  { to: "/app/settings/profile", icon: UserRound, label: "Profil" },
 ];
 
-export default function Sidebar({
-  collapsed = false,
-  drawer = false,
-  mode,
-  onChangeMode,
-  onNavigate,
-  onOpenDemo,
-  onOpenReseller,
-}) {
-  const { accessOf } = usePlanAccess();
+const SETTINGS_LINKS = [
+  { to: "/app/settings/profile", icon: UserRound, label: "Profil" },
+  { to: "/app/settings/notifications", icon: Bell, label: "Notifikasi" },
+  { to: "/app/settings/security", icon: ShieldCheck, label: "Keamanan" },
+  { to: "/app/settings/support", icon: Headset, label: "Customer Service" },
+];
 
-  // Saat terlipat tombol jadi kotak ikon di tengah; label disembunyikan dan
-  // dipindah ke atribut title supaya tetap bisa dikenali saat di-hover.
-  const getBtnClass = (isActive) => `
-    flex items-center gap-3 w-full ${collapsed ? "justify-center px-0" : "px-3.5"} py-3 rounded-xl transition-all duration-200 shrink-0 text-left
-    ${
-      isActive
-        ? "bg-[var(--accent)] text-white shadow-md font-semibold"
-        : "text-text-mut hover:bg-bg-elev hover:text-text border border-transparent font-medium"
-    }
-  `;
-  const divider = <div className="w-full h-px bg-border my-2 shrink-0" />;
+// Saat terlipat tombol jadi kotak ikon di tengah; label disembunyikan dan
+// dipindah ke atribut title supaya tetap bisa dikenali saat di-hover.
+const btnClass = (collapsed, isActive) => `
+  flex items-center gap-3 w-full ${collapsed ? "justify-center px-0" : "px-3.5"} py-3 rounded-xl transition-all duration-200 shrink-0 text-left
+  ${
+    isActive
+      ? "bg-[var(--accent)] text-white shadow-md font-semibold"
+      : "text-text-mut hover:bg-bg-elev hover:text-text border border-transparent font-medium"
+  }
+`;
 
+function Shell({ collapsed, drawer, children }) {
   return (
     <aside
       className={`bg-bg-panel border-r border-border ${
@@ -59,6 +62,54 @@ export default function Sidebar({
         paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
       }}
     >
+      {children}
+    </aside>
+  );
+}
+
+// Menggantikan sidebar utama selama halaman Pengaturan dibuka.
+export function SettingsSidebar({ collapsed = false, drawer = false, onNavigate }) {
+  const signOut = useMutation({ mutationFn: () => logout() });
+  const content = (Icon, label) => (
+    <>
+      <Icon className="w-[22px] h-[22px] shrink-0" />
+      {!collapsed && <span className="text-[14px] truncate">{label}</span>}
+    </>
+  );
+  return (
+    <Shell collapsed={collapsed} drawer={drawer}>
+      <NavLink to="/app" end onClick={onNavigate} className={btnClass(collapsed, false)} title="Kembali ke dashboard">
+        {content(ArrowLeft, "Kembali")}
+      </NavLink>
+      {!collapsed && <p className="px-3.5 pt-3 pb-1 text-[13px] text-text-dim">Pengaturan</p>}
+      {SETTINGS_LINKS.map(({ to, icon, label }) => (
+        <NavLink key={to} to={to} onClick={onNavigate} className={({ isActive }) => btnClass(collapsed, isActive)} title={label}>
+          {content(icon, label)}
+        </NavLink>
+      ))}
+      <div className="w-full h-px bg-border my-2 shrink-0" />
+      <button type="button" onClick={() => signOut.mutate()} disabled={signOut.isPending} className={`${btnClass(collapsed, false)} disabled:opacity-50`} title="Keluar">
+        {content(LogOut, "Keluar")}
+      </button>
+    </Shell>
+  );
+}
+
+export default function Sidebar({
+  collapsed = false,
+  drawer = false,
+  mode,
+  onChangeMode,
+  onNavigate,
+  onOpenReseller,
+}) {
+  const { accessOf } = usePlanAccess();
+
+  const getBtnClass = (isActive) => btnClass(collapsed, isActive);
+  const divider = <div className="w-full h-px bg-border my-2 shrink-0" />;
+
+  return (
+    <Shell collapsed={collapsed} drawer={drawer}>
       {!collapsed && (
         <div className="shrink-0 mb-2">
           <QuotaMeter />
@@ -70,10 +121,6 @@ export default function Sidebar({
       <NavLink to="/app" end onClick={onNavigate} className={({ isActive }) => getBtnClass(isActive)} title="Dashboard">
         <LayoutDashboard className="w-[22px] h-[22px] shrink-0" />
         {!collapsed && <span className="text-[14px] truncate">Dashboard</span>}
-      </NavLink>
-      <NavLink to="/app/generate" onClick={onNavigate} className={({ isActive }) => getBtnClass(isActive)} title="Generate Gambar">
-        <ImagePlus className="w-[22px] h-[22px] shrink-0" />
-        {!collapsed && <span className="text-[14px] truncate">Generate Gambar</span>}
       </NavLink>
 
       {divider}
@@ -113,19 +160,15 @@ export default function Sidebar({
         </NavLink>
       ))}
 
-      {divider}
-
-      <button type="button" onClick={onOpenDemo} className={getBtnClass(false)} title="Isi contoh">
-        <Wand2 className="w-[22px] h-[22px] shrink-0" />
-        {!collapsed && <span className="text-[14px] truncate">Isi contoh</span>}
-      </button>
-
       {CONFIG.showResellerTier && CONFIG.resellerPaymentUrl && (
-        <button type="button" onClick={onOpenReseller} className={getBtnClass(false)} title="Hak Jual Kembali">
-          <Store className="w-[22px] h-[22px] shrink-0" />
-          {!collapsed && <span className="text-[14px] truncate">Hak Jual Kembali</span>}
-        </button>
+        <>
+          {divider}
+          <button type="button" onClick={onOpenReseller} className={getBtnClass(false)} title="Hak Jual Kembali">
+            <Store className="w-[22px] h-[22px] shrink-0" />
+            {!collapsed && <span className="text-[14px] truncate">Hak Jual Kembali</span>}
+          </button>
+        </>
       )}
-    </aside>
+    </Shell>
   );
 }
