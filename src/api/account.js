@@ -1,4 +1,4 @@
-import { api, getData, getList } from "./client.js";
+import { api, getData, getList, postData } from "./client.js";
 
 export const updateName = (name) => api.patch("/me", { name });
 export const updatePassword = (body) => api.patch("/me/password", body);
@@ -13,3 +13,6 @@ export function uploadAvatar(file) {
 export const getNotifications = (params) => getList("/notifications", params);
 export const markRead = (id) => api.patch(`/notifications/${id}/read`);
 export const markAllRead = () => api.patch("/notifications/read-all");
+
+export const getSupportMessages = () => getData("/support/messages");
+export const sendSupportMessage = (body) => postData("/support/messages", { body });

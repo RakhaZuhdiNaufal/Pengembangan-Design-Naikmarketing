@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import { mockOptions, resetMock } from "./mock/adapter.js";
 import { promptsFor } from "../features/studio/prompts/promptsFor.js";
+import * as account from "./account.js";
 import * as auth from "./auth.js";
 import * as billing from "./billing.js";
 import * as client from "./client.js";
@@ -261,4 +262,14 @@ test("akses layanan dan opsi mengikuti plan", () => {
   expect(access.generationOptions(plan, {})).toEqual({ qualities: ["low"], ratios: ["1:1"], maxImages: 1 });
   expect(access.generationType({ slug: "logoaffiliate" }, { output_mode: "mockup" })).toBe("image_edit");
   expect(access.generationType({ slug: "facecard", capabilities: [] }, {})).toBe(null);
+});
+
+test("live chat: pesan terkirim, lalu balasan admin muncul", async () => {
+  await auth.login(starter);
+  expect(await account.getSupportMessages()).toEqual([]);
+  await expect(account.sendSupportMessage("   ")).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  await account.sendSupportMessage(" Halo admin ");
+  expect((await account.getSupportMessages()).map((m) => [m.sender, m.body])).toEqual([["user", "Halo admin"]]);
+  vi.spyOn(Date, "now").mockReturnValue(Date.now() + 3000);
+  expect((await account.getSupportMessages()).map((m) => m.sender)).toEqual(["user", "admin"]);
 });
