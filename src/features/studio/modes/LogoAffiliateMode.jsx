@@ -101,7 +101,7 @@ export default function LogoAffiliateMode({ state, dispatch }) {
           {/* Daftar media */}
           <Section num="2" title="Media yang akan dibuat" tabLabel="Media" icon={Shirt}>
             <p className="text-[11px] text-text-dim mb-3 leading-relaxed">
-              Gak perlu pilih — hasilnya mencakup logo kamu di <span className="text-accent">semua media</span> di bawah sekaligus. Ikuti video tutorial untuk memakainya + file logo kamu.
+              Gak perlu pilih — hasilnya mencakup logo kamu di <span className="text-accent">semua media</span> di bawah sekaligus.
             </p>
             <div className="flex flex-wrap items-center gap-1.5 mb-4 text-[10px]">
               <span className="text-text-dim">Palette &amp; personality dari tab Buat Logo:</span>

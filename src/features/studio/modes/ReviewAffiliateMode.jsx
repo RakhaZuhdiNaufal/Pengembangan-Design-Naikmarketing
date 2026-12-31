@@ -31,7 +31,7 @@ export default function ReviewAffiliateMode({ state, dispatch }) {
     <SectionTabs>
       <Section num="1" title="Produk" tabLabel="Produk" icon={Star}>
         <div className="mb-3 text-[11px] text-text-dim p-2 rounded bg-bg-elev/40 border border-border">
-          💡 Output = <span className="text-accent">konsep banner review</span>. Produk dijaga sama persis — ikuti video tutorial untuk hasilkan visualnya.
+          💡 Output = <span className="text-accent">konsep banner review</span>. Produk dijaga sama persis.
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
           <TextField label="Product Name" value={state.product_name} onChange={set('product_name')} placeholder="Mini Leather Tote" required />
