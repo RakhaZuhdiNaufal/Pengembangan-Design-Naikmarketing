@@ -11,6 +11,7 @@ import billingRoutes from "./billing.js";
 import generationRoutes from "./generations.js";
 import notificationRoutes from "./notifications.js";
 import studioRoutes from "./studio.js";
+import supportRoutes from "./support.js";
 
 const r = Router();
 
@@ -50,5 +51,6 @@ r.use(generationRoutes);
 r.use(studioRoutes);
 r.use(billingRoutes);
 r.use(notificationRoutes);
+r.use(supportRoutes);
 
 export default r;

@@ -121,7 +121,7 @@ async function buy(c, slug, total) {
 
 before(async () => {
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=0");
-  for (const t of ["vouchers", "affiliate_commissions", "affiliates", "orders", "uploads", "generation_assets", "generations", "notifications", "invoices", "subscriptions", "plan_orders", "usage_ledger", "access_tokens", "sessions", "prompt_histories", "email_verifications", "password_resets", "payment_notifications", "users"]) {
+  for (const t of ["support_messages", "vouchers", "affiliate_commissions", "affiliates", "orders", "uploads", "generation_assets", "generations", "notifications", "invoices", "subscriptions", "plan_orders", "usage_ledger", "access_tokens", "sessions", "prompt_histories", "email_verifications", "password_resets", "payment_notifications", "users"]) {
     await prisma.$executeRawUnsafe(`DELETE FROM \`${t}\``);
   }
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=1");

@@ -21,6 +21,10 @@ export const nullable = (schema) =>
 
 export const query = (name, schema, description, required = false) => ({ name, in: "query", required, schema, description });
 export const pathParam = (name, schema, description, example) => ({ name, in: "path", required: true, schema, description, example });
+export const messagePaging = [
+  query("limit", int(null, { minimum: 1, maximum: 200, default: 200 }), "Jumlah pesan."),
+  query("before", int(null, { minimum: 1 }), "Hanya pesan dengan ID di bawah ini, untuk memuat yang lebih lama."),
+];
 export const idPath = (what) => pathParam("id", int(null, { minimum: 1 }), `ID ${what}.`, 12);
 export const ORDER_CODE = "^DNM-\\d{8}-[A-F0-9]{8}$";
 export const codePath = pathParam("code", str(null, { pattern: ORDER_CODE }), "Kode order.", "DNM-20261229-9F2C41AB");

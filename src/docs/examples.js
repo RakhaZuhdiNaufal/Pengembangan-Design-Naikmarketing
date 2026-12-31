@@ -89,6 +89,8 @@ export const ex = {
   adminPlan: { ...plan, is_active: true, subscribers: 14 },
   adminPlanOrder: { ...planOrder, user: person, invoice_number: "INV/2026/12/00012" },
   adminUser: { user, subscription, quota, generations: 6, paid_plan_orders: 1 },
+  supportMessage: { id: 71, sender: "user", body: "Halo admin, pembayaran saya belum masuk.", created_at: T0 },
+  adminSupportMessage: { id: 71, sender: "user", body: "Halo admin, pembayaran saya belum masuk.", admin: null, read_at: null, created_at: T0 },
   adminGeneration: {
     id: 40, user: person, service: "banner", type: "image", status: "succeeded", results: 1, images_reserved: 1, total_tokens: 1310, error: null,
     created_at: T0, finished_at: T1,

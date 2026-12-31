@@ -43,6 +43,9 @@ const LABELS = {
   images: "Jumlah gambar",
   tokens: "Jumlah token",
   note: "Catatan",
+  body: "Pesan",
+  before: "Batas ID",
+  last_id: "ID pesan terakhir",
 };
 
 const TYPES = { string: "teks", number: "angka", integer: "bilangan bulat", boolean: "true/false", array: "daftar", object: "objek", date: "tanggal" };

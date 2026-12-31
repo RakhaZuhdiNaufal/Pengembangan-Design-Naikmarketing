@@ -8,10 +8,12 @@ import { publicUser, publicOrder } from "../lib/serialize.js";
 import { getSettings, updateSettings, settingsSchema } from "../services/settings.js";
 import { fulfillOrder } from "../services/orders.js";
 import planRoutes from "./adminPlans.js";
+import supportRoutes from "./adminSupport.js";
 
 const r = Router();
 r.use("/admin", requireAuth, requireAdmin);
 r.use(planRoutes);
+r.use(supportRoutes);
 
 // ---- Statistik ----
 r.get(

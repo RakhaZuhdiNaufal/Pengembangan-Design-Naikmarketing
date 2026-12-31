@@ -150,6 +150,9 @@ Server juga mengecek isi `.env` saat start dan menolak jalan kalau ada yang sala
 | POST | `/admin/users/:id/quota` | admin | tambah/kurangi kuota, body `{ images, tokens, note }`; user bisa membaca `note` di riwayat pemakaian |
 | GET | `/admin/users/:id/usage` | admin | riwayat kuota user |
 | GET | `/admin/generations` | admin | pemakaian AI, filter `status`, `service`, `user_id`, cari `q`; tanpa prompt dan hasil |
+| GET | `/admin/support/conversations` | admin | daftar live chat per user, filter `status=unread`, cari `q`; `meta.unread` = jumlah percakapan belum dibaca |
+| GET / POST | `/admin/support/conversations/:userId/messages` | admin | isi chat dan balas, body `{ body }` |
+| PATCH | `/admin/support/conversations/:userId/read` | admin | tandai dibaca sampai pesan tertentu, body `{ last_id }` |
 | GET / PUT | `/admin/settings` | admin | brand, link, sosial |
 
 Riwayat dan affiliate di API lama membalas **402** `{ code: "PAYMENT_REQUIRED" }` kalau user belum punya order lunas atau plan berbayar.
@@ -182,6 +185,7 @@ API lama di atas tetap berjalan untuk panel admin.
 | `/auth/logout`, `/auth/logout-all`, `/auth/me`, `/me`, `/me/password`, `/me/sessions` | akun dan sesi |
 | POST `/me/avatar` | foto profil: multipart, field `file`, JPG/PNG/WebP maks 2 MB |
 | `/notifications`, PATCH `/notifications/:id/read`, `/notifications/read-all` | notifikasi; jumlah belum dibaca ada di `meta.unread` |
+| GET / POST `/support/messages` | live chat dengan admin, body `{ body }` maks 1000 karakter; pesan lama lewat `?before=<id>` |
 | `/services`, `/prompt-histories`, `/prompt-histories/import` | layanan dan riwayat prompt |
 | `/usage/summary`, `/usage/history`, `/usage/estimate` | kuota |
 | `/generations`, `/:id`, `/:id/cancel`, `/:id/regenerate`, `/:id/assets/:assetId/download` | generate gambar, edit foto, dan teks; galeri |
@@ -198,7 +202,8 @@ Komisi affiliate: `/auth/register` menerima `ref?` (kode referral; kode yang tid
 berbayar pertama user itu lunas, nominalnya tetap (`commission_amount` milik affiliate). Order Rp0 dan kode milik sendiri tidak dapat
 komisi. Refund membatalkan komisinya, dan pembelian berikutnya tidak menghasilkan komisi baru.
 
-Notifikasi dibuat saat pembayaran plan lunas, dikembalikan, masa plan habis, atau hasil generate siap.
+Notifikasi dibuat saat pembayaran plan lunas, dikembalikan, masa plan habis, hasil generate siap, atau admin membalas live chat (`type: "support"`, satu sampai chat dibuka).
+Live chat memakai polling (frontend mengecek tiap 5 detik), bukan WebSocket.
 Foto profil disimpan di `UPLOAD_DIR` (default `uploads/`) dan dibuka lewat `APP_URL/uploads/avatars/...`. Di production, `APP_URL` harus alamat publik API dan foldernya tidak boleh terhapus saat deploy.
 
 ### Generate AI
@@ -229,11 +234,13 @@ src/lib/               midtrans, openai, cloudflare, mailer, prisma, token, vali
 src/middleware/auth.js requireAuth / requireActive / requireAdmin
 test/api.test.js       tes alur end-to-end API lama
 test/v1.test.js        tes alur end-to-end /api/v1
+test/support.test.js   tes live chat
 ```
 
 ## Belum dikerjakan
 
 - Pencairan saldo affiliate (payout).
 - Hapus otomatis galeri lama dan foto produk yang sudah tidak dipakai.
+- Halaman panel admin untuk live chat (endpoint-nya sudah ada).
 - Halaman panel admin untuk plan, order plan, kuota user, dan pemakaian AI (endpoint-nya sudah ada).
 - Halaman frontend: daftar, input kode OTP, checkout, status pembayaran, akun, lupa/reset password (tim frontend).

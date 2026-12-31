@@ -71,6 +71,9 @@ model User {
   generations   Generation[]
   uploads       Upload[]
 
+  supportMessages SupportMessage[] @relation("SupportUser")
+  supportReplies  SupportMessage[] @relation("SupportAdmin")
+
   @@map("users")
 }
 
@@ -441,6 +444,29 @@ model Notification {
 
   @@index([userId, createdAt])
   @@map("notifications")
+}
+
+enum SupportSender {
+  user
+  admin
+}
+
+// Live chat customer service. Satu user = satu percakapan (user_id), siapa pun pengirimnya.
+model SupportMessage {
+  id        Int           @id @default(autoincrement())
+  userId    Int           @map("user_id")
+  sender    SupportSender
+  adminId   Int?          @map("admin_id") // admin yang membalas
+  body      String        @db.VarChar(1000)
+  readAt    DateTime?     @map("read_at") // pesan user yang sudah dibaca admin
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  user  User  @relation("SupportUser", fields: [userId], references: [id], onDelete: Cascade)
+  admin User? @relation("SupportAdmin", fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([sender, readAt, userId])
+  @@map("support_messages")
 }
 
 model PlanOrder {

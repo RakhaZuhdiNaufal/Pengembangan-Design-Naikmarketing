@@ -1,7 +1,7 @@
 // Dokumentasi /api/admin. Kodenya di src/routes/admin.js dan adminPlans.js.
-import { body, codePath, date, idPath, int, list, nullable, obj, oneOf, operations, query, ref, str, bool } from "./helpers.js";
+import { body, codePath, date, idPath, int, list, messagePaging, nullable, obj, oneOf, operations, query, ref, str, bool } from "./helpers.js";
 import { ex } from "./examples.js";
-import { COMMISSION_STATUS, GENERATION_STATUS, input, ORDER_STATUS, PLAN_ORDER_STATUS, planInput, SERVICE_SLUGS, settingsInput, USER_STATUS } from "./schemas.js";
+import { COMMISSION_STATUS, GENERATION_STATUS, input, messageInput, ORDER_STATUS, PLAN_ORDER_STATUS, planInput, SERVICE_SLUGS, settingsInput, USER_STATUS } from "./schemas.js";
 
 const legacy = operations("legacy", "tokenLama");
 const op = (o) => legacy({ auth: "admin", ...o });
@@ -9,6 +9,7 @@ const op = (o) => legacy({ auth: "admin", ...o });
 const USERS = "Admin: Pengguna";
 const ORDERS = "Admin: Order dan komisi";
 const CATALOG = "Admin: Paket, plan, dan voucher";
+const CHAT = "Admin: Live chat";
 const SYSTEM = "Admin: Statistik dan pengaturan";
 
 const paging = [
@@ -108,6 +109,38 @@ export const adminPaths = {
       tag: USERS, summary: "Pemakaian AI", description: "Tanpa prompt dan hasilnya, karena itu milik pengguna.", invalid: badPage,
       params: [...filters(GENERATION_STATUS, "Cari di email."), query("service", oneOf(SERVICE_SLUGS), "Slug layanan."), query("user_id", int(null, { minimum: 1 }), "ID pengguna.")],
       ok: { 200: page("AdminGeneration", ex.adminGeneration) },
+    }),
+  },
+
+  "/api/admin/support/conversations": {
+    get: op({
+      tag: CHAT, summary: "Daftar percakapan", params: filters(["unread"], "Cari di email atau nama."), invalid: badPage,
+      description: "Satu baris per pengguna. `status=unread` hanya menampilkan yang punya pesan belum dibaca.",
+      ok: {
+        200: ["Pesan terbaru lebih dulu.",
+          obj({ data: list(ref("SupportConversation")), meta: obj({ page: int(), per_page: int(), total: int(), unread: int("Jumlah percakapan yang belum dibaca, tanpa filter.") }) }),
+          { data: [{ user: ex.person, unread: 1, last_message: ex.adminSupportMessage }], meta: { page: 1, per_page: 20, total: 1, unread: 1 } }],
+      },
+    }),
+  },
+  "/api/admin/support/conversations/{id}/messages": {
+    get: op({
+      tag: CHAT, summary: "Isi percakapan", params: [idPath("pengguna"), ...messagePaging], invalid: ["limit", "limit minimal 1."], errors: [noUser],
+      description: "Pesan terbaru, urut dari yang paling lama. Tidak menandai pesan sudah dibaca.",
+      ok: { 200: ["Berhasil.", obj({ user: obj({ id: int(), name: str(), email: str() }), data: list(ref("AdminSupportMessage")), meta: ref("MessageMeta") }), { user: ex.person, data: [ex.adminSupportMessage], meta: { limit: 200, has_more: false } }] },
+    }),
+    post: op({
+      tag: CHAT, summary: "Balas pengguna", params: [idPath("pengguna")], invalid: ["body", "Pesan wajib diisi."], errors: [noUser],
+      description: "Pengguna mendapat satu notifikasi `support` sampai ia membuka chat.",
+      requestBody: body(messageInput, { contoh: { body: "Halo, kami cek dulu ya." } }),
+      ok: { 201: ["Balasan terkirim.", ref("AdminSupportMessage"), { ...ex.adminSupportMessage, id: 72, sender: "admin", body: "Halo, kami cek dulu ya.", admin: { id: 1, name: "Admin" } }] },
+    }),
+  },
+  "/api/admin/support/conversations/{id}/read": {
+    patch: op({
+      tag: CHAT, summary: "Tandai pesan sudah dibaca", params: [idPath("pengguna")], invalid: ["last_id", "ID pesan terakhir wajib diisi."], errors: [noUser],
+      requestBody: body(obj({ last_id: int("ID pesan terakhir yang tampil. Pesan sesudahnya tetap belum dibaca.", { minimum: 1, maximum: 2_147_483_647 }) }), { contoh: { last_id: 71 } }),
+      ok: { 200: ["Berhasil.", ref("Message"), { message: "Pesan ditandai sudah dibaca." }] },
     }),
   },
 

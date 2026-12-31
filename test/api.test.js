@@ -88,7 +88,7 @@ function notify(orderCode, status, gross = "99000.00", extra = {}) {
 before(async () => {
   // Kosongkan tabel (urutan mengikuti relasi)
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=0");
-  for (const t of ["affiliate_commissions", "payment_notifications", "orders", "prompt_histories", "access_tokens", "password_resets", "email_verifications", "affiliates", "vouchers", "products", "app_settings", "users"]) {
+  for (const t of ["support_messages", "uploads", "generation_assets", "generations", "notifications", "invoices", "subscriptions", "plan_orders", "usage_ledger", "sessions", "affiliate_commissions", "payment_notifications", "orders", "prompt_histories", "access_tokens", "password_resets", "email_verifications", "affiliates", "vouchers", "products", "app_settings", "users"]) {
     await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${t}`);
   }
   await prisma.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS=1");

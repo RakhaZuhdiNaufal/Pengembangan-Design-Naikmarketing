@@ -32,6 +32,7 @@ export const input = {
 };
 
 const count = int(null, { minimum: 0, maximum: 1_000_000_000 });
+export const messageInput = obj({ body: str("Spasi di awal dan akhir dibuang. Tidak boleh kosong.", { minLength: 1, maxLength: 1000 }) });
 export const planInput = {
   slug: input.code("Pengenal plan, disimpan dalam huruf kecil. Tidak bisa diubah setelah dibuat."),
   name: str(null, { minLength: 2, maxLength: 60 }),
@@ -186,7 +187,7 @@ export const schemas = {
     }),
     created_at: date(), finished_at: nullable(date()),
   }),
-  Notification: obj({ id: int(), type: str("`payment`, `subscription`, atau `generation`."), title: str(), body: str(), read_at: nullable(date()), created_at: date() }),
+  Notification: obj({ id: int(), type: str("`payment`, `subscription`, `generation`, atau `support` (balasan live chat)."), title: str(), body: str(), read_at: nullable(date()), created_at: date() }),
 
   // /api
   Product: obj({ code: str(), name: str(), description: nullable(str()), price: rupiah("Harga"), strike_price: nullable(rupiah("Harga coret")) }),
@@ -230,6 +231,13 @@ export const schemas = {
     message: str("Hanya ada setelah perubahan."), user: ref("User"), subscription: ref("Subscription"), quota: ref("Quota"),
     generations: int("Jumlah generate."), paid_plan_orders: int("Jumlah order plan yang lunas."),
   }, ["message"]),
+  SupportMessage: obj({ id: int(), sender: oneOf(["user", "admin"]), body: str(), created_at: date() }),
+  AdminSupportMessage: obj({
+    id: int(), sender: oneOf(["user", "admin"]), body: str(), admin: nullable(obj({ id: int(), name: str() }, [], { description: "Admin yang membalas." })),
+    read_at: nullable(date("Waktu pesan user dibaca admin. Selalu `null` untuk pesan admin.")), created_at: date(),
+  }),
+  SupportConversation: obj({ user: userRef, unread: int("Pesan user yang belum dibaca admin."), last_message: ref("AdminSupportMessage") }),
+  MessageMeta: obj({ limit: int(), has_more: bool("Masih ada pesan yang lebih lama.") }),
   AdminGeneration: obj({
     id: int(), user: userRef, service: oneOf(SERVICE_SLUGS), type: oneOf(["image", "image_edit", "text"]), status: oneOf(GENERATION_STATUS),
     results: int("Jumlah hasil."), images_reserved: int(), total_tokens: nullable(int()), error: nullable(str()), created_at: date(), finished_at: nullable(date()),

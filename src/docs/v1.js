@@ -1,9 +1,9 @@
 // Dokumentasi /api/v1. Kodenya di src/routes/v1/.
 import {
-  body, bool, codePath, date, idPath, int, list, MIDTRANS_ERRORS, nullable, obj, oneOf, operations, pathParam, query, ref, SMTP_ERRORS, str,
+  body, bool, codePath, date, idPath, int, list, messagePaging, MIDTRANS_ERRORS, nullable, obj, oneOf, operations, pathParam, query, ref, SMTP_ERRORS, str,
 } from "./helpers.js";
 import { ex, ORDER, TOKEN } from "./examples.js";
-import { GENERATION_STATUS, input, QUALITIES, SERVICE_SLUGS, SIZES } from "./schemas.js";
+import { GENERATION_STATUS, input, messageInput, QUALITIES, SERVICE_SLUGS, SIZES } from "./schemas.js";
 
 const op = operations("v1", "tokenV1");
 const data = (text, schema, example) => [text, obj({ success: { type: "boolean", const: true }, data: schema }), { success: true, data: example }];
@@ -372,5 +372,17 @@ export const v1Paths = {
   "/api/v1/notifications/read-all": { patch: op({ tag: NOTIF, summary: "Tandai semua sudah dibaca", auth: "user", ok: { 200: done } }) },
   "/api/v1/notifications/{id}/read": {
     patch: op({ tag: NOTIF, summary: "Tandai satu sudah dibaca", auth: "user", params: [idPath("notifikasi")], invalid: badId, errors: [[404, "Notifikasi tidak ditemukan."]], ok: { 200: done } }),
+  },
+  "/api/v1/support/messages": {
+    get: op({
+      tag: "Live chat", summary: "Pesan live chat", auth: "user", params: messagePaging, invalid: ["limit", "limit minimal 1."],
+      description: "Pesan terbaru, urut dari yang paling lama. Membukanya juga menandai notifikasi `support` sudah dibaca.",
+      ok: { 200: ["Berhasil.", obj({ success: { type: "boolean", const: true }, data: list(ref("SupportMessage")), meta: ref("MessageMeta") }), { success: true, data: [ex.supportMessage], meta: { limit: 200, has_more: false } }] },
+    }),
+    post: op({
+      tag: "Live chat", summary: "Kirim pesan ke admin", auth: "user", invalid: ["body", "Pesan wajib diisi."], limit: [20],
+      requestBody: body(messageInput, { contoh: { body: ex.supportMessage.body } }),
+      ok: { 201: data("Pesan terkirim.", ref("SupportMessage"), ex.supportMessage) },
+    }),
   },
 };
